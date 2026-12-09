@@ -36,12 +36,12 @@
 						"id": "cell-d1f3be56-e20c-404f-ad9d-34d014b32ce8",
 						"colspan": 1,
 						"constraints": {
-							"minWidth": 200,
-							"minHeight": 20,
-							"prefWidth": null,
-							"prefHeight": null,
-							"maxWidth": null,
-							"maxHeight": null,
+							"minWidth": null,
+							"minHeight": null,
+							"prefWidth": 300,
+							"prefHeight": 20,
+							"maxWidth": 0,
+							"maxHeight": 0,
 							"padTop": 25,
 							"padRight": 0,
 							"padBottom": 0,
@@ -103,18 +103,18 @@
 							"prefWidth": null,
 							"prefHeight": null,
 							"maxWidth": null,
-							"maxHeight": null,
+							"maxHeight": 0,
 							"padTop": 0,
 							"padRight": 0,
 							"padBottom": 0,
 							"padLeft": 0,
 							"fillX": false,
 							"fillY": false,
-							"expandX": true,
+							"expandX": false,
 							"expandY": true,
-							"uniformX": true,
+							"uniformX": false,
 							"uniformY": false,
-							"horizontalAlign": "CENTER",
+							"horizontalAlign": "RIGHT",
 							"verticalAlign": "TOP"
 						},
 						"content": {
@@ -130,7 +130,7 @@
 							"windowActions": [],
 							"image": null,
 							"label": {
-								"text": "Points: 0",
+								"text": "0\n\n",
 								"styleName": null,
 								"fontAssetId": 94
 							},
@@ -156,16 +156,16 @@
 						"id": "cell-807a0251-5a7e-479c-9238-7339d58115f1",
 						"colspan": 1,
 						"constraints": {
-							"minWidth": 64,
-							"minHeight": 32,
+							"minWidth": 0,
+							"minHeight": 0,
 							"prefWidth": null,
 							"prefHeight": null,
-							"maxWidth": null,
-							"maxHeight": null,
-							"padTop": 0,
+							"maxWidth": 50,
+							"maxHeight": 50,
+							"padTop": 15,
 							"padRight": 0,
 							"padBottom": 0,
-							"padLeft": 0,
+							"padLeft": 10,
 							"fillX": false,
 							"fillY": false,
 							"expandX": true,
@@ -175,7 +175,39 @@
 							"horizontalAlign": "LEFT",
 							"verticalAlign": "TOP"
 						},
-						"content": null
+						"content": {
+							"id": "image-1",
+							"kind": "IMAGE",
+							"actor": {
+								"width": 0,
+								"height": 0
+							},
+							"fillParent": false,
+							"visible": true,
+							"tooltip": null,
+							"windowActions": [],
+							"image": {
+								"source": "REGION",
+								"resourceName": "piece_or__a97"
+							},
+							"label": null,
+							"textraLabel": null,
+							"textButton": null,
+							"imageButton": null,
+							"imageTextButton": null,
+							"textField": null,
+							"selectBox": null,
+							"list": null,
+							"checkBox": null,
+							"slider": null,
+							"progressBar": null,
+							"container": null,
+							"scrollPane": null,
+							"window": null,
+							"dialog": null,
+							"table": null,
+							"children": []
+						}
 					}
 				]
 			}

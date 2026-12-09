@@ -281,7 +281,7 @@ public final class MonsterSmokeTest extends ApplicationAdapter {
     }
     private void expectHud(int score, int percent) {
         check(mageController.score() == score, "expected score " + score);
-        check(engine.getActiveHud().label("label-1").getText().toString().equals("Points: " + score), "HUD displays score");
+        check(engine.getActiveHud().label("label-1").getText().toString().equals(Integer.toString(score)), "HUD displays score");
         check(engine.getActiveHud().progressBar("progress-bar-1").getValue() == percent, "HUD displays health " + percent);
     }
     private float mageGroundX() {

@@ -761,7 +761,7 @@
 		"type": "image",
 		"logicalPath": "images/piece_or",
 		"sourceRelPath": "orig/images/piece_or__a97.png",
-		"scope": "INTERNAL"
+		"scope": "USER"
 	},
 	{
 		"id": 98,

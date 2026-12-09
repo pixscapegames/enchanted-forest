@@ -9,9 +9,14 @@ hud-font-94-page-0
   bounds: 1, 131, 320, 329
   offsets: 0, 0, 320, 329
   index: -1
+piece_or__a97
+  rotate: 0
+  bounds: 323, 332, 128, 128
+  offsets: 0, 0, 128, 128
+  index: -1
 __pixscape_internal__/__ps_internal_white_px
   rotate: 0
-  bounds: 323, 459, 1, 1
+  bounds: 259, 128, 1, 1
   offsets: 0, 0, 1, 1
   index: -1
 __pixscape_builtin_label_font

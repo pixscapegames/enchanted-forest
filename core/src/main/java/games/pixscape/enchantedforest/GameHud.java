@@ -45,7 +45,7 @@ final class GameHud {
         if (bound == null) return;
         if (shownScore != mage.score()) {
             shownScore = mage.score();
-            points.setText("Points: " + shownScore);
+            points.setText(Integer.toString(shownScore));
         }
         if (shownHealth != mage.health()) {
             shownHealth = mage.health();

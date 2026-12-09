@@ -84,7 +84,7 @@ public final class GoldLootSmokeTest extends ApplicationAdapter {
             step(.2f); check(mage.score() > score && mage.score() < 20, "score grows during flight after resize");
             step(2);
             check(mage.score() == 20 && loot.piles.size == 0, "exactly twenty points, cleanup after final arrival");
-            check(engine.getActiveHud().label("label-1").getText().toString().equals("Points: 20"), "real label displays collected total");
+            check(engine.getActiveHud().label("label-1").getText().toString().equals("20"), "real label displays collected total");
             step(10); check(mage.score() == 20, "completed collection cannot credit twice");
             loot.drop(x, y); loot.drop(x, y); step(.86f); step(2);
             check(mage.score() == 60 && loot.piles.size == 0, "simultaneous early pickups award exactly forty more points");
