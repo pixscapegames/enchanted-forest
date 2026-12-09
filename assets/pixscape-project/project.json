@@ -1,0 +1,55 @@
+{
+"projectFileName": "enchanted-forest",
+"version": "1",
+"runtimeRootDir": "C:/Users/lauro/IdeaProjects/enchanted-forest/assets/pixscape-project",
+"scenesDir": "scenes",
+"atlasesDir": "atlases",
+"effectsDir": "effects",
+"animationsDir": "animations",
+"shadersDir": "shaders",
+"audioDir": "audio",
+"gameObjectsDir": "gameobjects",
+"scenes": {
+	"main": {
+		"sceneSchemaVersion": 8,
+		"name": "main",
+		"file": "scene1.json",
+		"defaultHudScreenId": "hud/game",
+		"nextEntityStableId": 109,
+		"runtimeParticleEffectPaths": [],
+		"runtimeGameObjectIds": [],
+		"physicsEnabled": false,
+		"pixelsPerMeter": 100,
+		"gravityX": 0,
+		"gravityY": -9.81,
+		"doSleep": true,
+		"physicsParallaxX": "NaN",
+		"physicsParallaxY": "NaN",
+		"nextPhysicsShapeId": 1,
+		"lightingEnabled": false,
+		"ambientMulR": 0.20000005,
+		"ambientMulG": 0.20000005,
+		"ambientMulB": 0.20000005,
+		"useNormalMaps": false,
+		"forwardLighting": true,
+		"runtimeAvailability": {
+			"sprites": [],
+			"animations": [ 55 ],
+			"particles": [
+				"ondes_elliptiques.p",
+				"pieces_or_chute150.p",
+				"sort_mage_electrique.p"
+			],
+			"gameObjects": [
+				"gameobjects/monster.gameobject",
+				"gameobjects/spider.gameobject"
+			],
+			"tiledTiles": [],
+			"tiledAnimations": []
+		}
+	}
+},
+"currentSceneName": "main",
+"glSamples": 0,
+"projectKind": "pixscape-runtime-project"
+}

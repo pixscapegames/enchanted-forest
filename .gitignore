@@ -162,3 +162,16 @@ Thumbs.db
 ## You could also add that configuration to the text in nativeimage.gradle .
 ## You should delete or comment out the next line if you have configuration in a different resource-config.json .
 **/resource-config.json
+
+# Local Studio backups and generated packing inputs; retain authored images and atlases.
+*.bak
+/studio/atlases/input/
+*.log
+hs_err_pid*
+replay_pid*
+.env
+.env.*
+*.jks
+*.keystore
+key.properties
+/validation/local/

@@ -1,2 +1,5 @@
 * text=auto eol=lf
 *.bat text=auto eol=crlf
+
+# Studio exports these shaders with trailing blank lines; preserve the real export.
+assets/pixscape-project/shaders/** whitespace=-blank-at-eof

@@ -1,0 +1,21 @@
+hud.png
+size: 2048, 2048
+format: RGBA8888
+filter: Linear, Linear
+repeat: none
+pma: false
+hud-font-94-page-0
+  rotate: 0
+  bounds: 1, 131, 320, 329
+  offsets: 0, 0, 320, 329
+  index: -1
+__pixscape_internal__/__ps_internal_white_px
+  rotate: 0
+  bounds: 323, 459, 1, 1
+  offsets: 0, 0, 1, 1
+  index: -1
+__pixscape_builtin_label_font
+  rotate: 0
+  bounds: 1, 1, 256, 128
+  offsets: 0, 0, 256, 128
+  index: -1

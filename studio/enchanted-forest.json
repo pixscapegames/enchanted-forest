@@ -1,0 +1,60 @@
+{
+"projectTitle": "Enchanted Forest",
+"projectFileName": "enchanted-forest",
+"projectDirectoryPath": "C:/Users/lauro/IdeaProjects/enchanted-forest/studio",
+"projectKind": "pixscape-studio-project",
+"previewTarget": "DESKTOP",
+"version": "1",
+"exportRootPathDir": "C:\\Users\\lauro\\IdeaProjects\\enchanted-forest\\assets",
+"scenes": {
+	"main": {
+		"sceneSchemaVersion": 8,
+		"name": "main",
+		"file": "scene1.json",
+		"defaultHudScreenId": "hud/game",
+		"nextEntityStableId": 109,
+		"runtimeParticleEffectPaths": [],
+		"runtimeGameObjectIds": [],
+		"physicsEnabled": false,
+		"pixelsPerMeter": 100,
+		"gravityX": 0,
+		"gravityY": -9.81,
+		"doSleep": true,
+		"physicsParallaxX": "NaN",
+		"physicsParallaxY": "NaN",
+		"nextPhysicsShapeId": 1,
+		"lightingEnabled": false,
+		"ambientMulR": 0.20000005,
+		"ambientMulG": 0.20000005,
+		"ambientMulB": 0.20000005,
+		"useNormalMaps": false,
+		"forwardLighting": true,
+		"description": "Provisional 2:1 isometric ground and validation beacon. No gameplay.",
+		"ambientColorR": 0,
+		"ambientColorG": 0,
+		"ambientColorB": 0,
+		"ambientIntensity": 0.79999995,
+		"runtimeAvailability": {
+			"spriteAssetIds": [],
+			"animationAssetIds": [ 55 ],
+			"particleEffectPaths": [
+				"ondes_elliptiques.p",
+				"pieces_or_chute150.p",
+				"sort_mage_electrique.p"
+			],
+			"gameObjectIds": [
+				"gameobjects/monster.gameobject",
+				"gameobjects/spider.gameobject"
+			],
+			"tiledTileAssetIds": [],
+			"tiledAnimationIds": []
+		}
+	}
+},
+"currentSceneName": "main",
+"nextSceneIndex": 2,
+"glSamples": 0,
+"previewWidth": 1440,
+"previewHeight": 900,
+"previewLandscape": true
+}

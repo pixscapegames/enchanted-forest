@@ -1,0 +1,774 @@
+{
+"version": 4,
+"nextId": 99,
+"assets": [
+	{
+		"id": 5,
+		"type": "animation",
+		"logicalPath": "animations/mage_right",
+		"sourceRelPath": "orig/animations/mage_right__a5",
+		"scope": "USER",
+		"frameCount": 8,
+		"fps": 8,
+		"currentClip": "default",
+		"clips": {
+			"default": {
+				"start": 0,
+				"end": 7,
+				"flipX": false
+			}
+		}
+	},
+	{
+		"id": 6,
+		"type": "animation",
+		"logicalPath": "animations/mage_idle",
+		"sourceRelPath": "orig/animations/mage_idle__a6",
+		"scope": "USER",
+		"frameCount": 8,
+		"fps": 8,
+		"currentClip": "default",
+		"clips": {
+			"default": {
+				"start": 0,
+				"end": 7,
+				"flipX": false
+			}
+		}
+	},
+	{
+		"id": 8,
+		"type": "animation",
+		"logicalPath": "animations/mage_rotation",
+		"sourceRelPath": "orig/animations/mage_rotation__a8",
+		"scope": "USER",
+		"frameCount": 8,
+		"fps": 24,
+		"currentClip": "default",
+		"clips": {
+			"default": {
+				"start": 0,
+				"end": 7,
+				"flipX": false
+			}
+		}
+	},
+	{
+		"id": 9,
+		"type": "animation",
+		"logicalPath": "animations/mage_incantations",
+		"sourceRelPath": "orig/animations/mage_incantations__a9",
+		"scope": "USER",
+		"frameCount": 8,
+		"fps": 8,
+		"currentClip": "default",
+		"clips": {
+			"default": {
+				"start": 0,
+				"end": 7,
+				"flipX": false
+			}
+		}
+	},
+	{
+		"id": 10,
+		"type": "animation",
+		"logicalPath": "animations/mush",
+		"sourceRelPath": "orig/animations/mush__a10",
+		"scope": "USER",
+		"frameCount": 8,
+		"fps": 8,
+		"currentClip": "default",
+		"clips": {
+			"default": {
+				"start": 0,
+				"end": 7,
+				"flipX": false
+			}
+		}
+	},
+	{
+		"id": 11,
+		"type": "animation",
+		"logicalPath": "animations/flying_creature",
+		"sourceRelPath": "orig/animations/flying_creature__a11",
+		"scope": "USER",
+		"frameCount": 8,
+		"fps": 24,
+		"currentClip": "default",
+		"clips": {
+			"default": {
+				"start": 0,
+				"end": 7,
+				"flipX": false
+			}
+		}
+	},
+	{
+		"id": 14,
+		"type": "animation",
+		"logicalPath": "animations/monster_appears",
+		"sourceRelPath": "orig/animations/monster_appears__a14",
+		"scope": "USER",
+		"frameCount": 8,
+		"fps": 12,
+		"currentClip": "default",
+		"clips": {
+			"default": {
+				"start": 0,
+				"end": 7,
+				"flipX": false
+			}
+		}
+	},
+	{
+		"id": 16,
+		"type": "animation",
+		"logicalPath": "animations/monster_anger",
+		"sourceRelPath": "orig/animations/monster_anger__a16",
+		"scope": "USER",
+		"frameCount": 8,
+		"fps": 8,
+		"currentClip": "default",
+		"clips": {
+			"default": {
+				"start": 0,
+				"end": 7,
+				"flipX": false
+			}
+		}
+	},
+	{
+		"id": 18,
+		"type": "animation",
+		"logicalPath": "animations/monster_walk",
+		"sourceRelPath": "orig/animations/monster_walk__a18",
+		"scope": "USER",
+		"frameCount": 8,
+		"fps": 8,
+		"currentClip": "default",
+		"clips": {
+			"default": {
+				"start": 0,
+				"end": 7,
+				"flipX": false
+			}
+		}
+	},
+	{
+		"id": 22,
+		"type": "animation",
+		"logicalPath": "animations/monster_shake",
+		"sourceRelPath": "orig/animations/monster_shake__a22",
+		"scope": "USER",
+		"frameCount": 8,
+		"fps": 12,
+		"currentClip": "default",
+		"clips": {
+			"default": {
+				"start": 0,
+				"end": 7,
+				"flipX": false
+			}
+		}
+	},
+	{
+		"id": 33,
+		"type": "image",
+		"logicalPath": "images/clairiere_ligne_1_colonne_1",
+		"sourceRelPath": "orig/images/clairiere_ligne_1_colonne_1__a33.png",
+		"scope": "USER"
+	},
+	{
+		"id": 34,
+		"type": "image",
+		"logicalPath": "images/clairiere_ligne_1_colonne_2",
+		"sourceRelPath": "orig/images/clairiere_ligne_1_colonne_2__a34.png",
+		"scope": "USER"
+	},
+	{
+		"id": 35,
+		"type": "image",
+		"logicalPath": "images/clairiere_ligne_1_colonne_3",
+		"sourceRelPath": "orig/images/clairiere_ligne_1_colonne_3__a35.png",
+		"scope": "USER"
+	},
+	{
+		"id": 36,
+		"type": "image",
+		"logicalPath": "images/clairiere_ligne_1_colonne_4",
+		"sourceRelPath": "orig/images/clairiere_ligne_1_colonne_4__a36.png",
+		"scope": "USER"
+	},
+	{
+		"id": 37,
+		"type": "image",
+		"logicalPath": "images/clairiere_ligne_2_colonne_1",
+		"sourceRelPath": "orig/images/clairiere_ligne_2_colonne_1__a37.png",
+		"scope": "USER"
+	},
+	{
+		"id": 38,
+		"type": "image",
+		"logicalPath": "images/clairiere_ligne_2_colonne_2",
+		"sourceRelPath": "orig/images/clairiere_ligne_2_colonne_2__a38.png",
+		"scope": "USER"
+	},
+	{
+		"id": 39,
+		"type": "image",
+		"logicalPath": "images/clairiere_ligne_2_colonne_3",
+		"sourceRelPath": "orig/images/clairiere_ligne_2_colonne_3__a39.png",
+		"scope": "USER"
+	},
+	{
+		"id": 40,
+		"type": "image",
+		"logicalPath": "images/clairiere_ligne_2_colonne_4",
+		"sourceRelPath": "orig/images/clairiere_ligne_2_colonne_4__a40.png",
+		"scope": "USER"
+	},
+	{
+		"id": 41,
+		"type": "image",
+		"logicalPath": "images/clairiere_ligne_3_colonne_1",
+		"sourceRelPath": "orig/images/clairiere_ligne_3_colonne_1__a41.png",
+		"scope": "USER"
+	},
+	{
+		"id": 42,
+		"type": "image",
+		"logicalPath": "images/clairiere_ligne_3_colonne_2",
+		"sourceRelPath": "orig/images/clairiere_ligne_3_colonne_2__a42.png",
+		"scope": "USER"
+	},
+	{
+		"id": 43,
+		"type": "image",
+		"logicalPath": "images/clairiere_ligne_3_colonne_3",
+		"sourceRelPath": "orig/images/clairiere_ligne_3_colonne_3__a43.png",
+		"scope": "USER"
+	},
+	{
+		"id": 44,
+		"type": "image",
+		"logicalPath": "images/clairiere_ligne_3_colonne_4",
+		"sourceRelPath": "orig/images/clairiere_ligne_3_colonne_4__a44.png",
+		"scope": "USER"
+	},
+	{
+		"id": 45,
+		"type": "image",
+		"logicalPath": "images/buisson_violet",
+		"sourceRelPath": "orig/images/buisson_violet__a45.png",
+		"scope": "USER"
+	},
+	{
+		"id": 46,
+		"type": "image",
+		"logicalPath": "images/fougeres",
+		"sourceRelPath": "orig/images/fougeres__a46.png",
+		"scope": "USER"
+	},
+	{
+		"id": 47,
+		"type": "image",
+		"logicalPath": "images/grandes_feuilles",
+		"sourceRelPath": "orig/images/grandes_feuilles__a47.png",
+		"scope": "USER"
+	},
+	{
+		"id": 49,
+		"type": "image",
+		"logicalPath": "images/plante_fleurie",
+		"sourceRelPath": "orig/images/plante_fleurie__a49.png",
+		"scope": "USER"
+	},
+	{
+		"id": 50,
+		"type": "image",
+		"logicalPath": "images/branche_retombante",
+		"sourceRelPath": "orig/images/branche_retombante__a50.png",
+		"scope": "USER"
+	},
+	{
+		"id": 51,
+		"type": "image",
+		"logicalPath": "images/branche_rose",
+		"sourceRelPath": "orig/images/branche_rose__a51.png",
+		"scope": "USER"
+	},
+	{
+		"id": 52,
+		"type": "image",
+		"logicalPath": "images/branche_violette",
+		"sourceRelPath": "orig/images/branche_violette__a52.png",
+		"scope": "USER"
+	},
+	{
+		"id": 55,
+		"type": "animation",
+		"logicalPath": "animations/vortex",
+		"sourceRelPath": "orig/animations/vortex__a55",
+		"scope": "USER",
+		"frameCount": 8,
+		"fps": 12,
+		"currentClip": "default",
+		"clips": {
+			"default": {
+				"start": 0,
+				"end": 7,
+				"flipX": false
+			}
+		}
+	},
+	{
+		"id": 56,
+		"type": "image",
+		"logicalPath": "images/particule_douce",
+		"sourceRelPath": "orig/images/particule_douce__a56.png",
+		"scope": "INTERNAL"
+	},
+	{
+		"id": 59,
+		"type": "image",
+		"logicalPath": "images/eclair_1",
+		"sourceRelPath": "orig/images/eclair_1__a59.png",
+		"scope": "INTERNAL"
+	},
+	{
+		"id": 60,
+		"type": "image",
+		"logicalPath": "images/eclair_2",
+		"sourceRelPath": "orig/images/eclair_2__a60.png",
+		"scope": "INTERNAL"
+	},
+	{
+		"id": 61,
+		"type": "image",
+		"logicalPath": "images/eclair_3",
+		"sourceRelPath": "orig/images/eclair_3__a61.png",
+		"scope": "INTERNAL"
+	},
+	{
+		"id": 62,
+		"type": "image",
+		"logicalPath": "images/eclair_4",
+		"sourceRelPath": "orig/images/eclair_4__a62.png",
+		"scope": "INTERNAL"
+	},
+	{
+		"id": 63,
+		"type": "particle",
+		"logicalPath": "effects/sort_mage_electrique",
+		"sourceRelPath": "orig/effects/sort_mage_electrique.p",
+		"scope": "USER"
+	},
+	{
+		"id": 67,
+		"type": "animation",
+		"logicalPath": "animations/monster_hurt",
+		"sourceRelPath": "orig/animations/monster_hurt__a67",
+		"scope": "USER",
+		"frameCount": 8,
+		"fps": 10,
+		"currentClip": "default",
+		"clips": {
+			"default": {
+				"start": 0,
+				"end": 7,
+				"flipX": false
+			}
+		}
+	},
+	{
+		"id": 68,
+		"type": "animation",
+		"logicalPath": "animations/mage_walk_up",
+		"sourceRelPath": "orig/animations/mage_walk_up__a68",
+		"scope": "USER",
+		"frameCount": 8,
+		"fps": 12,
+		"currentClip": "default",
+		"clips": {
+			"default": {
+				"start": 0,
+				"end": 7,
+				"flipX": false
+			}
+		}
+	},
+	{
+		"id": 69,
+		"type": "animation",
+		"logicalPath": "animations/mage_walk_down",
+		"sourceRelPath": "orig/animations/mage_walk_down__a69",
+		"scope": "USER",
+		"frameCount": 8,
+		"fps": 12,
+		"currentClip": "default",
+		"clips": {
+			"default": {
+				"start": 0,
+				"end": 7,
+				"flipX": false
+			}
+		}
+	},
+	{
+		"id": 70,
+		"type": "animation",
+		"logicalPath": "animations/mage_rot_down",
+		"sourceRelPath": "orig/animations/mage_rot_down__a70",
+		"scope": "USER",
+		"frameCount": 8,
+		"fps": 12,
+		"currentClip": "default",
+		"clips": {
+			"default": {
+				"start": 0,
+				"end": 7,
+				"flipX": false
+			}
+		}
+	},
+	{
+		"id": 71,
+		"type": "animation",
+		"logicalPath": "animations/mage_rot_up",
+		"sourceRelPath": "orig/animations/mage_rot_up__a71",
+		"scope": "USER",
+		"frameCount": 8,
+		"fps": 12,
+		"currentClip": "default",
+		"clips": {
+			"default": {
+				"start": 0,
+				"end": 7,
+				"flipX": false
+			}
+		}
+	},
+	{
+		"id": 72,
+		"type": "animation",
+		"logicalPath": "animations/mage_idle_up",
+		"sourceRelPath": "orig/animations/mage_idle_up__a72",
+		"scope": "USER",
+		"frameCount": 8,
+		"fps": 12,
+		"currentClip": "default",
+		"clips": {
+			"default": {
+				"start": 0,
+				"end": 7,
+				"flipX": false
+			}
+		}
+	},
+	{
+		"id": 73,
+		"type": "animation",
+		"logicalPath": "animations/mage_idle_down",
+		"sourceRelPath": "orig/animations/mage_idle_down__a73",
+		"scope": "USER",
+		"frameCount": 8,
+		"fps": 12,
+		"currentClip": "default",
+		"clips": {
+			"default": {
+				"start": 0,
+				"end": 7,
+				"flipX": false
+			}
+		}
+	},
+	{
+		"id": 75,
+		"type": "animation",
+		"logicalPath": "animations/monster_disappears",
+		"sourceRelPath": "orig/animations/monster_disappears__a75",
+		"scope": "USER",
+		"frameCount": 8,
+		"fps": 12,
+		"currentClip": "default",
+		"clips": {
+			"default": {
+				"start": 0,
+				"end": 7,
+				"flipX": false
+			}
+		}
+	},
+	{
+		"id": 76,
+		"type": "animation",
+		"logicalPath": "animations/monster_idle",
+		"sourceRelPath": "orig/animations/monster_idle__a76",
+		"scope": "USER",
+		"frameCount": 8,
+		"fps": 8,
+		"currentClip": "default",
+		"clips": {
+			"default": {
+				"start": 0,
+				"end": 7,
+				"flipX": false
+			}
+		}
+	},
+	{
+		"id": 77,
+		"type": "animation",
+		"logicalPath": "animations/mage_hurt",
+		"sourceRelPath": "orig/animations/mage_hurt__a77",
+		"scope": "USER",
+		"frameCount": 8,
+		"fps": 12,
+		"currentClip": "default",
+		"clips": {
+			"default": {
+				"start": 0,
+				"end": 7,
+				"flipX": false
+			}
+		}
+	},
+	{
+		"id": 78,
+		"type": "animation",
+		"logicalPath": "animations/monster_attack",
+		"sourceRelPath": "orig/animations/monster_attack__a78",
+		"scope": "USER",
+		"frameCount": 8,
+		"fps": 12,
+		"currentClip": "default",
+		"clips": {
+			"default": {
+				"start": 0,
+				"end": 7,
+				"flipX": false
+			}
+		}
+	},
+	{
+		"id": 79,
+		"type": "animation",
+		"logicalPath": "animations/monster_attack2",
+		"sourceRelPath": "orig/animations/monster_attack2__a79",
+		"scope": "USER",
+		"frameCount": 8,
+		"fps": 12,
+		"currentClip": "default",
+		"clips": {
+			"default": {
+				"start": 0,
+				"end": 7,
+				"flipX": false
+			}
+		}
+	},
+	{
+		"id": 80,
+		"type": "animation",
+		"logicalPath": "animations/mage_spell",
+		"sourceRelPath": "orig/animations/mage_spell__a80",
+		"scope": "USER",
+		"frameCount": 8,
+		"fps": 8,
+		"currentClip": "default",
+		"clips": {
+			"default": {
+				"start": 0,
+				"end": 7,
+				"flipX": false
+			}
+		}
+	},
+	{
+		"id": 81,
+		"type": "image",
+		"logicalPath": "images/particle-star",
+		"sourceRelPath": "orig/images/particle-star__a81.png",
+		"scope": "INTERNAL"
+	},
+	{
+		"id": 82,
+		"type": "particle",
+		"logicalPath": "effects/stars",
+		"sourceRelPath": "orig/effects/stars.p",
+		"scope": "USER"
+	},
+	{
+		"id": 84,
+		"type": "animation",
+		"logicalPath": "animations/spider_hurt",
+		"sourceRelPath": "orig/animations/spider_hurt__a84",
+		"scope": "USER",
+		"frameCount": 8,
+		"fps": 8,
+		"currentClip": "default",
+		"clips": {
+			"default": {
+				"start": 0,
+				"end": 7,
+				"flipX": false
+			}
+		}
+	},
+	{
+		"id": 85,
+		"type": "animation",
+		"logicalPath": "animations/spider_attack",
+		"sourceRelPath": "orig/animations/spider_attack__a85",
+		"scope": "USER",
+		"frameCount": 8,
+		"fps": 8,
+		"currentClip": "default",
+		"clips": {
+			"default": {
+				"start": 0,
+				"end": 7,
+				"flipX": false
+			}
+		}
+	},
+	{
+		"id": 87,
+		"type": "animation",
+		"logicalPath": "animations/spider_dead",
+		"sourceRelPath": "orig/animations/spider_dead__a87",
+		"scope": "USER",
+		"frameCount": 8,
+		"fps": 6,
+		"currentClip": "default",
+		"clips": {
+			"default": {
+				"start": 0,
+				"end": 7,
+				"flipX": false
+			}
+		}
+	},
+	{
+		"id": 89,
+		"type": "animation",
+		"logicalPath": "animations/spider_walk",
+		"sourceRelPath": "orig/animations/spider_walk__a89",
+		"scope": "USER",
+		"frameCount": 8,
+		"fps": 8,
+		"currentClip": "default",
+		"clips": {
+			"default": {
+				"start": 0,
+				"end": 7,
+				"flipX": false
+			}
+		}
+	},
+	{
+		"id": 90,
+		"type": "animation",
+		"logicalPath": "animations/spider_anger",
+		"sourceRelPath": "orig/animations/spider_anger__a90",
+		"scope": "USER",
+		"frameCount": 8,
+		"fps": 8,
+		"currentClip": "default",
+		"clips": {
+			"default": {
+				"start": 0,
+				"end": 7,
+				"flipX": false
+			}
+		}
+	},
+	{
+		"id": 91,
+		"type": "animation",
+		"logicalPath": "animations/spider_appears",
+		"sourceRelPath": "orig/animations/spider_appears__a91",
+		"scope": "USER",
+		"frameCount": 8,
+		"fps": 8,
+		"currentClip": "default",
+		"clips": {
+			"default": {
+				"start": 0,
+				"end": 7,
+				"flipX": false
+			}
+		}
+	},
+	{
+		"id": 92,
+		"type": "animation",
+		"logicalPath": "animations/spider_idle",
+		"sourceRelPath": "orig/animations/spider_idle__a92",
+		"scope": "USER",
+		"frameCount": 8,
+		"fps": 6,
+		"currentClip": "default",
+		"clips": {
+			"default": {
+				"start": 0,
+				"end": 7,
+				"flipX": false
+			}
+		}
+	},
+	{
+		"id": 93,
+		"type": "animation",
+		"logicalPath": "animations/spider_disappears",
+		"sourceRelPath": "orig/animations/spider_disappears__a93",
+		"scope": "USER",
+		"frameCount": 8,
+		"fps": 12,
+		"currentClip": "default",
+		"clips": {
+			"default": {
+				"start": 0,
+				"end": 7,
+				"flipX": false
+			}
+		}
+	},
+	{
+		"id": 94,
+		"type": "font",
+		"logicalPath": "fonts/font-title-export",
+		"sourceRelPath": "orig/fonts/94/font-title-export.fnt",
+		"scope": "USER"
+	},
+	{
+		"id": 95,
+		"type": "image",
+		"logicalPath": "images/anneau_onde",
+		"sourceRelPath": "orig/images/anneau_onde__a95.png",
+		"scope": "INTERNAL"
+	},
+	{
+		"id": 96,
+		"type": "particle",
+		"logicalPath": "effects/ondes_elliptiques",
+		"sourceRelPath": "orig/effects/ondes_elliptiques.p",
+		"scope": "USER"
+	},
+	{
+		"id": 97,
+		"type": "image",
+		"logicalPath": "images/piece_or",
+		"sourceRelPath": "orig/images/piece_or__a97.png",
+		"scope": "INTERNAL"
+	},
+	{
+		"id": 98,
+		"type": "particle",
+		"logicalPath": "effects/pieces_or_chute150",
+		"sourceRelPath": "orig/effects/pieces_or_chute150.p",
+		"scope": "USER"
+	}
+]
+}

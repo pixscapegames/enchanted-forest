@@ -1,0 +1,7 @@
+{
+"schemaVersion": 1,
+"documentId": "hud/game.json",
+"skinId": null,
+"atlasId": null,
+"textureProfileId": "hud-fixed-2048-linear-clamp"
+}

@@ -60,6 +60,9 @@ dependencies {
   implementation "com.badlogicgames.gdx:gdx:$gdxVersion:sources"
   implementation "com.google.jsinterop:jsinterop-annotations:2.1.0:sources"
   implementation "games.pixscape:pixscape-runtime:$pixscapeRuntimeVersion:sources"
+  // Match Runtime 0.2.6's published dependency graph (binary and GWT sources).
+  implementation "com.github.tommyettinger:textratypist:2.6.1:sources"
+  implementation "com.github.tommyettinger:regexodus:0.1.22:sources"
   implementation "net.onedaybeard.artemis:artemis-odb-serializer-json-libgdx:$artemisOdbSerializerJsonGdxVersion:sources"
   implementation "net.onedaybeard.artemis:artemis-odb-serializer:$artemisOdbSerializerJsonGdxVersion:sources"
   implementation "net.onedaybeard.artemis:artemis-odb:$artemisOdbVersion:sources"

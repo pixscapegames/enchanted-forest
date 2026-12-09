@@ -1,0 +1,314 @@
+{
+"animations": [
+	{
+		"assetId": 5,
+		"name": "mage_right",
+		"fps": 8.0,
+		"currentClip": "default",
+		"frameCount": 8,
+		"clips": [
+			{ "name": "default", "start": 0, "end": 7, "flipX": false }
+		]
+	},
+	{
+		"assetId": 6,
+		"name": "mage_idle",
+		"fps": 8.0,
+		"currentClip": "default",
+		"frameCount": 8,
+		"clips": [
+			{ "name": "default", "start": 0, "end": 7, "flipX": false }
+		]
+	},
+	{
+		"assetId": 8,
+		"name": "mage_rotation",
+		"fps": 24.0,
+		"currentClip": "default",
+		"frameCount": 8,
+		"clips": [
+			{ "name": "default", "start": 0, "end": 7, "flipX": false }
+		]
+	},
+	{
+		"assetId": 9,
+		"name": "mage_incantations",
+		"fps": 8.0,
+		"currentClip": "default",
+		"frameCount": 8,
+		"clips": [
+			{ "name": "default", "start": 0, "end": 7, "flipX": false }
+		]
+	},
+	{
+		"assetId": 10,
+		"name": "mush",
+		"fps": 8.0,
+		"currentClip": "default",
+		"frameCount": 8,
+		"clips": [
+			{ "name": "default", "start": 0, "end": 7, "flipX": false }
+		]
+	},
+	{
+		"assetId": 11,
+		"name": "flying_creature",
+		"fps": 24.0,
+		"currentClip": "default",
+		"frameCount": 8,
+		"clips": [
+			{ "name": "default", "start": 0, "end": 7, "flipX": false }
+		]
+	},
+	{
+		"assetId": 14,
+		"name": "monster_appears",
+		"fps": 12.0,
+		"currentClip": "default",
+		"frameCount": 8,
+		"clips": [
+			{ "name": "default", "start": 0, "end": 7, "flipX": false }
+		]
+	},
+	{
+		"assetId": 16,
+		"name": "monster_anger",
+		"fps": 8.0,
+		"currentClip": "default",
+		"frameCount": 8,
+		"clips": [
+			{ "name": "default", "start": 0, "end": 7, "flipX": false }
+		]
+	},
+	{
+		"assetId": 18,
+		"name": "monster_walk",
+		"fps": 8.0,
+		"currentClip": "default",
+		"frameCount": 8,
+		"clips": [
+			{ "name": "default", "start": 0, "end": 7, "flipX": false }
+		]
+	},
+	{
+		"assetId": 55,
+		"name": "vortex",
+		"fps": 12.0,
+		"currentClip": "default",
+		"frameCount": 8,
+		"clips": [
+			{ "name": "default", "start": 0, "end": 7, "flipX": false }
+		]
+	},
+	{
+		"assetId": 67,
+		"name": "monster_hurt",
+		"fps": 10.0,
+		"currentClip": "default",
+		"frameCount": 8,
+		"clips": [
+			{ "name": "default", "start": 0, "end": 7, "flipX": false }
+		]
+	},
+	{
+		"assetId": 68,
+		"name": "mage_walk_up",
+		"fps": 12.0,
+		"currentClip": "default",
+		"frameCount": 8,
+		"clips": [
+			{ "name": "default", "start": 0, "end": 7, "flipX": false }
+		]
+	},
+	{
+		"assetId": 69,
+		"name": "mage_walk_down",
+		"fps": 12.0,
+		"currentClip": "default",
+		"frameCount": 8,
+		"clips": [
+			{ "name": "default", "start": 0, "end": 7, "flipX": false }
+		]
+	},
+	{
+		"assetId": 70,
+		"name": "mage_rot_down",
+		"fps": 12.0,
+		"currentClip": "default",
+		"frameCount": 8,
+		"clips": [
+			{ "name": "default", "start": 0, "end": 7, "flipX": false }
+		]
+	},
+	{
+		"assetId": 71,
+		"name": "mage_rot_up",
+		"fps": 12.0,
+		"currentClip": "default",
+		"frameCount": 8,
+		"clips": [
+			{ "name": "default", "start": 0, "end": 7, "flipX": false }
+		]
+	},
+	{
+		"assetId": 72,
+		"name": "mage_idle_up",
+		"fps": 12.0,
+		"currentClip": "default",
+		"frameCount": 8,
+		"clips": [
+			{ "name": "default", "start": 0, "end": 7, "flipX": false }
+		]
+	},
+	{
+		"assetId": 73,
+		"name": "mage_idle_down",
+		"fps": 12.0,
+		"currentClip": "default",
+		"frameCount": 8,
+		"clips": [
+			{ "name": "default", "start": 0, "end": 7, "flipX": false }
+		]
+	},
+	{
+		"assetId": 75,
+		"name": "monster_disappears",
+		"fps": 12.0,
+		"currentClip": "default",
+		"frameCount": 8,
+		"clips": [
+			{ "name": "default", "start": 0, "end": 7, "flipX": false }
+		]
+	},
+	{
+		"assetId": 76,
+		"name": "monster_idle",
+		"fps": 8.0,
+		"currentClip": "default",
+		"frameCount": 8,
+		"clips": [
+			{ "name": "default", "start": 0, "end": 7, "flipX": false }
+		]
+	},
+	{
+		"assetId": 77,
+		"name": "mage_hurt",
+		"fps": 12.0,
+		"currentClip": "default",
+		"frameCount": 8,
+		"clips": [
+			{ "name": "default", "start": 0, "end": 7, "flipX": false }
+		]
+	},
+	{
+		"assetId": 78,
+		"name": "monster_attack",
+		"fps": 12.0,
+		"currentClip": "default",
+		"frameCount": 8,
+		"clips": [
+			{ "name": "default", "start": 0, "end": 7, "flipX": false }
+		]
+	},
+	{
+		"assetId": 79,
+		"name": "monster_attack2",
+		"fps": 12.0,
+		"currentClip": "default",
+		"frameCount": 8,
+		"clips": [
+			{ "name": "default", "start": 0, "end": 7, "flipX": false }
+		]
+	},
+	{
+		"assetId": 80,
+		"name": "mage_spell",
+		"fps": 8.0,
+		"currentClip": "default",
+		"frameCount": 8,
+		"clips": [
+			{ "name": "default", "start": 0, "end": 7, "flipX": false }
+		]
+	},
+	{
+		"assetId": 84,
+		"name": "spider_hurt",
+		"fps": 8.0,
+		"currentClip": "default",
+		"frameCount": 8,
+		"clips": [
+			{ "name": "default", "start": 0, "end": 7, "flipX": false }
+		]
+	},
+	{
+		"assetId": 85,
+		"name": "spider_attack",
+		"fps": 8.0,
+		"currentClip": "default",
+		"frameCount": 8,
+		"clips": [
+			{ "name": "default", "start": 0, "end": 7, "flipX": false }
+		]
+	},
+	{
+		"assetId": 87,
+		"name": "spider_dead",
+		"fps": 6.0,
+		"currentClip": "default",
+		"frameCount": 8,
+		"clips": [
+			{ "name": "default", "start": 0, "end": 7, "flipX": false }
+		]
+	},
+	{
+		"assetId": 89,
+		"name": "spider_walk",
+		"fps": 8.0,
+		"currentClip": "default",
+		"frameCount": 8,
+		"clips": [
+			{ "name": "default", "start": 0, "end": 7, "flipX": false }
+		]
+	},
+	{
+		"assetId": 90,
+		"name": "spider_anger",
+		"fps": 8.0,
+		"currentClip": "default",
+		"frameCount": 8,
+		"clips": [
+			{ "name": "default", "start": 0, "end": 7, "flipX": false }
+		]
+	},
+	{
+		"assetId": 91,
+		"name": "spider_appears",
+		"fps": 8.0,
+		"currentClip": "default",
+		"frameCount": 8,
+		"clips": [
+			{ "name": "default", "start": 0, "end": 7, "flipX": false }
+		]
+	},
+	{
+		"assetId": 92,
+		"name": "spider_idle",
+		"fps": 6.0,
+		"currentClip": "default",
+		"frameCount": 8,
+		"clips": [
+			{ "name": "default", "start": 0, "end": 7, "flipX": false }
+		]
+	},
+	{
+		"assetId": 93,
+		"name": "spider_disappears",
+		"fps": 12.0,
+		"currentClip": "default",
+		"frameCount": 8,
+		"clips": [
+			{ "name": "default", "start": 0, "end": 7, "flipX": false }
+		]
+	}
+]
+}

@@ -17,3 +17,38 @@ dependencies {
 jar {
   duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
+
+tasks.register('locomotionTest', JavaExec) {
+  dependsOn testClasses
+  classpath = sourceSets.test.runtimeClasspath
+  mainClass = 'games.pixscape.enchantedforest.MageLocomotionTest'
+}
+check.dependsOn locomotionTest
+
+tasks.register('cameraBoundsTest', JavaExec) {
+  dependsOn testClasses
+  classpath = sourceSets.test.runtimeClasspath
+  mainClass = 'games.pixscape.enchantedforest.ForestBoundsTest'
+}
+check.dependsOn cameraBoundsTest
+
+tasks.register('creatureFlightTest', JavaExec) {
+  dependsOn testClasses
+  classpath = sourceSets.test.runtimeClasspath
+  mainClass = 'games.pixscape.enchantedforest.CreatureFlightTest'
+}
+check.dependsOn creatureFlightTest
+
+tasks.register('mageActionsTest', JavaExec) {
+  dependsOn testClasses
+  classpath = sourceSets.test.runtimeClasspath
+  mainClass = 'games.pixscape.enchantedforest.MageActionsTest'
+}
+check.dependsOn mageActionsTest
+
+tasks.register('monsterTest', JavaExec) {
+  dependsOn testClasses
+  classpath = sourceSets.test.runtimeClasspath
+  mainClass = 'games.pixscape.enchantedforest.MonsterTest'
+}
+check.dependsOn monsterTest

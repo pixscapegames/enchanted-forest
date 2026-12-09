@@ -1,0 +1,323 @@
+package games.pixscape.enchantedforest;
+
+import com.artemis.Aspect;
+import com.artemis.utils.IntBag;
+import com.badlogic.gdx.ApplicationAdapter;
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application;
+import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
+import com.badlogic.gdx.graphics.OrthographicCamera;
+import com.badlogic.gdx.graphics.Pixmap;
+import com.badlogic.gdx.graphics.PixmapIO;
+import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.scenes.scene2d.ui.ProgressBar;
+import com.badlogic.gdx.scenes.scene2d.utils.SpriteDrawable;
+import com.badlogic.gdx.utils.ScreenUtils;
+import games.pixscape.runtime.api.EntityRef;
+import games.pixscape.runtime.component.AABBComponent;
+import games.pixscape.runtime.component.AssetRefComponent;
+import games.pixscape.runtime.component.GameObjectComponent;
+import games.pixscape.runtime.component.spatial.SpatialFootprintComponent;
+import games.pixscape.runtime.engine.PixscapeEngine;
+import games.pixscape.runtime.gameobject.GameObjectAsset;
+import games.pixscape.runtime.gameobject.GameObjectAssetLoader;
+import games.pixscape.runtime.loading.SceneLoadHandle;
+
+/** Loads the actual export, exercises the full loop and captures rendered validation frames. */
+public final class MonsterSmokeTest extends ApplicationAdapter {
+    private PixscapeEngine engine;
+    private SceneLoadHandle loading;
+    private OrthographicCamera camera;
+    private MageController mageController;
+    private EntityRef mage;
+    private ForestCamera follow;
+    private MonsterController monster;
+    private int assertions;
+    private GameHud hud;
+
+    public static void main(String[] args) {
+        Lwjgl3ApplicationConfiguration c = new Lwjgl3ApplicationConfiguration();
+        c.setTitle("Enchanted Forest - monster integration check");
+        c.setWindowedMode(1280, 720);
+        c.setOpenGLEmulation(Lwjgl3ApplicationConfiguration.GLEmulation.GL30, 3, 2);
+        new Lwjgl3Application(new MonsterSmokeTest(), c);
+    }
+    @Override public void create() {
+        camera = new OrthographicCamera(1280, 720);
+        camera.update();
+        engine = new PixscapeEngine().setWorldCamera(camera);
+        engine.loadProject(Gdx.files.internal("."));
+        loading = engine.beginLoadScene("main");
+    }
+    @Override public void render() {
+        loading.update();
+        if (loading.isFailed()) throw new IllegalStateException("Scene failed", loading.failure());
+        if (!loading.isReady()) return;
+        try {
+            mageController = new MageController(engine);
+            mage = engine.api().entities().requireName("mage");
+            check(engine.getActiveHud() != null, "exported HUD activates with scene");
+            ProgressBar.ProgressBarStyle originalStyle = engine.getActiveHud().progressBar("progress-bar-1").getStyle();
+            Color originalFill = new Color(((SpriteDrawable) originalStyle.knobBefore).getSprite().getColor());
+            hud = new GameHud(engine, mageController);
+            expectHud(0, 100);
+            Color fill = ((SpriteDrawable) engine.getActiveHud().progressBar("progress-bar-1").getStyle().knobBefore).getSprite().getColor();
+            check(fill.r > .8f && fill.g < .2f && fill.b < .2f, "health fill is red");
+            check(originalFill.equals(((SpriteDrawable) originalStyle.knobBefore).getSprite().getColor()),
+                "HUD tint leaves shared drawable unchanged");
+            follow = new ForestCamera(engine, camera, mageController.transform());
+            monster = new MonsterController(engine, mageController, follow.bounds);
+            step(0, 0, 0);
+            check(countMonsters() == 0, "authored preview roots removed before first rendered frame");
+            step(0, 0, 3.99f);
+            check(monster.instance() == null, "no instance before 4 active seconds");
+            step(0, 0, 0);
+            check(monster.instance() == null, "paused time does not spawn");
+            step(0, 0, .02f);
+            for (int i = 0; i < 10 && monster.instance() == null; i++) step(0, 0, 1);
+            check(monster.instance() != null && monster.spawnCount == 1, "exactly one delayed spawn");
+            EntityRef visual = monster.visual();
+            EntityRef root = monster.instance().root();
+            check(root.renderOrder().layerIndex() == mage.renderOrder().layerIndex(), "spawn on mage's Spatial actor layer");
+            check(visual.spatial().resolvedOwner() != null, "authored or fallback ground owner resolved");
+            GameObjectAsset authored = new GameObjectAssetLoader().load(
+                Gdx.files.internal(PixscapeEngine.RUNTIME_DIR_NAME + "/" + MonsterController.ASSET));
+            for (GameObjectAsset.GameObjectEntityData node : authored.entities) {
+                if (node.spatialFootprint == null) continue;
+                EntityRef owner = node.sourceEntityId == authored.rootSourceEntityId ? root : visual;
+                check(owner.spatial().footprintOffsetX() == node.spatialFootprint.localOffsetXPx
+                    && owner.spatial().footprintOffsetY() == node.spatialFootprint.localOffsetYPx
+                    && owner.spatial().footprintRadius() == node.spatialFootprint.radiusPx,
+                    "authored Spatial footprint remains unchanged");
+            }
+            AABBComponent box = engine.getWorld().getMapper(AABBComponent.class).get(visual.entityId());
+            float hw = camera.viewportWidth * camera.zoom / 2, hh = camera.viewportHeight * camera.zoom / 2;
+            check(box.minX >= camera.position.x - hw && box.maxX <= camera.position.x + hw
+                && box.minY >= camera.position.y - hh && box.maxY <= camera.position.y + hh, "entire sprite inside current viewport");
+            check(Math.hypot(monster.brain.x - mageGroundX(), monster.brain.y - mageGroundY()) >= .3f * hw * 2,
+                "spawn at least 30 percent of visible width away");
+            float scale = visual.transform().scaleX(), origin = visual.transform().originY();
+            float x = root.transform().x(), y = root.transform().y();
+            step(0, 0, .35f);
+            snapshot("monster-appears"); expect("monster_appears");
+            check(root.transform().x() == x && root.transform().y() == y, "appearance remains immobile");
+            placeMage(monster.brain.x + 550, monster.brain.y);
+            step(0, 0, .4f); expect("monster_walk");
+            int rev = monster.brain.revision;
+            for (int i = 0; i < 30; i++) step(0, 0, 1f / 60);
+            check(monster.brain.revision == rev && visual.animation().stateTime() > .4f, "walk progresses without restarting clip");
+            check(visual.sprite().flipX() == !monster.brain.left, "flip matches left-facing source images");
+            snapshot("monster-walk");
+
+            // Use the clearing's center so camera bounds do not clamp the distance fixture.
+            monster.brain.x = -600; monster.brain.y = -200;
+            placeMage(50, -200);
+            step(0, 0, .01f); expect("monster_idle");
+            float restingX = monster.brain.x, restingY = monster.brain.y;
+            for (int i = 0; i < 19; i++) step(0, 0, .1f);
+            expect("monster_idle"); snapshot("monster-idle");
+            check(visual.animation().stateTime() > 1.8f, "idle animation loops through two authored cycles");
+            step(0, 0, .11f); expect("monster_anger");
+            step(0, 0, .5f); snapshot("monster-anger");
+            step(0, 0, .51f); expect("monster_idle");
+            check(monster.brain.x == restingX && monster.brain.y == restingY, "distant monster remains stationary");
+            placeMage(monster.brain.x + 550, monster.brain.y);
+            step(0, 0, .01f); expect("monster_walk");
+
+            EntityRef decor = engine.api().entities().requireStableId(75);
+            SpatialFootprintComponent decorFoot = engine.getWorld().getMapper(SpatialFootprintComponent.class).get(decor.entityId());
+            float decorAngle = decor.transform().rotationRad();
+            float decorX = decor.transform().x() + decorFoot.localOffsetXPx * (float) Math.cos(decorAngle)
+                - decorFoot.localOffsetYPx * (float) Math.sin(decorAngle);
+            float decorY = decor.transform().y() + decorFoot.localOffsetXPx * (float) Math.sin(decorAngle)
+                + decorFoot.localOffsetYPx * (float) Math.cos(decorAngle);
+            monster.brain.x = decorX - 220; monster.brain.y = decorY;
+            placeMage(decorX + 300, decorY);
+            step(0, 0, 2);
+            check(monster.brain.x > decorX + 50, "Spatial decor footprint does not block movement through it");
+
+            placeMage(monster.brain.x, monster.brain.y + 500);
+            for (int i = 0; i < 30; i++) step(0, 0, 1f / 60);
+            check(Math.abs(monster.tiltDegrees()) > 7 && Math.abs(monster.tiltDegrees()) <= 10.001f,
+                "diagonal walk uses one-third visual inclination within 10 degrees");
+            check(visual.quadDeform().isDeformed() && visual.transform().originY() == origin,
+                "visual inclination preserves authored pivot");
+            // Frame both actors for this diagnostic image; restore the real following camera afterward.
+            float followingY = camera.position.y;
+            camera.position.y -= 300; camera.update();
+            ScreenUtils.clear(.035f, .065f, .055f, 1); engine.update(0); engine.render();
+            snapshot("monster-diagonal");
+            camera.position.y = followingY; camera.update();
+
+            placeMage(monster.brain.x - 100, monster.brain.y);
+            float spinMonsterX = monster.brain.x;
+            step(0, MageActions.ROTATION, .01f); expect("monster_hurt");
+            check(monster.rotationHits == 1 && !mageController.isHurt(), "spinning contact hurts monster before its strike");
+            step(MageLocomotion.LEFT, MageActions.ROTATION, .2f);
+            check(monster.brain.x > spinMonsterX + 40, "spinning impact pushes monster away");
+            snapshot("mage-rotation-contact");
+            expectHud(0, 100);
+            placeMage(monster.brain.x - 90, monster.brain.y);
+            float hurtTime = monster.brain.elapsed;
+            step(0, MageActions.ROTATION, 0);
+            check(monster.rotationHits == 1 && monster.brain.elapsed == hurtTime, "pause freezes contact and recovery");
+            step(0, MageActions.ROTATION, .1f);
+            check(monster.rotationHits == 1, "continued contact cannot restart hurt before cooldown");
+            step(MageLocomotion.LEFT, MageActions.ROTATION, .51f); expect("monster_walk");
+            check(root.exists() && visual.exists(), "monster survives first rotation impact with two health units");
+            placeMage(monster.brain.x - 90, monster.brain.y);
+            step(0, MageActions.ROTATION, .01f); expect("monster_hurt");
+            check(monster.rotationHits == 2 && monster.brain.health == 1, "same rotation removes a second health unit after recovery");
+            step(0, MageActions.ROTATION, .4f);
+            check(monster.rotationHits == 2, "second impact has its own cooldown");
+            expectHud(0, 100);
+            placeMage(monster.brain.x - 450, monster.brain.y);
+            step(0, MageActions.ROTATION, .41f); expect("monster_walk");
+            mageController.cancelAction(); step(0, 0, 0);
+
+            placeMage(monster.brain.x - monster.brain.attackRange + 2, monster.brain.y);
+            monster.brain.attackRandom.setSeed(4096); // Repeatable fixture: draws attack 1 then attack 2.
+            step(0, 0, .01f); expect("monster_attack");
+            step(0, 0, .30f);
+            check(!mageController.isHurt(), "no mage hit before strike marker");
+            step(0, 0, .04f); snapshot("monster-attack");
+            check(mageController.isHurt(), "actual monster attack triggers mage hurt");
+            expectHud(0, 90);
+            snapshot("hud-health-90");
+            int mageClip = engine.getWorld().getMapper(AssetRefComponent.class).get(mage.entityId()).assetId;
+            check(mageClip == engine.getAnimationRegistry().getByName("mage_hurt").assetId(), "authored mage_hurt clip selected");
+            float beforeRecoil = mageGroundX();
+            step(0, 0, .11f); snapshot("mage-hit-by-monster");
+            check(mageGroundX() < beforeRecoil - 50, "mage recoils away from the real strike");
+            check(visual.transform().scaleX() == scale && visual.transform().originY() == origin,
+                "clips retain authored scale and pivot");
+            placeMage(monster.brain.x - 450, monster.brain.y);
+            step(0, 0, 1.6f); expect("monster_walk");
+            check(!mageController.isHurt(), "mage recovers after complete hurt animation");
+            placeMage(monster.brain.x - monster.brain.attackRange + 2, monster.brain.y);
+            step(0, 0, .01f); expect("monster_attack2");
+            step(0, 0, .30f);
+            check(!mageController.isHurt(), "second attack also waits for its strike marker");
+            step(0, 0, .04f); expect("monster_attack2"); snapshot("monster-attack2");
+            check(mageController.isHurt(), "second attack triggers mage hurt too");
+            expectHud(0, 80);
+            check(visual.transform().scaleX() == scale && visual.transform().originY() == origin,
+                "second attack retains authored scale and pivot");
+            placeMage(monster.brain.x - 450, monster.brain.y);
+            step(0, 0, 1.6f); expect("monster_walk");
+            check(!mageController.isHurt(), "mage recovers from second attack");
+            castAndDisappear(false);
+            step(0, 0, 10);
+            check(monster.spawnCount == 1 && countMonsters() == 0, "no automatic respawn");
+
+            monster.dispose();
+            // Independent second fixture, exercising the mirrored base effect and left input path.
+            mage.transform().setPosition(-7, 15);
+            monster = new MonsterController(engine, mageController, follow.bounds);
+            step(0, 0, 5);
+            for (int i = 0; i < 10 && monster.instance() == null; i++) step(0, 0, 1);
+            check(monster.instance() != null, "second fixture spawned");
+            step(0, 0, .7f);
+            placeMage(monster.brain.x + 450, monster.brain.y);
+            castAndDisappear(true);
+
+            monster.dispose();
+            monster = new MonsterController(engine, mageController, follow.bounds);
+            monster.dispose(); step(0, 0, 10);
+            check(monster.spawnCount == 0 && monster.activeShots() == 0, "disposal cancels pending spawn and projectiles");
+            expectHud(0, 80); // Combat alone never awards points.
+            for (int i = 0; i < 10; i++) {
+                mageController.cancelAction();
+                int health = mageController.health();
+                check(mageController.receiveHit(1, 0), "new strike accepted after recovery");
+                check(!mageController.receiveHit(1, 0), "same hurt window rejects repeated strike");
+                hud.update();
+                expectHud(0, Math.max(0, health - 1) * 10);
+                step(0, 0, .7f);
+            }
+            check(mageController.health() == 0, "mage health never drops below zero");
+            snapshot("hud-health-zero");
+            mageController.dispose();
+            mageController = new MageController(engine);
+            hud = new GameHud(engine, mageController);
+            expectHud(0, 100);
+            System.out.println("MonsterSmokeTest: " + assertions + " assertions passed");
+        } finally { Gdx.app.exit(); }
+    }
+    private void castAndDisappear(boolean left) {
+        EntityRef root = monster.instance().root();
+        EntityRef visual = monster.visual();
+        EntityRef[] members = monster.instance().members();
+        while (monster.brain.health > 0) {
+            placeMage(monster.brain.x + (left ? 450 : -450), monster.brain.y);
+            step(left ? MageLocomotion.LEFT : MageLocomotion.RIGHT, 0, 0);
+            step(0, MageActions.SPELL, 0);
+            int emitted = mageController.effects().totalEmissions, hits = monster.acceptedHits;
+            int health = monster.brain.health, previousScore = mageController.score();
+            float release = MageEffects.RELEASE_FRAME / engine.getAnimationRegistry().getByName("mage_spell").fps();
+            for (int i = 0; i < (int) Math.ceil(release * 60) - 1; i++) step(0, MageActions.SPELL, 1f / 60);
+            check(monster.acceptedHits == hits && mageController.effects().totalEmissions == emitted,
+                "Space alone cannot hit before hand-release marker");
+            for (int i = 0; i < 60 && monster.acceptedHits == hits; i++) step(0, MageActions.SPELL, 1f / 60);
+            check(monster.acceptedHits == hits + 1 && monster.brain.health == health - 1,
+                "real jet removes one health unit " + (left ? "left" : "right"));
+            check(mageController.score() == previousScore, "electric impact never credits points before collecting loot");
+            expect("monster_hurt");
+            float x = root.transform().x(), y = root.transform().y();
+            snapshot(left ? "monster-hit-left" : "monster-hit-right");
+            step(0, 0, .3f); expect("monster_hurt");
+            check(Math.hypot(root.transform().x() - x, root.transform().y() - y) > 40
+                && Math.hypot(root.transform().x() - x, root.transform().y() - y) <= 45.01f,
+                "electric hit gives monster a short bounded recoil");
+            check(!monster.brain.hit() && monster.brain.health == health - 1, "hurt ignores extra damage");
+            step(0, 0, .51f);
+            expect(monster.brain.health == 0 ? "monster_disappears" : "monster_walk");
+        }
+        step(0, 0, .4f); snapshot("monster-disappears");
+        check(visual.exists() && root.exists(), "disappearance still alive before full duration");
+        step(0, 0, .61f);
+        check(monster.brain.state == MonsterBrain.State.DONE && !root.exists(), "instance removed after disappearance");
+        for (EntityRef member : members) check(!member.exists(), "all GameObject members removed");
+    }
+    private void expectHud(int score, int percent) {
+        check(mageController.score() == score, "expected score " + score);
+        check(engine.getActiveHud().label("label-1").getText().toString().equals("Points: " + score), "HUD displays score");
+        check(engine.getActiveHud().progressBar("progress-bar-1").getValue() == percent, "HUD displays health " + percent);
+    }
+    private float mageGroundX() {
+        SpatialFootprintComponent f = engine.getWorld().getMapper(SpatialFootprintComponent.class).get(mage.entityId());
+        double r = mage.transform().rotationRad();
+        return mage.transform().x() + f.localOffsetXPx * (float) Math.cos(r) - f.localOffsetYPx * (float) Math.sin(r);
+    }
+    private float mageGroundY() {
+        SpatialFootprintComponent f = engine.getWorld().getMapper(SpatialFootprintComponent.class).get(mage.entityId());
+        double r = mage.transform().rotationRad();
+        return mage.transform().y() + f.localOffsetXPx * (float) Math.sin(r) + f.localOffsetYPx * (float) Math.cos(r);
+    }
+    private void placeMage(float x, float y) { mage.transform().moveBy(x - mageGroundX(), y - mageGroundY()); }
+    private void step(int keys, int buttons, float dt) {
+        mageController.update(dt, keys, buttons); follow.follow(); mageController.syncEffects(); monster.update(dt); hud.update();
+        ScreenUtils.clear(.035f, .065f, .055f, 1); engine.update(dt); engine.render();
+    }
+    private void expect(String name) {
+        int actual = engine.getWorld().getMapper(AssetRefComponent.class).get(monster.visual().entityId()).assetId;
+        check(actual == engine.getAnimationRegistry().getByName(name).assetId(), "expected " + name);
+    }
+    private int countMonsters() {
+        IntBag ids = engine.getWorld().getAspectSubscriptionManager().get(Aspect.all(GameObjectComponent.class)).getEntities();
+        int count = 0;
+        for (int i = 0; i < ids.size(); i++) if (MonsterController.ASSET.equals(
+                engine.getWorld().getMapper(GameObjectComponent.class).get(ids.get(i)).sourceAssetId)) count++;
+        return count;
+    }
+    private void snapshot(String name) {
+        Pixmap p = ScreenUtils.getFrameBufferPixmap(0, 0, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+        PixmapIO.writePNG(Gdx.files.local("../validation/local/" + name + ".png"), p, -1, true); p.dispose();
+    }
+    private void check(boolean value, String message) { assertions++; if (!value) throw new AssertionError(message); }
+    @Override public void dispose() {
+        if (monster != null) monster.dispose();
+        if (mageController != null) mageController.dispose();
+        if (engine != null) engine.dispose();
+    }
+}

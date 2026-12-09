@@ -1,0 +1,222 @@
+{
+"schemaVersion": 7,
+"rootSourceEntityId": 1,
+"entities": [
+	{
+		"sourceEntityId": 1,
+		"parentSourceEntityId": -1,
+		"transform": {
+			"x": 0,
+			"y": 0,
+			"rotationRad": 0,
+			"scaleX": 1,
+			"scaleY": 1,
+			"originX": 192,
+			"originY": 256
+		},
+		"entityIndex": {
+			"zIndex": 0
+		},
+		"meta": {
+			"kind": "GAME_OBJECT"
+		},
+		"identity": {
+			"name": "Game Object"
+		},
+		"tags": null,
+		"customProperties": null,
+		"visibility": null,
+		"boundsFlags": null,
+		"dimensions": null,
+		"polygonVertices": null,
+		"polylineVertices": null,
+		"quadDeform": null,
+		"renderMaterial": null,
+		"assetRef": null,
+		"tint": null,
+		"animation": null,
+		"shaderParams": null,
+		"repeat": null,
+		"pointLight": null,
+		"surfaceLighting": null,
+		"coneLight": null,
+		"spatialRepresentation": null,
+		"spatialFootprint": null,
+		"physicsBody": null,
+		"physicsShapes": [],
+		"gameObject": {}
+	},
+	{
+		"sourceEntityId": 2,
+		"parentSourceEntityId": 1,
+		"transform": {
+			"x": 192,
+			"y": 256,
+			"rotationRad": 0,
+			"scaleX": 1,
+			"scaleY": 1,
+			"originX": 192,
+			"originY": 256
+		},
+		"entityIndex": {
+			"zIndex": 0
+		},
+		"meta": {
+			"kind": "ANIMATION"
+		},
+		"identity": {
+			"name": "spider_animation"
+		},
+		"tags": null,
+		"customProperties": null,
+		"visibility": {
+			"visible": true
+		},
+		"boundsFlags": {
+			"hasAabb": true,
+			"hasObb": true
+		},
+		"dimensions": {
+			"width": 384,
+			"height": 512
+		},
+		"polygonVertices": null,
+		"polylineVertices": null,
+		"quadDeform": null,
+		"renderMaterial": {
+			"shaderIdx": 0,
+			"blendModeId": 1
+		},
+		"assetRef": {
+			"assetId": 92,
+			"atlasTag": "scene1"
+		},
+		"tint": {
+			"rgba": -1
+		},
+		"animation": {
+			"animationAssetIds": {
+				"items": [ 84, 85, 87, 89, 90, 91, 92, 93, 0, 0, 0, 0, 0, 0, 0, 0 ],
+				"size": 8,
+				"ordered": true
+			},
+			"fps": 6,
+			"playing": true,
+			"loop": true,
+			"stateTime": 226.16375718952622,
+			"frame": 4,
+			"currentClip": "default"
+		},
+		"shaderParams": null,
+		"repeat": null,
+		"pointLight": null,
+		"surfaceLighting": null,
+		"coneLight": null,
+		"spatialRepresentation": {
+			"rectangles": {
+				"staticRectangle": null,
+				"clips": {
+					"89": {
+						"default": {
+							"class": "games.pixscape.runtime.spatial.ActorSpatialRectangleData",
+							"width": 1,
+							"height": 1,
+							"x": 0,
+							"y": 0,
+							"pivotX": 0,
+							"pivotY": 0
+						}
+					},
+					"91": {
+						"default": {
+							"class": "games.pixscape.runtime.spatial.ActorSpatialRectangleData",
+							"width": 1,
+							"height": 1,
+							"x": 0,
+							"y": 0,
+							"pivotX": 0,
+							"pivotY": 0
+						}
+					},
+					"93": {
+						"default": {
+							"class": "games.pixscape.runtime.spatial.ActorSpatialRectangleData",
+							"width": 1,
+							"height": 1,
+							"x": 0,
+							"y": 0,
+							"pivotX": 0,
+							"pivotY": 0
+						}
+					},
+					"85": {
+						"default": {
+							"class": "games.pixscape.runtime.spatial.ActorSpatialRectangleData",
+							"width": 1,
+							"height": 1,
+							"x": 0,
+							"y": 0,
+							"pivotX": 0,
+							"pivotY": 0
+						}
+					},
+					"90": {
+						"default": {
+							"class": "games.pixscape.runtime.spatial.ActorSpatialRectangleData",
+							"width": 1,
+							"height": 1,
+							"x": 0,
+							"y": 0,
+							"pivotX": 0,
+							"pivotY": 0
+						}
+					},
+					"87": {
+						"default": {
+							"class": "games.pixscape.runtime.spatial.ActorSpatialRectangleData",
+							"width": 1,
+							"height": 1,
+							"x": 0,
+							"y": 0,
+							"pivotX": 0,
+							"pivotY": 0
+						}
+					},
+					"92": {
+						"default": {
+							"class": "games.pixscape.runtime.spatial.ActorSpatialRectangleData",
+							"width": 1,
+							"height": 0.72964066,
+							"x": 0,
+							"y": 0,
+							"pivotX": 0,
+							"pivotY": 0
+						}
+					},
+					"84": {
+						"default": {
+							"class": "games.pixscape.runtime.spatial.ActorSpatialRectangleData",
+							"width": 1,
+							"height": 1,
+							"x": 0,
+							"y": 0,
+							"pivotX": 0,
+							"pivotY": 0
+						}
+					}
+				}
+			}
+		},
+		"spatialFootprint": {
+			"localOffsetXPx": 19.965103,
+			"localOffsetYPx": -124.06299,
+			"radiusPx": 96,
+			"altitude": 0
+		},
+		"physicsBody": null,
+		"physicsShapes": [],
+		"gameObject": null
+	}
+],
+"joints": []
+}

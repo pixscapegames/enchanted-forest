@@ -1,38 +1,30 @@
-# enchanted-forest
+# Enchanted Forest
 
-A [libGDX](https://libgdx.com/) project generated with [gdx-liftoff](https://github.com/libgdx/gdx-liftoff).
+![Enchanted Forest](enchanted-forest.png)
 
-This project was generated with a template including simple application launchers and an `ApplicationAdapter` extension that draws libGDX logo.
+A small game built with **Pixscape Runtime** and **LibGDX**. Explore an enchanted forest as a mage, cast spells against monsters and spiders, and collect their gold.
 
-## Platforms
+The project demonstrates animations, particles, camera tracking, spatial depth sorting and a HUD for health and points.
 
-- `core`: Main module with the application logic shared by all platforms.
-- `lwjgl3`: Primary desktop platform using LWJGL3; was called 'desktop' in older docs.
-- `android`: Android mobile platform. Needs Android SDK.
-- `html`: Web platform using GWT and WebGL. Supports only Java projects.
+## Keyboard controls
 
-## Gradle
+| Key | Action |
+| --- | --- |
+| Arrow keys | Move the mage |
+| Space | Cast lightning |
+| Enter | Cast the spinning spell for up to 5 seconds; use the arrow keys to move |
+| Backspace | Cast an incantation that immobilizes enemies for 5 seconds |
 
-This project uses [Gradle](https://gradle.org/) to manage dependencies.
-The Gradle wrapper was included, so you can run Gradle tasks using `gradlew.bat` or `./gradlew` commands.
-Useful Gradle tasks and flags:
+Walk near a pile of gold to collect it. Each defeated enemy leaves 20 coins, worth 1 point each when they reach the score counter.
 
-- `--continue`: when using this flag, errors will not stop the tasks from running.
-- `--daemon`: thanks to this flag, Gradle daemon will be used to run chosen tasks.
-- `--offline`: when using this flag, cached dependency archives will be used.
-- `--refresh-dependencies`: this flag forces validation of all dependencies. Useful for snapshot versions.
-- `android:lint`: performs Android project validation.
-- `build`: builds sources and archives of every project.
-- `cleanEclipse`: removes Eclipse project data.
-- `cleanIdea`: removes IntelliJ project data.
-- `clean`: removes `build` folders, which store compiled classes and built archives.
-- `eclipse`: generates Eclipse project data.
-- `html:dist`: compiles GWT sources. The compiled application can be found at `html/build/dist`: you can use any HTTP server to deploy it.
-- `html:superDev`: compiles GWT sources and runs the application in SuperDev mode. It will be available at [localhost:8080/html](http://localhost:8080/html). Use only during development.
-- `idea`: generates IntelliJ project data.
-- `lwjgl3:jar`: builds application's runnable jar, which can be found at `lwjgl3/build/libs`.
-- `lwjgl3:run`: starts the application.
-- `test`: runs unit tests (if any).
+## Project
 
-Note that most tasks that are not specific to a single project can be run with `name:` prefix, where the `name` should be replaced with the ID of a specific project.
-For example, `core:clean` removes `build` folder only from the `core` project.
+Targets: **Desktop**, **Android** and **HTML**. Controls currently use a keyboard.
+
+The Pixscape Studio project is in the [studio](studio/) directory. Use **Pixscape Studio Free** to edit the scene, then export it to [assets/pixscape-project](assets/pixscape-project/).
+
+## Links
+
+- [Pixscape website](https://pixscape.games/)
+- [Pixscape Studio releases](https://github.com/pixscapegames/pixscape-studio-releases)
+- [Pixscape Runtime](https://github.com/pixscapegames/pixscape-runtime)
