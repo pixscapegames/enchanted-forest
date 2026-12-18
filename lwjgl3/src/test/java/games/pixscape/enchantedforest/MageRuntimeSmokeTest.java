@@ -123,10 +123,58 @@ public final class MageRuntimeSmokeTest extends ApplicationAdapter {
             check(footprint.radiusPx == radius && footprint.localOffsetYPx == offset, "footprint preserved");
             checkForestCamera(initialCamera);
             checkFlyingCreature(initialCamera.bounds);
+            checkInheritedContact();
             System.out.println("Mage real-runtime integration: " + assertions + " assertions passed");
         } finally {
             Gdx.app.exit();
         }
+    }
+
+    private void checkInheritedContact() {
+        EntityRef root = mage.parent();
+        root.transform().setPosition(120, 260).setRotationRad(.4f);
+        mage.transform().setPosition(33, 54).setRotationRad(-.7f);
+        engine.update(0);
+        engine.render();
+        Vector2 foot = new Vector2(6, -21).rotateRad(.4f);
+        Vector2 target = new Vector2(root.transform().x(), root.transform().y()).add(foot);
+        Vector2 member = mage.transform().localToWorld(0, 0, new Vector2());
+        Vector2 local = new Vector2(target).sub(member).rotateRad(.3f);
+        mage.spatial().setFootprint(local.x, local.y, 17);
+        MagePose own = new MagePose(mage);
+        System.out.println("Member origin=" + member + " local=" + local + " target=" + target
+            + " contact=(" + own.groundX() + "," + own.groundY() + ") angle=" + own.rotationRad());
+        check(Math.abs(own.groundX() - target.x) < .001f && Math.abs(own.groundY() - target.y) < .001f,
+            "equivalent rotated member footprint");
+        mage.spatial().removeFootprint();
+        try {
+            new MagePose(mage);
+            throw new AssertionError("Missing contact accepted");
+        } catch (IllegalStateException expected) {
+            check(expected.getMessage().contains("footprint"), "missing footprint diagnostic");
+        }
+        root.spatial().setFootprint(6, -21, 17);
+        MagePose pose = new MagePose(mage);
+        check(Math.abs(own.groundX() - pose.groundX()) < .001f && Math.abs(own.groundY() - pose.groundY()) < .001f,
+            "switching owner preserves the same ground point");
+        check(!mage.spatial().hasOwnFootprint() && pose.footRadius == 17, "inherited radius");
+        checkGround(pose, root, foot);
+        pose.moveBy(17, -13);
+        checkGround(pose, root, foot);
+        engine.update(0);
+        engine.render();
+        checkGround(pose, root, foot);
+        pose.setPosition(405, 308);
+        check(Math.abs(pose.x() - 405) < .001f && Math.abs(pose.y() - 308) < .001f, "visual position");
+        checkGround(pose, root, foot);
+        engine.update(0);
+        engine.render();
+        checkGround(pose, root, foot);
+    }
+
+    private void checkGround(MagePose pose, EntityRef root, Vector2 foot) {
+        check(Math.abs(pose.groundX() - root.transform().x() - foot.x) < .001f
+            && Math.abs(pose.groundY() - root.transform().y() - foot.y) < .001f, "contact uses the owner frame");
     }
 
     private void step(int keys, float delta) {

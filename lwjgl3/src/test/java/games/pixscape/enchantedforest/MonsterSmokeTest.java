@@ -127,7 +127,7 @@ public final class MonsterSmokeTest extends ApplicationAdapter {
             placeMage(monster.brain.x + 550, monster.brain.y);
             step(0, 0, .01f); expect("monster_walk");
 
-            EntityRef decor = engine.api().entities().requireStableId(459);
+            EntityRef decor = engine.api().entities().requireName("chene_473");
             SpatialFootprintComponent decorFoot = engine.getWorld().getMapper(SpatialFootprintComponent.class).get(decor.entityId());
             float decorAngle = decor.transform().rotationRad();
             Vector2 decorPosition = decor.transform().localToWorld(0, 0, new Vector2());

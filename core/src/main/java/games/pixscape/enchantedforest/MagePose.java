@@ -8,6 +8,7 @@ import games.pixscape.runtime.api.TransformFacade;
 final class MagePose {
     private final TransformFacade root, member;
     private final Vector2 offset, footOffset;
+    private final boolean rootContact;
     final float footRadius;
 
     MagePose(EntityRef actor) {
@@ -20,18 +21,22 @@ final class MagePose {
         // gameplay immediately, before the next engine update publishes world transforms.
         offset = root.localVectorToWorld(member.x() - root.originX(), member.y() - root.originY(), new Vector2())
             .add(root.originX(), root.originY());
-        if (!actor.spatial().hasOwnFootprint())
-            throw new IllegalStateException("Mage needs its authored ground footprint");
-        // Footprints are already measured in world pixels, independent of visual scale.
-        footOffset = new Vector2(actor.spatial().footprintOffsetX(), actor.spatial().footprintOffsetY())
-            .rotateRad(rotationRad());
-        footRadius = actor.spatial().footprintRadius();
+        EntityRef owner = actor.spatial().resolvedOwner();
+        if (owner == null) {
+            throw new IllegalStateException("Mage needs a ground footprint on the member or its root");
+        }
+        // World-pixel offsets rotate with the owner, independently of image scale.
+        boolean inherited = owner.entityId() == parent.entityId();
+        footOffset = new Vector2(owner.spatial().footprintOffsetX(), owner.spatial().footprintOffsetY())
+            .rotateRad(inherited ? root.rotationRad() : rotationRad());
+        footRadius = owner.spatial().footprintRadius();
+        rootContact = inherited;
     }
 
     float x() { return root.x() + offset.x; }
     float y() { return root.y() + offset.y; }
-    float groundX() { return x() + footOffset.x; }
-    float groundY() { return y() + footOffset.y; }
+    float groundX() { return (rootContact ? root.x() : x()) + footOffset.x; }
+    float groundY() { return (rootContact ? root.y() : y()) + footOffset.y; }
     float rotationRad() { return root.rotationRad() + member.rotationRad(); }
     float originX() { return member.originX(); }
     float originY() { return member.originY(); }

@@ -58,6 +58,7 @@ public final class MonsterGroupSmokeTest extends ApplicationAdapter {
             loot.bind(mageController); group.setLoot(loot);
             step(0, 0, 0);
             check(count() == 0, "previews removed once before group starts");
+            checkSpatialSizes();
             EntityRef[] roots = new EntityRef[MonsterGroup.COUNT];
             for (int i = 0; i < MonsterGroup.COUNT; i++) {
                 step(0, 0, 3.99f);
@@ -194,6 +195,39 @@ public final class MonsterGroupSmokeTest extends ApplicationAdapter {
         return new Vector2(mageController.transform().x() + f.localOffsetXPx * (float) Math.cos(angle) - f.localOffsetYPx * (float) Math.sin(angle),
             mageController.transform().y() + f.localOffsetXPx * (float) Math.sin(angle) + f.localOffsetYPx * (float) Math.cos(angle));
     }
+    private void checkSpatialSizes() {
+        for (MonsterKind kind : new MonsterKind[]{MonsterKind.MONSTER, MonsterKind.SPIDER}) {
+            float baseRadius = 0, baseRange = 0;
+            for (float size : new float[]{1f, .9f, 1.1f}) {
+                MonsterController actor = new MonsterController(engine, mageController, follow.bounds, group, size, 0, kind);
+                try {
+                    check(actor.spawnNow(), "size probe spawns on the actor layer");
+                    engine.update(0);
+                    engine.render();
+                    EntityRef owner = actor.visual().spatial().resolvedOwner();
+                    Vector2 contact = owner.transform().localToWorld(0, 0, new Vector2());
+                    contact.add(new Vector2(owner.spatial().footprintOffsetX(), owner.spatial().footprintOffsetY())
+                        .rotateRad(owner.transform().rotationRad()));
+                    check(contact.dst(actor.brain.x, actor.brain.y) < .02f, "gameplay and Spatial contact agree");
+                    float radius = owner.spatial().footprintRadius();
+                    float reach = actor.brain.attackRange - mageController.transform().footRadius - MonsterBrain.ATTACK_GAP;
+                    if (size == 1) {
+                        baseRadius = radius;
+                        baseRange = reach;
+                    }
+                    check(actor.visual().spatial().participatesInRenderOrder(), "Spatial sorting stays enabled");
+                    check(Math.abs(radius - baseRadius * size) < .001f, "radius scaled once");
+                    check(Math.abs(reach - baseRange * size) < .001f, "reach scaled once");
+                    System.out.println(kind + " size=" + size + " ground=" + contact
+                        + " radius=" + radius + " attackRange=" + actor.brain.attackRange);
+                } finally {
+                    actor.dispose();
+                    engine.update(0);
+                }
+            }
+        }
+    }
+
     private void stepMonsterClip(float seconds) { step(0, 0, seconds / AnimationSpeed.MONSTERS); }
     private void step(int keys, int buttons, float dt) {
         mageController.update(dt, keys, buttons); follow.follow(); mageController.syncEffects(); group.update(dt);
