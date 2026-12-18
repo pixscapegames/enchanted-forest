@@ -19,6 +19,9 @@ import games.pixscape.runtime.component.spatial.SpatialFootprintComponent;
 import games.pixscape.runtime.engine.PixscapeEngine;
 import games.pixscape.runtime.loading.SceneLoadHandle;
 
+import static games.pixscape.enchantedforest.MageActions.STAFF;
+import static games.pixscape.enchantedforest.MageLocomotion.*;
+
 /** Actual hierarchy scaling, eight-actor scheduling and shared combat wiring. */
 public final class MonsterGroupSmokeTest extends ApplicationAdapter {
     private PixscapeEngine engine;
@@ -100,6 +103,7 @@ public final class MonsterGroupSmokeTest extends ApplicationAdapter {
             snapshot("eight-enemies");
             step(0, 0, 20);
             check(group.spawned == 8 && count() == 8, "eight total enemies, no endless spawning");
+            checkStaff();
 
             mageController.cancelAction(); step(0, 0, 0);
             Vector2 chantGround = mageGround();
@@ -185,6 +189,102 @@ public final class MonsterGroupSmokeTest extends ApplicationAdapter {
             System.out.println("MonsterGroupSmokeTest: " + assertions + " assertions passed");
         } finally { Gdx.app.exit(); }
     }
+    private void checkStaff() {
+        mageController.cancelAction();
+        step(0, 0, 0);
+        check(mage.animation().hasAnimation("mage_baton", null), "Murmures mage owns the prepared staff animation");
+        float fps = engine.api().animations().definition("mage_baton").fps() * AnimationSpeed.MAGE;
+        Vector2 ground = mageGround();
+        for (int side : new int[]{1, -1}) {
+            int facing = side > 0 ? RIGHT : LEFT, opposite = side > 0 ? LEFT : RIGHT;
+            for (int i = 0; i < group.spawned; i++) placeEnemy(i, 1250, 0);
+            MonsterBrain target = placeEnemy(side > 0 ? 0 : 1, side * 160, 12);
+            int emissions = mageController.effects().totalEmissions;
+            step(opposite, 0, 0);
+            step(facing, STAFF, 10.5f / fps);
+            check(mage.animation().frame() == 10 && !mage.animation().isLooping()
+                && target.health == 3, "new horizontal key wins, no early hit");
+            mageController.suspend();
+            step(opposite, STAFF, 0);
+            check(mage.animation().frame() == 10, "suspension freezes the wind-up");
+            step(opposite, STAFF, .5f / fps);
+            check(mage.animation().frame() == 11 && mage.sprite().flipX() == (side < 0),
+                "reversing input cannot turn the impact");
+            check(target.health == 2 && target.state == MonsterBrain.State.HURT, "one staff damage");
+            check(mageGround().epsilonEquals(ground, .01f) && mageController.effects().totalEmissions == emissions
+                && !mageController.effects().hasVortex(), "stationary strike with no spell effects");
+            camera.zoom = .65f;
+            camera.position.add(side * 70, 65, 0);
+            camera.update();
+            ScreenUtils.clear(.035f, .065f, .055f, 1);
+            engine.update(0); engine.render();
+            snapshot(side > 0 ? "staff-right" : "staff-left");
+            follow.resize();
+            float startX = target.x, staffTravel = 0;
+            for (int i = 0; i < 6; i++) staffTravel += hurtStep(target, opposite, STAFF, .84f / fps);
+            check(mage.sprite().flipX() == (side > 0) && mage.animation().isPlaying()
+                && mageController.staffImpactDirection() == 0, "walk immediately resumes with opposite flip");
+            check((target.x - startX) * side > 0, "staff pushes away from the mage");
+            staffTravel += hurtStep(target, opposite, STAFF, .01f);
+            check((mageGround().x - ground.x) * side < 0, "holding B allows walking after recovery");
+            mageController.transform().moveBy(ground.x - mageGround().x, 0);
+            staffTravel += finishHurt(target, STAFF);
+            check(Math.abs(staffTravel - 65) < .02f, "staff recoil is 65 px");
+            check(target.health == 2 && mageController.staffImpactDirection() == 0, "held B never repeats");
+            step(facing, 0, 0);
+            for (int i = 0; i < 60 && target.health == 2; i++) step(0, MageActions.SPELL, 1f / 60);
+            check(target.health == 1 && target.state == MonsterBrain.State.HURT, "lightning follows staff");
+            float distance = finishHurt(target, 0);
+            check(Math.abs(distance - 45) < .02f, "lightning restores 45 px recoil");
+            System.out.println("HURT travel, side=" + side + ", staff=" + staffTravel + ", lightning=" + distance);
+            step(0, 0, 1);
+        }
+
+        step(LEFT, 0, 0);
+        step(UP, 0, 0);
+        MonsterBrain monster = placeEnemy(0, -150, 0), spider = placeEnemy(1, -140, -16);
+        MonsterBrain behind = placeEnemy(2, 45, 0), far = placeEnemy(3, -300, 0);
+        MonsterBrain deep = placeEnemy(4, -120, -100), overlap = placeEnemy(5, 0, 0);
+        step(LEFT | RIGHT, STAFF, 13f / fps);
+        check(mage.sprite().flipX() && monster.health == 2 && spider.health == 2 && overlap.health == 2,
+            "ambiguous input after vertical facing uses last horizontal and hits all targets on skipped frame");
+        check(behind.health == 3 && far.health == 3 && deep.health == 3, "reject behind, distant and off-lane targets");
+        step(0, STAFF, 4f / fps);
+        check(overlap.x < ground.x && mage.sprite().flipX(), "coincident recoil and idle follow strike direction");
+        step(0, 0, 0);
+        for (int i = 1; i < group.spawned; i++) placeEnemy(i, 1250, 0);
+        placeEnemy(0, -130, 0);
+        step(0, STAFF, 10f / fps);
+        check(mage.animation().frame() == 10, "wind-up reaches frame 10");
+        check(mageController.receiveHit(1, 0), "hurt interrupts wind-up");
+        step(0, STAFF, 3f / fps);
+        check(monster.health == 3 && mageController.staffImpactDirection() == 0, "interrupted strike cannot hit");
+    }
+
+    private float hurtStep(MonsterBrain target, int keys, int buttons, float dt) {
+        check(target.state == MonsterBrain.State.HURT, "measure recoil before pursuit resumes");
+        float x = target.x, y = target.y;
+        step(keys, buttons, dt);
+        return (float) Math.hypot(target.x - x, target.y - y);
+    }
+
+    private float finishHurt(MonsterBrain target, int buttons) {
+        float distance = 0;
+        for (int i = 0; i < 100 && target.state == MonsterBrain.State.HURT; i++)
+            distance += hurtStep(target, 0, buttons, .02f);
+        check(target.state != MonsterBrain.State.HURT, "hurt completes");
+        return distance;
+    }
+
+    private MonsterBrain placeEnemy(int index, float dx, float dy) {
+        MonsterBrain b = group.monsters[index].brain;
+        b.state = MonsterBrain.State.IDLE; b.elapsed = 0; b.revision++;
+        b.health = MonsterBrain.MAX_HEALTH; b.left = dx > 0;
+        b.x = mageController.transform().groundX() + dx;
+        b.y = mageController.transform().groundY() + dy;
+        return b;
+    }
+
     private void expect(MonsterController actor, String animation) {
         int actual = engine.getWorld().getMapper(AssetRefComponent.class).get(actor.visual().entityId()).assetId;
         check(actual == engine.getAnimationRegistry().getByName(animation).assetId(), "expected " + animation);

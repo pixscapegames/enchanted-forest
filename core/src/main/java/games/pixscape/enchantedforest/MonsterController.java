@@ -20,6 +20,9 @@ import games.pixscape.runtime.particle.ParticleEmitter;
 final class MonsterController implements MageEffects.SpellListener, MonsterSpawn.SiteFilter {
     static final String ASSET = MonsterKind.MONSTER.asset, MEMBER = MonsterKind.MONSTER.member;
     static final float ROTATION_HIT_DELAY = .8f;
+    // Frame 11 of the 340x170 source: the glowing tip is near (270, 106) from top left.
+    // Include the bright core of the flash, excluding the long fading rays.
+    private static final float STAFF_REACH = 112f, STAFF_TIP_Y = -21f, STAFF_HALF_HEIGHT = 14f;
     private final PixscapeEngine engine;
     private final MonsterGroup group;
     final float size;
@@ -175,6 +178,8 @@ final class MonsterController implements MageEffects.SpellListener, MonsterSpawn
             }
             if (shot.jet.expired() || shot.jet.consumed) shots.removeIndex(i);
         }
+        int strike = mageController.staffImpactDirection();
+        if (strike != 0 && wasTouchable && brain.touchable()) strikeWithStaff(strike);
         if (wasTouchable && brain.touchable() && mageController.rotationContactActive()
                 && rotationHitCooldown <= 0) {
             float startX = targetX + mageController.rotationStartX - magePose.x();
@@ -204,6 +209,19 @@ final class MonsterController implements MageEffects.SpellListener, MonsterSpawn
             applyAnimation();
         }
     }
+    private void strikeWithStaff(int direction) {
+        float dx = brain.x - targetX, dy = brain.y - targetY;
+        // Check the ground lane independently of the tall sprite's torso.
+        float forward = dx * direction;
+        if (forward < 0 || forward > STAFF_REACH * Math.abs(magePose.scaleX()) + geometry.reachRadius) return;
+        if (Math.abs(dy) > magePose.footRadius + geometry.reachRadius * .35f) return;
+        float tipY = magePose.y() + STAFF_TIP_Y * magePose.scaleY();
+        float halfHeight = STAFF_HALF_HEIGHT * Math.abs(magePose.scaleY());
+        if (brain.y + bodyBox[1] > tipY + halfHeight || brain.y + bodyBox[3] < tipY - halfHeight) return;
+        if (Math.abs(dx) + Math.abs(dy) < .001f) dx = direction;
+        brain.hit(dx, dy, MonsterBrain.STAFF_RECOIL);
+    }
+
     private void readTarget() {
         targetX = magePose.groundX();
         targetY = magePose.groundY();

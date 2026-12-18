@@ -6,7 +6,7 @@ import static games.pixscape.enchantedforest.MageLocomotion.*;
 public final class MageActionsTest {
     private static int assertions;
     public static void main(String[] args) {
-        MageActions a = new MageActions(8f / 12, 4f / 12);
+        MageActions a = new MageActions(8f / 12, 4f / 12, 16f / 24, 11f / 24);
         a.update(0, SPELL | ROTATION);
         check(a.action == SPELL && a.started == SPELL, "simultaneous edges prefer spell");
         a.update(.3f, SPELL | ROTATION);
@@ -55,7 +55,7 @@ public final class MageActionsTest {
         a.update(0, SPELL);
         check(a.started == SPELL, "release rearms input");
 
-        MageActions spin = new MageActions(8f / 12, 4f / 12);
+        MageActions spin = new MageActions(8f / 12, 4f / 12, 16f / 24, 11f / 24);
         spin.update(4.9f, ROTATION);
         check(Math.abs(spin.rotationStep - 4.9f) < .001f, "rotation movement uses active time");
         spin.update(1, ROTATION);
@@ -69,7 +69,7 @@ public final class MageActionsTest {
         check(last > first && last > 1, "rotation accelerates smoothly to faster playback");
         check(MageActions.rotationTime(6) == MageActions.rotationTime(5), "animation clock stops at lifetime limit");
 
-        MageActions chant = new MageActions(1, .5f);
+        MageActions chant = new MageActions(1, .5f, 16f / 24, 11f / 24);
         chant.update(4.9f, INCANTATION);
         check(chant.action == INCANTATION && !chant.emit && chant.rotationStep == 0,
             "incantation neither emits lightning nor enables rotation contact");
@@ -84,6 +84,39 @@ public final class MageActionsTest {
         check(chant.action == INCANTATION, "release then press rearms incantation");
         chant.cancel();
         check(chant.incantationStep == 0 && chant.action == 0, "interruption releases enemies immediately");
+
+        MageActions staff = new MageActions(1, .5f, 16f / 24, 11f / 24);
+        for (int other : new int[]{SPELL, ROTATION, INCANTATION}) {
+            staff.update(0, other | STAFF);
+            check(staff.started == other, "staff preserves existing button priorities");
+            staff.cancel();
+            staff.update(0, 0);
+        }
+        staff.update(10f / 24, STAFF);
+        check(staff.started == STAFF && !staff.staffImpact, "wind-up cannot hurt");
+        staff.suspend();
+        staff.update(0, STAFF);
+        check(!staff.staffImpact && staff.elapsed == 10f / 24, "pause freezes staff");
+        staff.update(3f / 24, STAFF);
+        check(staff.staffImpact && !staff.emit && staff.rotationStep == 0 && staff.incantationStep == 0,
+            "skipping over the impact frame produces only melee contact");
+        staff.update(2.99f / 24, STAFF);
+        check(!staff.staffImpact && staff.action == STAFF, "strike hits once and plays through frame 15");
+        staff.update(.02f / 24, STAFF);
+        check(staff.ended == STAFF && !staff.staffImpact, "staff ends at 16 frames");
+        staff.update(1, STAFF);
+        check(staff.started == 0 && !staff.staffImpact, "held B never repeats");
+        staff.update(0, 0);
+        staff.update(.4f, STAFF);
+        staff.cancel();
+        staff.update(1, STAFF);
+        check(staff.action == 0 && !staff.staffImpact, "cancel before contact discards strike and held B");
+        staff.update(0, 0);
+        staff.update(1, STAFF);
+        check(staff.started == STAFF && staff.staffImpact && staff.ended == STAFF,
+            "a single long frame retains the impact through recovery");
+        staff.update(0, 0);
+        check(!staff.staffImpact, "impact lasts one update");
 
         MageLocomotion m = new MageLocomotion(.5f, .5f);
         m.update(UP, .1f);

@@ -21,6 +21,7 @@ A single tap waits 250 ms for a possible second tap. A double tap casts only the
 | Key | Action |
 | --- | --- |
 | Arrow keys | Move the mage |
+| B | Strike nearby enemies with the staff once per press, facing left or right |
 | Space | Cast lightning |
 | Enter | Cast the spinning spell for up to 5 seconds; use the arrow keys to move |
 | Backspace | Cast an incantation that immobilizes enemies for 5 seconds |

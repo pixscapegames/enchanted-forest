@@ -25,10 +25,11 @@ final class MageController {
     private final EntityRef mage;
     private final MageActions actions;
     private final MageEffects effects;
-    private final AnimationDef spell, rotation, hurt, incantation;
+    private final AnimationDef spell, rotation, hurt, incantation, staff;
     private final MageHit hit;
     private int lastHorizontal = MageLocomotion.RIGHT;
     private boolean actionFlip;
+    private int staffImpactDirection;
     private int appliedRevision = -1;
     float rotationStartX, rotationStartY;
     private float walkDistance;
@@ -61,6 +62,10 @@ final class MageController {
         spell = requireAction(engine, "mage_spell");
         rotation = requireAction(engine, "mage_rotation");
         incantation = requireAction(engine, "mage_incantations");
+        staff = requireAction(engine, "mage_baton");
+        AnimationClipDef staffClip = staff.clip(staff.currentClip());
+        if (staffClip.start() != 0 || staffClip.end() != 15)
+            throw new IllegalStateException("Reinspect mage_baton contact marker for the changed clip");
         hurt = requireAction(engine, "mage_hurt");
         AnimationClipDef hurtClip = hurt.clip(hurt.currentClip());
         hit = new MageHit((Math.abs(hurtClip.end() - hurtClip.start()) + 1) / hurt.fps());
@@ -70,7 +75,9 @@ final class MageController {
             throw new IllegalStateException("Reinspect mage_spell release marker for the changed clip");
         // Keep projectile age in world seconds, even when the casting clip is faster.
         float spellFps = spell.fps() * AnimationSpeed.MAGE;
-        actions = new MageActions(count / spellFps, MageEffects.RELEASE_FRAME / spellFps);
+        float staffFps = staff.fps() * AnimationSpeed.MAGE;
+        actions = new MageActions(count / spellFps, MageEffects.RELEASE_FRAME / spellFps,
+            (staffClip.end() + 1) / staffFps, MageActions.STAFF_CONTACT_FRAME / staffFps);
         effects = new MageEffects(engine, mage, transform);
         applyAnimation();
     }
@@ -82,7 +89,8 @@ final class MageController {
             | (Gdx.input.isKeyPressed(Input.Keys.DOWN) ? MageLocomotion.DOWN : 0);
         int buttons = (Gdx.input.isKeyPressed(Input.Keys.SPACE) ? MageActions.SPELL : 0)
             | (Gdx.input.isKeyPressed(Input.Keys.ENTER) ? MageActions.ROTATION : 0)
-            | (Gdx.input.isKeyPressed(Input.Keys.BACKSPACE) ? MageActions.INCANTATION : 0);
+            | (Gdx.input.isKeyPressed(Input.Keys.BACKSPACE) ? MageActions.INCANTATION : 0)
+            | (Gdx.input.isKeyPressed(Input.Keys.B) ? MageActions.STAFF : 0);
         if (touch != null) {
             keys |= touch.pollDirection();
             buttons |= touch.pollAction(System.nanoTime(), !hit.active && actions.action == 0);
@@ -97,6 +105,7 @@ final class MageController {
 
     void update(float delta, int keys, int buttons) {
         walkDistance = 0;
+        staffImpactDirection = 0;
         if (!mage.exists()) { dispose(); return; }
         rotationStartX = transform.x(); rotationStartY = transform.y();
         effects.update();
@@ -117,13 +126,20 @@ final class MageController {
         boolean wasActing = actions.action != 0;
         actions.update(delta, buttons);
         if (actions.started != 0) {
-            int facing = motion.facing;
-            if (actions.started != MageActions.ROTATION) facing = lastHorizontal;
+            boolean striking = actions.started == MageActions.STAFF;
+            if (striking) {
+                int horizontal = keys & (MageLocomotion.LEFT | MageLocomotion.RIGHT);
+                if (horizontal == MageLocomotion.LEFT || horizontal == MageLocomotion.RIGHT)
+                    lastHorizontal = horizontal;
+            }
+            int facing = actions.started == MageActions.ROTATION ? motion.facing : lastHorizontal;
             motion.beginAction(facing);
             actionFlip = facing == MageLocomotion.LEFT;
-            AnimationDef def = actions.started == MageActions.SPELL ? spell : actions.started == MageActions.ROTATION ? rotation : incantation;
-            animation.play(def.assetId(), def.currentClip()).setLoop(actions.started != MageActions.SPELL).pause();
-            sprite.setFlip(actionFlip, false);
+            AnimationDef def = striking ? staff : actions.started == MageActions.SPELL ? spell
+                : actions.started == MageActions.ROTATION ? rotation : incantation;
+            animation.play(def.assetId(), def.currentClip()).setLoop(!striking && actions.started != MageActions.SPELL).pause();
+            // mage_baton faces right in source pixels. Runtime already mirrors the clip itself.
+            sprite.setFlip(actionFlip ^ (striking && def.clip(def.currentClip()).flipX()), false);
             appliedRevision = -1;
             if (actions.started == MageActions.ROTATION) effects.startVortex();
             if (actions.started == MageActions.INCANTATION) effects.startIncantation(actionFlip);
@@ -137,6 +153,8 @@ final class MageController {
                 transform.moveBy(dx * distance, dy * distance);
             }
             if (actions.emit) effects.emit(actionFlip, actions.emissionAge);
+            // Publish for the whole group, even if a later enemy hurts the mage in this tick.
+            if (actions.staffImpact) staffImpactDirection = actionFlip ? -1 : 1;
             if (actions.ended != 0) {
                 effects.stopVortex();
                 effects.stopIncantation();
@@ -147,7 +165,14 @@ final class MageController {
                 float time = actions.action == MageActions.ROTATION
                     ? MageActions.rotationTime((float) actions.elapsed) : (float) actions.elapsed;
                 // Rotation and incantation still last five world seconds.
-                animation.setStateTime(time * AnimationSpeed.MAGE);
+                time *= AnimationSpeed.MAGE;
+                if (actions.action == MageActions.STAFF) {
+                    // Like pivots, sample inside the frame. Dividing by a rounded 1/fps
+                    // in Runtime can otherwise show the previous pose at exact contact.
+                    int frame = (int) (time * staff.fps());
+                    time = (frame + .25f) / staff.fps();
+                }
+                animation.setStateTime(time);
                 syncEffects();
             }
             return;
@@ -176,6 +201,7 @@ final class MageController {
     int score() { return score; }
     void collectGold(int points) { score += points; }
     float incantationStep() { return actions.incantationStep; }
+    int staffImpactDirection() { return staffImpactDirection; }
     boolean isHurt() { return hit.active; }
     boolean rotationContactActive() { return actions.rotationStep > 0 && !hit.active; }
     void syncEffects() {
@@ -215,6 +241,7 @@ final class MageController {
     }
 
     void cancelAction() {
+        staffImpactDirection = 0;
         endWalk();
         hit.cancel();
         actions.cancel();

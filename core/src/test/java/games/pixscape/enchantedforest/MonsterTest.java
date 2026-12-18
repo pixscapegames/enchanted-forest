@@ -236,6 +236,18 @@ public final class MonsterTest {
         b.health = 1; b.hit(); b.update(.81f, 100, 0, FIELD, true);
         check(b.state == MonsterBrain.State.DISAPPEARING, "incantation never replaces a death sequence");
 
+        b = walking(0, 0, 100);
+        check(b.hit(3, 4, MonsterBrain.STAFF_RECOIL) && !b.hit(-1, 0), "rejected hit cannot replace staff recoil");
+        near(measureHurt(b), 65, "full diagonal staff recoil");
+        near(b.x, 39, "staff follows away direction X");
+        near(b.y, 52, "staff follows away direction Y");
+        check(b.hit(-1, 0) && !b.hit(1, 0, MonsterBrain.STAFF_RECOIL), "normal hit restores its own recoil");
+        near(measureHurt(b), 45, "normal recoil following staff");
+        b = walking(1990, 0, 1500);
+        check(b.hit(1, 0, MonsterBrain.STAFF_RECOIL), "staff near boundary");
+        near(measureHurt(b), 10, "staff stops at the field edge");
+        near(b.x, FIELD.maxX, "staff stays inside terrain");
+
         MonsterSpawn spawn = new MonsterSpawn();
         ForestBounds visible = new ForestBounds(-600, -100, 600, 100);
         for (int i = 0; i < 100; i++) {
@@ -280,6 +292,17 @@ public final class MonsterTest {
             tilt.update(0, 0, 1, false); near(tilt.degrees, 0, "standing returns upright");
         }
         System.out.println("MonsterTest: " + assertions + " assertions passed");
+    }
+    private static float measureHurt(MonsterBrain b) {
+        float distance = 0;
+        for (int i = 0; i < 100 && b.state == MonsterBrain.State.HURT; i++) {
+            float x = b.x, y = b.y;
+            b.update(.02f, 100, 0, FIELD);
+            distance += Math.hypot(b.x - x, b.y - y);
+        }
+        check(b.state != MonsterBrain.State.HURT, "hurt completes");
+        System.out.println("HURT travel: " + distance + " px");
+        return distance;
     }
     private static SpellJet jet(boolean left) { return new SpellJet(1, 0, 100, left, 3312.5f, .485f, .18f, .12f, 105); }
     private static void near(float a, float b, String message) { check(Math.abs(a - b) < .002f, message); }

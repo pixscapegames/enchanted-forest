@@ -12,7 +12,7 @@ final class MonsterBrain {
     static final float PURSUIT_DISTANCE = 600;
     static final int IDLE_REPETITIONS = 2;
     static final int MAX_HEALTH = 3;
-    static final float HIT_RECOIL = 45, HIT_RECOIL_SECONDS = .18f;
+    static final float HIT_RECOIL = 45f, STAFF_RECOIL = 65f, HIT_RECOIL_SECONDS = .18f;
     enum State { WAITING, APPEARING, CHASE, IDLE, ANGER, ATTACK, HURT, DEAD, DISAPPEARING, DONE }
     State state = State.WAITING;
     float x, y, elapsed, wait, retry, movedX, movedY;
@@ -26,7 +26,7 @@ final class MonsterBrain {
     boolean attackImpact;
     private boolean attackDelivered;
     int health = MAX_HEALTH;
-    private float recoilX, recoilY;
+    private float recoilX, recoilY, recoilDistance;
     private int side = 1;
     int revision;
 
@@ -51,9 +51,11 @@ final class MonsterBrain {
     void deferSpawn() { retry = RETRY_SECONDS; }
     boolean touchable() { return state == State.CHASE || state == State.ATTACK || state == State.IDLE || state == State.ANGER; }
     boolean hit() { return hit(0, 0); }
-    boolean hit(float awayX, float awayY) {
+    boolean hit(float awayX, float awayY) { return hit(awayX, awayY, HIT_RECOIL); }
+    boolean hit(float awayX, float awayY, float distance) {
         if (!touchable()) return false;
         health--;
+        recoilDistance = distance;
         float length = (float) Math.sqrt(awayX * awayX + awayY * awayY);
         recoilX = length > .001f ? awayX / length : 0;
         recoilY = length > .001f ? awayY / length : 0;
@@ -85,7 +87,8 @@ final class MonsterBrain {
         }
         if (state == State.HURT) {
             float before = recoilProgress(elapsed - dt), after = recoilProgress(elapsed);
-            float mx = recoilX * HIT_RECOIL * (after - before), my = recoilY * HIT_RECOIL * (after - before);
+            float step = recoilDistance * (after - before);
+            float mx = recoilX * step, my = recoilY * step;
             float fraction = bounds.allowedFraction(x, y, mx, my);
             x += mx * fraction; y += my * fraction;
             if (elapsed >= hurt) enter(health == 0 ? (death > 0 ? State.DEAD : State.DISAPPEARING)
