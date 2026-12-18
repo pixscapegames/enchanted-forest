@@ -7,13 +7,12 @@ import games.pixscape.runtime.animation.AnimationDef;
 import games.pixscape.runtime.api.AnimationFacade;
 import games.pixscape.runtime.api.EntityRef;
 import games.pixscape.runtime.api.SpriteFacade;
-import games.pixscape.runtime.api.TransformFacade;
 import games.pixscape.runtime.engine.PixscapeEngine;
 
 /** Binds the locomotion model once to the authored mage and its existing animations. */
 final class MageController {
-    // World units (Pixscape pixels) per second; the authored mage is about 160 x 213 units.
-    static final float MOVE_SPEED = 240f;
+    // World units (Pixscape pixels) per second; the authored mage is about 128 x 170 units.
+    static final float MOVE_SPEED = 240f * AnimationSpeed.MAGE;
     static final int MAX_HEALTH = 10;
     private int health = MAX_HEALTH, score;
 
@@ -21,7 +20,7 @@ final class MageController {
     private final int[] frameCounts = new int[definitions.length];
     private final AnimationFacade animation;
     private final SpriteFacade sprite;
-    private final TransformFacade transform;
+    private final MagePose transform;
     private final MageLocomotion motion;
     private final EntityRef mage;
     private final MageActions actions;
@@ -32,12 +31,13 @@ final class MageController {
     private boolean actionFlip;
     private int appliedRevision = -1;
     float rotationStartX, rotationStartY;
+    private float walkDistance;
 
     MageController(PixscapeEngine engine) {
         mage = engine.api().entities().requireName("mage");
         animation = mage.animation();
         sprite = mage.sprite();
-        transform = mage.transform();
+        transform = new MagePose(mage);
         if (!animation.exists() || !sprite.exists()) {
             throw new IllegalStateException("Entity 'mage' must be an animated sprite");
         }
@@ -68,12 +68,14 @@ final class MageController {
         int count = Math.abs(clip.end() - clip.start()) + 1;
         if (clip.start() != 0 || clip.end() < MageEffects.RELEASE_FRAME)
             throw new IllegalStateException("Reinspect mage_spell release marker for the changed clip");
-        actions = new MageActions(count / spell.fps(), MageEffects.RELEASE_FRAME / spell.fps());
-        effects = new MageEffects(engine, mage);
+        // Keep projectile age in world seconds, even when the casting clip is faster.
+        float spellFps = spell.fps() * AnimationSpeed.MAGE;
+        actions = new MageActions(count / spellFps, MageEffects.RELEASE_FRAME / spellFps);
+        effects = new MageEffects(engine, mage, transform);
         applyAnimation();
     }
 
-    void update(float delta) {
+    void update(float delta, MageTouchInput touch) {
         int keys = (Gdx.input.isKeyPressed(Input.Keys.RIGHT) ? MageLocomotion.RIGHT : 0)
             | (Gdx.input.isKeyPressed(Input.Keys.LEFT) ? MageLocomotion.LEFT : 0)
             | (Gdx.input.isKeyPressed(Input.Keys.UP) ? MageLocomotion.UP : 0)
@@ -81,6 +83,10 @@ final class MageController {
         int buttons = (Gdx.input.isKeyPressed(Input.Keys.SPACE) ? MageActions.SPELL : 0)
             | (Gdx.input.isKeyPressed(Input.Keys.ENTER) ? MageActions.ROTATION : 0)
             | (Gdx.input.isKeyPressed(Input.Keys.BACKSPACE) ? MageActions.INCANTATION : 0);
+        if (touch != null) {
+            keys |= touch.pollDirection();
+            buttons |= touch.pollAction(System.nanoTime(), !hit.active && actions.action == 0);
+        }
         update(delta, keys, buttons);
     }
 
@@ -90,6 +96,7 @@ final class MageController {
     }
 
     void update(float delta, int keys, int buttons) {
+        walkDistance = 0;
         if (!mage.exists()) { dispose(); return; }
         rotationStartX = transform.x(); rotationStartY = transform.y();
         effects.update();
@@ -97,7 +104,7 @@ final class MageController {
             // Inputs during hurt are observed for locomotion, but never queue another spell.
             actions.cancel();
             motion.observeDuringAction(keys);
-            hit.update(delta);
+            hit.update(delta * AnimationSpeed.MAGE);
             transform.moveBy(hit.dx, hit.dy);
             if (hit.active) animation.setStateTime(hit.elapsed);
             else {
@@ -139,28 +146,31 @@ final class MageController {
             } else {
                 float time = actions.action == MageActions.ROTATION
                     ? MageActions.rotationTime((float) actions.elapsed) : (float) actions.elapsed;
-                animation.setStateTime(time);
-                effects.updateVortex(time);
-                if (actions.action == MageActions.INCANTATION) effects.updateIncantation(actionFlip, time, incantation.fps());
+                // Rotation and incantation still last five world seconds.
+                animation.setStateTime(time * AnimationSpeed.MAGE);
+                syncEffects();
             }
             return;
         }
-        motion.update(keys, delta);
+        motion.update(keys, delta * AnimationSpeed.MAGE);
         rememberHorizontal();
         if (motion.dx != 0 || motion.dy != 0) {
+            walkDistance = MOVE_SPEED * delta;
             transform.moveBy(motion.dx * MOVE_SPEED * delta, motion.dy * MOVE_SPEED * delta);
         }
         applyAnimation();
     }
 
     void suspend() {
+        endWalk();
         actions.suspend();
         if (actions.action != 0 || hit.active) return;
         motion.suspend();
         applyAnimation();
     }
 
-    TransformFacade transform() { return transform; }
+    EntityRef actor() { return mage; }
+    MagePose transform() { return transform; }
     MageEffects effects() { return effects; }
     int health() { return health; }
     int score() { return score; }
@@ -169,14 +179,27 @@ final class MageController {
     boolean isHurt() { return hit.active; }
     boolean rotationContactActive() { return actions.rotationStep > 0 && !hit.active; }
     void syncEffects() {
+        // The camera has now constrained the same step used for swept rotation contact.
+        if (walkDistance > 0 && mage.exists()) {
+            effects.followWalk(transform.x() - rotationStartX, transform.y() - rotationStartY, walkDistance);
+            walkDistance = 0;
+        } else {
+            endWalk();
+        }
         if (actions.action == MageActions.ROTATION)
-            effects.updateVortex(MageActions.rotationTime((float) actions.elapsed));
+            effects.updateVortex(animation.stateTime());
         if (actions.action == MageActions.INCANTATION)
-            effects.updateIncantation(actionFlip, (float) actions.elapsed, incantation.fps());
+            effects.updateIncantation(actionFlip, animation.stateTime(), incantation.fps());
+    }
+
+    private void endWalk() {
+        walkDistance = 0;
+        effects.finishTrail();
     }
 
     boolean receiveHit(float awayX, float awayY) {
         if (!mage.exists() || !hit.start(awayX, awayY)) return false;
+        endWalk();
         health = Math.max(0, health - 1);
         actions.cancel();
         effects.stopVortex();
@@ -192,6 +215,7 @@ final class MageController {
     }
 
     void cancelAction() {
+        endWalk();
         hit.cancel();
         actions.cancel();
         effects.stopVortex();
@@ -201,7 +225,7 @@ final class MageController {
         if (mage.exists()) applyAnimation();
     }
 
-    void dispose() { hit.cancel(); actions.cancel(); effects.dispose(); }
+    void dispose() { walkDistance = 0; hit.cancel(); actions.cancel(); effects.dispose(); }
 
     private void rememberHorizontal() {
         if (motion.facing == MageLocomotion.RIGHT || motion.facing == MageLocomotion.LEFT)
@@ -226,6 +250,7 @@ final class MageController {
         if (appliedRevision != motion.revision) {
             animation.play(def.assetId(), def.currentClip()).setLoop(!pivot);
             if (pivot) animation.pause();
+            else animation.setFps(def.fps() * AnimationSpeed.MAGE);
             appliedRevision = motion.revision;
         }
         sprite.setFlip(motion.flip, false);

@@ -1,88 +1,104 @@
 package games.pixscape.enchantedforest;
 
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import com.badlogic.gdx.math.Intersector;
+import com.badlogic.gdx.math.Vector2;
 
-/** Covered background rectangle and legal centers of a viewport inside it. */
+/** World rectangle or projected isometric grid, with its axis-aligned envelope. */
 final class ForestBounds {
-    // Studio uses magnification; LibGDX camera.zoom multiplies the visible world size.
-    static final float STUDIO_ZOOM = .7f;
-    static final float CAMERA_ZOOM = 1f / STUDIO_ZOOM;
+    static final float CAMERA_ZOOM = 1f / .7f;
     final float minX, minY, maxX, maxY;
+    private final float cx, cy, slope, halfU, halfV;
+    private final float[] corners;
 
     ForestBounds(float minX, float minY, float maxX, float maxY) {
-        if (!(maxX > minX && maxY > minY)) {
-            throw new IllegalStateException("The forest background has no usable rectangular area");
-        }
-        this.minX = minX;
-        this.minY = minY;
-        this.maxX = maxX;
-        this.maxY = maxY;
+        this((minX + maxX) * .5f, (minY + maxY) * .5f, 0, (maxX - minX) * .5f, (maxY - minY) * .5f);
     }
 
-    static ForestBounds fromTiles(List<Tile> tiles) {
-        if (tiles.isEmpty()) throw new IllegalStateException("Missing background tiles: clairiere_ligne_*_colonne_*");
-        Set<Integer> rows = new HashSet<Integer>();
-        Set<Integer> columns = new HashSet<Integer>();
-        Set<String> cells = new HashSet<String>();
-        for (Tile tile : tiles) {
-            rows.add(tile.row);
-            columns.add(tile.column);
-            if (!cells.add(tile.row + ":" + tile.column)) {
-                throw new IllegalStateException("Duplicate forest background tile");
-            }
+    static ForestBounds isometric(float startX, float startY, int columns, int rows, float tileWidth, float tileHeight) {
+        float cx = startX + (columns - rows) * tileWidth * .25f;
+        float cy = startY + (columns + rows) * tileHeight * .25f;
+        return new ForestBounds(cx, cy, tileHeight / tileWidth, columns * tileHeight * .5f, rows * tileHeight * .5f);
+    }
+
+    // Relative to the center, the two pairs of sloping edges are at
+    // y + slope*x = +/-halfU and y - slope*x = +/-halfV. Each tile adds one tileHeight.
+    private ForestBounds(float cx, float cy, float slope, float halfU, float halfV) {
+        if (!(halfU > 0 && halfV > 0)) throw new IllegalStateException("Forest area is too small");
+        this.cx = cx;
+        this.cy = cy;
+        this.slope = slope;
+        this.halfU = halfU;
+        this.halfV = halfV;
+        float halfWidth = slope == 0 ? halfU : (halfU + halfV) / (2 * slope);
+        float halfHeight = slope == 0 ? halfV : (halfU + halfV) * .5f;
+        minX = cx - halfWidth;
+        maxX = cx + halfWidth;
+        minY = cy - halfHeight;
+        maxY = cy + halfHeight;
+        if (slope == 0) {
+            corners = null;
+        } else {
+            float offset = (halfU - halfV) * .5f;
+            corners = new float[] {cx - offset / slope, minY, maxX, cy + offset,
+                cx + offset / slope, maxY, minX, cy - offset};
         }
-        if (tiles.size() != rows.size() * columns.size()) {
-            throw new IllegalStateException("The forest background tile grid is incomplete");
-        }
-        float left = -Float.MAX_VALUE, bottom = -Float.MAX_VALUE;
-        float right = Float.MAX_VALUE, top = Float.MAX_VALUE;
-        // Intersect row widths and column heights: a union would expose empty strips
-        // along the authored rows, which are offset by a few world units.
-        for (int row : rows) {
-            float rowMin = Float.MAX_VALUE, rowMax = -Float.MAX_VALUE;
-            for (Tile tile : tiles) if (tile.row == row) {
-                rowMin = Math.min(rowMin, tile.bounds.minX);
-                rowMax = Math.max(rowMax, tile.bounds.maxX);
-            }
-            left = Math.max(left, rowMin);
-            right = Math.min(right, rowMax);
-        }
-        for (int column : columns) {
-            float colMin = Float.MAX_VALUE, colMax = -Float.MAX_VALUE;
-            for (Tile tile : tiles) if (tile.column == column) {
-                colMin = Math.min(colMin, tile.bounds.minY);
-                colMax = Math.max(colMax, tile.bounds.maxY);
-            }
-            bottom = Math.max(bottom, colMin);
-            top = Math.min(top, colMax);
-        }
-        return new ForestBounds(left, bottom, right, top);
     }
 
     float zoomFor(float viewportWidth, float viewportHeight) {
-        // Very wide/tall windows must not reveal outside the background.
-        float maximum = Math.min((maxX - minX) / viewportWidth, (maxY - minY) / viewportHeight);
-        return Math.min(CAMERA_ZOOM, maximum);
+        float maximum = slope == 0 ? Math.min(2 * halfU / viewportWidth, 2 * halfV / viewportHeight)
+            : 2 * Math.min(halfU, halfV) / (viewportHeight + slope * viewportWidth);
+        // Keep some travel even when a very large window could show the entire playable span.
+        return Math.min(CAMERA_ZOOM, .9f * maximum);
     }
 
-    float clampX(float x, float visibleWidth) { return clampCenter(x, minX, maxX, visibleWidth); }
-    float clampY(float y, float visibleHeight) { return clampCenter(y, minY, maxY, visibleHeight); }
-
-    private static float clampCenter(float value, float min, float max, float visibleSize) {
-        if (visibleSize >= max - min) return (min + max) * .5f;
-        float half = visibleSize * .5f;
-        return Math.max(min + half, Math.min(max - half, value));
+    ForestBounds inset(float halfWidth, float halfHeight) {
+        if (slope == 0) return new ForestBounds(minX + halfWidth, minY + halfHeight, maxX - halfWidth, maxY - halfHeight);
+        // The farthest viewport corner contributes both offsets along each grid axis.
+        float margin = halfHeight + slope * halfWidth;
+        return new ForestBounds(cx, cy, slope, halfU - margin, halfV - margin);
     }
 
-    static final class Tile {
-        final int row, column;
-        final ForestBounds bounds;
-        Tile(int row, int column, ForestBounds bounds) {
-            this.row = row;
-            this.column = column;
-            this.bounds = bounds;
+    boolean contains(double x, double y) {
+        if (slope == 0) return x >= minX && x <= maxX && y >= minY && y <= maxY;
+        double dx = (x - cx) * slope, dy = y - cy;
+        return Math.abs(dy + dx) <= halfU && Math.abs(dy - dx) <= halfV;
+    }
+
+    void clamp(float x, float y, Vector2 out) {
+        if (contains(x, y)) {
+            out.set(x, y);
+            return;
         }
+        if (slope == 0) {
+            out.set(Math.max(minX, Math.min(maxX, x)), Math.max(minY, Math.min(maxY, y)));
+            return;
+        }
+        // Project onto the nearest edge in world space so movement slides along the slope.
+        float bestX = 0, bestY = 0, bestDistance = Float.MAX_VALUE;
+        for (int i = 0; i < corners.length; i += 2) {
+            int j = (i + 2) % corners.length;
+            Intersector.nearestSegmentPoint(corners[i], corners[i + 1], corners[j], corners[j + 1], x, y, out);
+            float distance = out.dst2(x, y);
+            if (distance < bestDistance) {
+                bestX = out.x;
+                bestY = out.y;
+                bestDistance = distance;
+            }
+        }
+        out.set(bestX, bestY);
+    }
+
+    float allowedFraction(float x, float y, float dx, float dy) {
+        x -= cx;
+        y -= cy;
+        if (slope == 0) return Math.min(fraction(x, dx, halfU), fraction(y, dy, halfV));
+        return Math.min(fraction(y + slope * x, dy + slope * dx, halfU),
+            fraction(y - slope * x, dy - slope * dx, halfV));
+    }
+
+    private static float fraction(float value, float delta, float limit) {
+        if (delta == 0) return 1;
+        float edge = delta > 0 ? limit : -limit;
+        return Math.max(0, Math.min(1, (edge - value) / delta));
     }
 }

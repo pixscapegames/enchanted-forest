@@ -5,8 +5,11 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
 import com.badlogic.gdx.graphics.OrthographicCamera;
+import com.badlogic.gdx.graphics.Pixmap;
+import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.ScreenUtils;
 import games.pixscape.runtime.api.EntityRef;
+import games.pixscape.runtime.api.TiledLayerFacade;
 import games.pixscape.runtime.component.spatial.SpatialFootprintComponent;
 import games.pixscape.runtime.component.AABBComponent;
 import games.pixscape.runtime.engine.PixscapeEngine;
@@ -37,7 +40,7 @@ public final class MageRuntimeSmokeTest extends ApplicationAdapter {
         camera.update();
         engine = new PixscapeEngine().setWorldCamera(camera);
         engine.loadProject(Gdx.files.internal("."));
-        loading = engine.beginLoadScene("main");
+        loading = engine.beginLoadScene(EnchantedForestGame.SCENE);
     }
 
     @Override public void render() {
@@ -48,18 +51,26 @@ public final class MageRuntimeSmokeTest extends ApplicationAdapter {
             controller = new MageController(engine);
             mage = engine.api().entities().requireName("mage");
             ForestCamera initialCamera = new ForestCamera(engine, camera, controller.transform());
-            check(camera.position.x == mage.transform().x() && camera.position.y == mage.transform().y(),
+            check(camera.position.x == controller.transform().x() && camera.position.y == controller.transform().y(),
                 "camera can follow immediately at scene READY, before the first render");
             step(0, 0);
             expect("mage_idle", false);
-            float originX = mage.transform().originX(), scaleX = mage.transform().scaleX();
+            float originX = controller.transform().originX(), scaleX = controller.transform().scaleX();
             SpatialFootprintComponent footprint = engine.getWorld().getMapper(SpatialFootprintComponent.class).get(mage.entityId());
             float radius = footprint.radiusPx, offset = footprint.localOffsetYPx;
-            float x = mage.transform().x(), y = mage.transform().y();
+            float x = controller.transform().x(), y = controller.transform().y();
             step(LEFT, 0);
             expect("mage_right", true);
-            check(mage.transform().x() == x && mage.transform().y() == y, "flip leaves position unchanged");
+            check(controller.transform().x() == x && controller.transform().y() == y, "flip leaves position unchanged");
+            EntityRef root = mage.parent();
+            float localX = mage.transform().x(), localY = mage.transform().y();
+            float rootX = root.transform().x();
             step(LEFT, .2f);
+            check(root.transform().x() < rootX && mage.transform().x() == localX && mage.transform().y() == localY,
+                "movement translates the Game Object and preserves the animated member offset");
+            Vector2 position = mage.transform().localToWorld(0, 0, new Vector2());
+            check(position.epsilonEquals(controller.transform().x(), controller.transform().y(), .001f),
+                "gameplay tracks the resolved world position of the sprite");
             float phase = mage.animation().stateTime();
             step(RIGHT, 0);
             check(mage.animation().stateTime() == phase, "horizontal flip retains phase");
@@ -69,20 +80,20 @@ public final class MageRuntimeSmokeTest extends ApplicationAdapter {
                     controller = new MageController(engine);
                     step(horizontal, 0);
                     step(0, 0);
-                    x = mage.transform().x(); y = mage.transform().y();
+                    x = controller.transform().x(); y = controller.transform().y();
                     step(vertical, .01f);
                     expect(vertical == UP ? "mage_rot_up" : "mage_rot_down", horizontal == LEFT);
-                    check(mage.transform().x() == x && mage.transform().y() != y, "pivot moves immediately");
+                    check(controller.transform().x() == x && controller.transform().y() != y, "pivot moves immediately");
                     check(mage.animation().frame() == 0, "forward starts on first authored frame");
                     for (int i = 0; i < 80; i++) step(vertical, 1f / 60);
                     expect(vertical == UP ? "mage_walk_up" : "mage_walk_down", false);
                     step(horizontal, 0);
                     int last = mage.animation().frame();
                     check(last > 0, "reverse starts on last frame");
-                    x = mage.transform().x(); y = mage.transform().y();
+                    x = controller.transform().x(); y = controller.transform().y();
                     step(horizontal, .2f);
                     check(mage.animation().frame() < last, "reverse progresses backwards");
-                    float turnDx = mage.transform().x() - x, turnDy = mage.transform().y() - y;
+                    float turnDx = controller.transform().x() - x, turnDy = controller.transform().y() - y;
                     check(turnDx * (horizontal == RIGHT ? 1 : -1) > 0
                         && turnDy * (vertical == UP ? 1 : -1) > 0, "reverse pivot follows a curved diagonal");
                     check(Math.abs(Math.sqrt(turnDx * turnDx + turnDy * turnDy)
@@ -101,16 +112,16 @@ public final class MageRuntimeSmokeTest extends ApplicationAdapter {
             step(DOWN, .01f);
             expect("mage_walk_down", false);
             controller.suspend();
-            x = mage.transform().x(); y = mage.transform().y();
+            x = controller.transform().x(); y = controller.transform().y();
             step(RIGHT, 1f);
-            check(mage.transform().x() == x && mage.transform().y() == y, "suspended keys do not move");
+            check(controller.transform().x() == x && controller.transform().y() == y, "suspended keys do not move");
             step(0, 0);
             step(RIGHT | UP, 1f);
-            float dx = mage.transform().x() - x, dy = mage.transform().y() - y;
+            float dx = controller.transform().x() - x, dy = controller.transform().y() - y;
             check(Math.abs(Math.sqrt(dx * dx + dy * dy) - MageController.MOVE_SPEED) < .001, "diagonal world speed");
-            check(mage.transform().originX() == originX && mage.transform().scaleX() == scaleX, "origin and scale preserved");
+            check(controller.transform().originX() == originX && controller.transform().scaleX() == scaleX, "origin and scale preserved");
             check(footprint.radiusPx == radius && footprint.localOffsetYPx == offset, "footprint preserved");
-            checkForestCamera();
+            checkForestCamera(initialCamera);
             checkFlyingCreature(initialCamera.bounds);
             System.out.println("Mage real-runtime integration: " + assertions + " assertions passed");
         } finally {
@@ -125,40 +136,58 @@ public final class MageRuntimeSmokeTest extends ApplicationAdapter {
         engine.render();
     }
 
-    private void checkForestCamera() {
-        ForestCamera follow = new ForestCamera(engine, camera, controller.transform());
-        check(follow.bounds.maxX - follow.bounds.minX > 4000, "loaded background width resolved");
-        check(follow.bounds.maxY - follow.bounds.minY > 3000, "loaded background height resolved");
+    private void checkForestCamera(ForestCamera follow) {
+        int ground = engine.api().entities().requireName("Sol").entityId();
+        TiledLayerFacade layer = engine.api().tiled().requireEntityId(ground).layer();
+        float startX = layer.tileToWorldX(0, 0);
+        float startY = layer.tileToWorldY(0, 0);
         for (int[] size : new int[][]{{1280, 720}, {2560, 1080}, {720, 1280}, {10000, 200}, {200, 10000}}) {
             camera.viewportWidth = size[0];
             camera.viewportHeight = size[1];
             follow.resize();
-            for (int keys : new int[]{LEFT | DOWN, RIGHT | DOWN, RIGHT | UP, LEFT | UP}) {
+            for (int keys : new int[]{LEFT, RIGHT, UP, DOWN, LEFT | DOWN, RIGHT | DOWN, RIGHT | UP, LEFT | UP}) {
                 controller.update(1000, keys);
                 follow.follow();
-                check(camera.position.x == mage.transform().x() && camera.position.y == mage.transform().y(),
+                check(camera.position.x == controller.transform().x() && camera.position.y == controller.transform().y(),
                     "camera follows bounded mage exactly");
                 float halfWidth = camera.viewportWidth * camera.zoom / 2;
                 float halfHeight = camera.viewportHeight * camera.zoom / 2;
-                check(camera.position.x - halfWidth >= follow.bounds.minX - .001f
-                    && camera.position.x + halfWidth <= follow.bounds.maxX + .001f, "view stays inside background horizontally");
-                check(camera.position.y - halfHeight >= follow.bounds.minY - .001f
-                    && camera.position.y + halfHeight <= follow.bounds.maxY + .001f, "view stays inside background vertically");
+                for (int i : new int[]{-1, 1}) for (int j : new int[]{-1, 1}) {
+                    float x = (camera.position.x + i * halfWidth - startX) / layer.tileWidth();
+                    float y = (camera.position.y + j * halfHeight - startY) / layer.tileHeight();
+                    check(x >= -.0001f && x <= layer.width() + .0001f
+                        && y >= -.0001f && y <= layer.height() + .0001f, "corner inside loaded tile grid");
+                }
+                if (size[0] == 1280) checkRenderedCorners();
             }
         }
         camera.viewportWidth = 1280;
         camera.viewportHeight = 720;
         follow.resize();
-        mage.transform().setPosition(follow.bounds.maxX - camera.viewportWidth * camera.zoom / 2,
-            (follow.bounds.minY + follow.bounds.maxY) / 2);
+        float x = follow.bounds.maxX - camera.viewportWidth * camera.zoom / 2;
+        float y = (follow.bounds.minY + follow.bounds.maxY) / 2;
+        controller.transform().setPosition(x, y);
         controller = new MageController(engine);
-        float y = mage.transform().y();
-        controller.update(.25f, RIGHT | DOWN);
+        controller.update(.25f, RIGHT | UP);
         follow.follow();
-        check(mage.transform().x() == follow.bounds.maxX - camera.viewportWidth * camera.zoom / 2 && mage.transform().y() < y,
-            "movement slides along edge instead of blocking both axes");
+        check(Math.abs(controller.transform().x() - x) < .001f && controller.transform().y() > y,
+            "mage slides along the right edge");
+        checkRenderedCorners();
+    }
+
+    private void checkRenderedCorners() {
+        ScreenUtils.clear(1, 0, 1, 1);
         engine.update(0);
         engine.render();
+        int w = Gdx.graphics.getBackBufferWidth(), h = Gdx.graphics.getBackBufferHeight();
+        Pixmap pixels = Pixmap.createFromFrameBuffer(0, 0, w, h);
+        try {
+            for (int x : new int[]{0, w - 1}) for (int y : new int[]{0, h - 1}) {
+                check((pixels.getPixel(x, y) >>> 8) != 0xff00ff, "rendered ground covers corner " + x + ", " + y);
+            }
+        } finally {
+            pixels.dispose();
+        }
     }
 
     private void checkFlyingCreature(ForestBounds background) {
@@ -198,8 +227,8 @@ public final class MageRuntimeSmokeTest extends ApplicationAdapter {
                 check(Math.abs(creature.transform().rotationRad() - previousTilt[n])
                     <= CreatureFlight.TILT_RATE * .25f + .001f, "runtime sprite inclination turns gradually");
                 check(creature.transform().scaleX() == scales[n], "each authored scale preserved");
-                check(box.minX >= background.minX - .01f && box.maxX <= background.maxX + .01f
-                    && box.minY >= background.minY - .01f && box.maxY <= background.maxY + .01f,
+                check(background.contains(box.minX, box.minY) && background.contains(box.maxX, box.maxY)
+                    && background.contains(box.minX, box.maxY) && background.contains(box.maxX, box.minY),
                     "entire rotated creature stays inside background");
                 check(creature.animation().isPlaying() && creature.animation().isLooping(), "wings keep looping");
                 if (hovering[n]) {

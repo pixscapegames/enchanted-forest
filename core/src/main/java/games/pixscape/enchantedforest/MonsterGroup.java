@@ -25,7 +25,7 @@ final class MonsterGroup implements MageEffects.SpellListener {
 
     MonsterGroup(PixscapeEngine engine, MageController mage, ForestBounds background) {
         this.engine = engine; world = engine.getWorld(); effects = mage.effects();
-        this.mage = engine.api().entities().requireName("mage");
+        this.mage = mage.actor();
         MonsterController.removePreviews(engine);
         Random random = new Random();
         int[] sides = new int[COUNT], sizes = new int[COUNT];

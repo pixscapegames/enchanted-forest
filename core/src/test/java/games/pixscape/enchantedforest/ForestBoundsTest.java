@@ -1,62 +1,59 @@
 package games.pixscape.enchantedforest;
 
-import java.util.ArrayList;
-import java.util.List;
+import com.badlogic.gdx.math.Vector2;
 
-/** Dependency-free camera boundary checks. */
+/** Camera and actor checks without a renderer. */
 public final class ForestBoundsTest {
     private static int assertions;
 
     public static void main(String[] args) {
-        ForestBounds bounds = new ForestBounds(-2000, -1500, 2000, 1500);
-        close(bounds.zoomFor(1280, 720), 1f / .7f, "Studio 70 percent magnification");
-        close(bounds.zoomFor(1920, 1080), 1f / .7f, "resize retains Studio magnification");
-        close(bounds.clampX(10000, 1280), 1360, "right edge includes half viewport");
-        close(bounds.clampX(-10000, 1280), -1360, "left edge includes half viewport");
-        close(bounds.clampY(10000, 720), 1140, "top edge includes half viewport");
-        close(bounds.clampY(-10000, 720), -1140, "bottom edge includes half viewport");
-        close(bounds.clampX(54, 1280), 54, "interior motion unchanged");
-        close(bounds.clampX(10000, 2400), 800, "wider viewport reduces travel");
-        close(bounds.clampX(10000, 4000), 0, "full-width view locks center");
-        close(bounds.clampY(10000, 5000), 0, "oversized view stays centered");
-        ForestBounds offset = new ForestBounds(-100, 200, 1900, 1200);
-        close(offset.clampX(10000, 2000), 900, "non-origin background center");
+        ForestBounds map = ForestBounds.isometric(128, 0, 50, 50, 256, 128);
+        close(map.zoomFor(1280, 720), 1f / .7f, "Studio 70 percent magnification");
+        close(map.zoomFor(1920, 1080), 1f / .7f, "resize retains Studio magnification");
+        check(!map.contains(map.minX, map.minY), "envelope corner is outside the ground");
+        check(map.contains(128, 0) && map.contains(6528, 3200), "ground includes the tips");
+        close(map.allowedFraction(128, 3200, 6400, 3200), .5f, "actor stops at sloping edge");
+        close(map.allowedFraction(3328, 4800, -40, 0), 1, "actor can move back inside");
+        close(map.allowedFraction(3328, 4800, 40, 0), 0, "outward recoil stops at edge");
 
-        for (int[] viewport : new int[][]{{1280, 720}, {1920, 1080}, {2560, 1080},
+        Vector2 center = new Vector2();
+        for (int[] viewport : new int[][]{{1280, 720}, {1920, 1080}, {2560, 1080}, {3840, 2160},
                 {720, 1280}, {320, 2000}, {10000, 200}, {200, 10000}}) {
-            float zoom = bounds.zoomFor(viewport[0], viewport[1]);
-            float width = viewport[0] * zoom, height = viewport[1] * zoom;
-            check(zoom > 0 && width <= 4000.001f && height <= 3000.001f, "viewport fits background");
-            for (float x : new float[]{-10000, 0, 10000}) {
-                for (float y : new float[]{-10000, 0, 10000}) {
-                    float cx = bounds.clampX(x, width), cy = bounds.clampY(y, height);
-                    check(cx - width / 2 >= bounds.minX - .001f && cx + width / 2 <= bounds.maxX + .001f,
-                        "both horizontal view edges covered");
-                    check(cy - height / 2 >= bounds.minY - .001f && cy + height / 2 <= bounds.maxY + .001f,
-                        "both vertical view edges covered");
+            float zoom = map.zoomFor(viewport[0], viewport[1]);
+            float hw = viewport[0] * zoom / 2, hh = viewport[1] * zoom / 2;
+            ForestBounds centers = map.inset(hw, hh);
+            check(zoom > 0 && centers.maxX > centers.minX && centers.maxY > centers.minY, "travel remains possible");
+            for (float x : new float[]{-10000, 128, 1100, 10000}) {
+                for (float y : new float[]{-10000, 3200, 4050, 10000}) {
+                    centers.clamp(x, y, center);
+                    for (int i : new int[]{-1, 1}) for (int j : new int[]{-1, 1}) {
+                        float dx = center.x + i * hw - 128, dy = center.y + j * hh - 3200;
+                        check(Math.abs(dx) / 2 + Math.abs(dy) <= 3200.001f, "viewport corner inside diamond");
+                    }
+                    float cx = center.x, cy = center.y;
+                    centers.clamp(cx, cy, center);
+                    close(center.x, cx, "stable horizontal position at rest");
+                    close(center.y, cy, "stable vertical position at rest");
                 }
             }
         }
-        List<ForestBounds.Tile> tiles = new ArrayList<ForestBounds.Tile>();
-        tiles.add(tile(1, 1, 0, 100, 100, 200));
-        tiles.add(tile(1, 2, 100, 100, 200, 200));
-        tiles.add(tile(2, 1, -4, 0, 96, 100));
-        tiles.add(tile(2, 2, 96, .5f, 196, 100.5f));
-        ForestBounds safe = ForestBounds.fromTiles(tiles);
-        close(safe.minX, 0, "offset rows use common left edge");
-        close(safe.maxX, 196, "offset rows use common right edge");
-        close(safe.minY, .5f, "offset columns use common bottom edge");
-        close(safe.maxY, 200, "common top edge");
-        tiles.remove(0);
-        boolean failed = false;
-        try { ForestBounds.fromTiles(tiles); } catch (IllegalStateException expected) { failed = true; }
-        check(failed, "incomplete background gives a clear failure");
+
+        // A non-square grid with a translated origin and a different tile aspect ratio.
+        ForestBounds offset = ForestBounds.isometric(-300, 100, 8, 4, 120, 40);
+        ForestBounds centers = offset.inset(60, 20);
+        centers.clamp(-180, 220, center);
+        close(center.x, -180, "interior x unchanged");
+        close(center.y, 220, "interior y unchanged");
+        for (int u : new int[]{1, 7}) for (int v : new int[]{1, 3}) {
+            float x = -300 + (u - v) * 60, y = 100 + (u + v) * 20;
+            centers.clamp(x, y, center);
+            close(center.x, x, "offset grid corner x");
+            close(center.y, y, "offset grid corner y");
+            check(!centers.contains(x, y + (u == 1 ? -1 : 1)), "corner reaches an edge");
+        }
         System.out.println("Forest camera bounds: " + assertions + " assertions passed");
     }
 
-    private static ForestBounds.Tile tile(int row, int column, float x1, float y1, float x2, float y2) {
-        return new ForestBounds.Tile(row, column, new ForestBounds(x1, y1, x2, y2));
-    }
     private static void close(float actual, float expected, String message) {
         check(Math.abs(actual - expected) < .001f, message);
     }

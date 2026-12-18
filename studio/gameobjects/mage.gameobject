@@ -1,0 +1,277 @@
+{
+"schemaVersion": 7,
+"rootSourceEntityId": 1,
+"entities": [
+	{
+		"sourceEntityId": 1,
+		"parentSourceEntityId": -1,
+		"transform": {
+			"x": 0,
+			"y": 0,
+			"rotationRad": 0,
+			"scaleX": 1,
+			"scaleY": 1,
+			"originX": 64,
+			"originY": 85
+		},
+		"entityIndex": {
+			"zIndex": 0
+		},
+		"meta": {
+			"kind": "GAME_OBJECT"
+		},
+		"identity": {
+			"name": "Game Object"
+		},
+		"tags": null,
+		"customProperties": null,
+		"visibility": null,
+		"boundsFlags": null,
+		"dimensions": null,
+		"polygonVertices": null,
+		"polylineVertices": null,
+		"quadDeform": null,
+		"renderMaterial": null,
+		"assetRef": null,
+		"tint": null,
+		"animation": null,
+		"shaderParams": null,
+		"repeat": null,
+		"pointLight": null,
+		"surfaceLighting": null,
+		"coneLight": null,
+		"spatialRepresentation": null,
+		"spatialFootprint": null,
+		"physicsBody": null,
+		"physicsShapes": [],
+		"gameObject": {}
+	},
+	{
+		"sourceEntityId": 2,
+		"parentSourceEntityId": 1,
+		"transform": {
+			"x": 64,
+			"y": 85,
+			"rotationRad": 0,
+			"scaleX": 1,
+			"scaleY": 1,
+			"originX": 64,
+			"originY": 85
+		},
+		"entityIndex": {
+			"zIndex": 0
+		},
+		"meta": {
+			"kind": "ANIMATION"
+		},
+		"identity": {
+			"name": "mage"
+		},
+		"tags": null,
+		"customProperties": null,
+		"visibility": {
+			"visible": true
+		},
+		"boundsFlags": {
+			"hasAabb": true,
+			"hasObb": true
+		},
+		"dimensions": {
+			"width": 128,
+			"height": 170
+		},
+		"polygonVertices": null,
+		"polylineVertices": null,
+		"quadDeform": null,
+		"renderMaterial": {
+			"shaderIdx": 0,
+			"blendModeId": 1
+		},
+		"assetRef": {
+			"assetId": 101,
+			"atlasTag": "scene5"
+		},
+		"tint": {
+			"rgba": -1
+		},
+		"animation": {
+			"animationAssetIds": {
+				"items": [ 105, 100, 101, 102, 103, 104, 106, 107, 112, 115, 113, 114, 0, 0, 0, 0 ],
+				"size": 12,
+				"ordered": true
+			},
+			"fps": 6,
+			"playing": true,
+			"loop": true,
+			"stateTime": 4.116738697513938,
+			"frame": 0,
+			"currentClip": "default"
+		},
+		"shaderParams": null,
+		"repeat": null,
+		"pointLight": null,
+		"surfaceLighting": {
+			"surface": "SPRITE",
+			"receiveLight": true,
+			"shadowCaster": true,
+			"altitude": 0,
+			"anchorU": 0.5,
+			"anchorV": 0,
+			"directionX": 1,
+			"directionY": -1,
+			"alphaThreshold": 0.5,
+			"description": null
+		},
+		"coneLight": null,
+		"spatialRepresentation": {
+			"rectangles": {
+				"staticRectangle": null,
+				"clips": {
+					"102": {
+						"default": {
+							"class": "games.pixscape.runtime.spatial.ActorSpatialRectangleData",
+							"width": 1,
+							"height": 1,
+							"x": 0,
+							"y": 0,
+							"pivotX": 0.6513977,
+							"pivotY": -76.86366
+						}
+					},
+					"115": {
+						"default": {
+							"class": "games.pixscape.runtime.spatial.ActorSpatialRectangleData",
+							"width": 1,
+							"height": 1,
+							"x": 0,
+							"y": 0,
+							"pivotX": 1.3027649,
+							"pivotY": -73.60669
+						}
+					},
+					"107": {
+						"default": {
+							"class": "games.pixscape.runtime.spatial.ActorSpatialRectangleData",
+							"width": 1,
+							"height": 1,
+							"x": 0,
+							"y": 0,
+							"pivotX": -3.9083252,
+							"pivotY": -72.95534
+						}
+					},
+					"112": {
+						"default": {
+							"class": "games.pixscape.runtime.spatial.ActorSpatialRectangleData",
+							"width": 1,
+							"height": 1,
+							"x": 0,
+							"y": 0,
+							"pivotX": 0,
+							"pivotY": -72.303894
+						}
+					},
+					"104": {
+						"default": {
+							"class": "games.pixscape.runtime.spatial.ActorSpatialRectangleData",
+							"width": 1,
+							"height": 1,
+							"x": 0,
+							"y": 0,
+							"pivotX": 1.9541473,
+							"pivotY": -72.30394
+						}
+					},
+					"101": {
+						"default": {
+							"class": "games.pixscape.runtime.spatial.ActorSpatialRectangleData",
+							"width": 1,
+							"height": 1,
+							"x": 0,
+							"y": 0,
+							"pivotX": 1.9541168,
+							"pivotY": -70.34976
+						}
+					},
+					"114": {
+						"default": {
+							"class": "games.pixscape.runtime.spatial.ActorSpatialRectangleData",
+							"width": 1,
+							"height": 1,
+							"x": 0,
+							"y": 0,
+							"pivotX": 1.3027802,
+							"pivotY": -67.74425
+						}
+					},
+					"106": {
+						"default": {
+							"class": "games.pixscape.runtime.spatial.ActorSpatialRectangleData",
+							"width": 1,
+							"height": 1,
+							"x": 0,
+							"y": 0,
+							"pivotX": -3.9083252,
+							"pivotY": -70.34976
+						}
+					},
+					"103": {
+						"default": {
+							"class": "games.pixscape.runtime.spatial.ActorSpatialRectangleData",
+							"width": 1,
+							"height": 1,
+							"x": 0,
+							"y": 0,
+							"pivotX": 0.6513977,
+							"pivotY": -74.909454
+						}
+					},
+					"100": {
+						"default": {
+							"class": "games.pixscape.runtime.spatial.ActorSpatialRectangleData",
+							"width": 1,
+							"height": 1,
+							"x": 0,
+							"y": 0,
+							"pivotX": -1.3027496,
+							"pivotY": -67.74422
+						}
+					},
+					"113": {
+						"default": {
+							"class": "games.pixscape.runtime.spatial.ActorSpatialRectangleData",
+							"width": 1,
+							"height": 1,
+							"x": 0,
+							"y": 0,
+							"pivotX": -1.3027954,
+							"pivotY": -73.606674
+						}
+					},
+					"105": {
+						"default": {
+							"class": "games.pixscape.runtime.spatial.ActorSpatialRectangleData",
+							"width": 1,
+							"height": 1,
+							"x": 0,
+							"y": 0,
+							"pivotX": -0.829628,
+							"pivotY": -68.44542
+						}
+					}
+				}
+			}
+		},
+		"spatialFootprint": {
+			"localOffsetXPx": 0,
+			"localOffsetYPx": -66.68909,
+			"radiusPx": 20.799835,
+			"altitude": 0
+		},
+		"physicsBody": null,
+		"physicsShapes": [],
+		"gameObject": null
+	}
+],
+"joints": []
+}

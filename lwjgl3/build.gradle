@@ -246,6 +246,14 @@ if(enableGraalNative == 'true') {
 }
 
 // Explicit opt-in because this check opens a real GL window and loads the exported scene.
+tasks.register('animationSpeedSmokeTest', JavaExec) {
+  dependsOn testClasses
+  classpath = sourceSets.test.runtimeClasspath
+  mainClass = 'games.pixscape.enchantedforest.AnimationSpeedSmokeTest'
+  workingDir = rootProject.file('assets')
+  jvmArgs '--enable-native-access=ALL-UNNAMED', '--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED'
+}
+
 tasks.register('locomotionSmokeTest', JavaExec) {
   dependsOn testClasses
   classpath = sourceSets.test.runtimeClasspath
@@ -259,6 +267,15 @@ tasks.register('mageActionsSmokeTest', JavaExec) {
   classpath = sourceSets.test.runtimeClasspath
   mainClass = 'games.pixscape.enchantedforest.MageActionsSmokeTest'
   workingDir = rootProject.file('assets')
+  jvmArgs '--enable-native-access=ALL-UNNAMED', '--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED'
+}
+
+tasks.register('mageTrailSmokeTest', JavaExec) {
+  dependsOn testClasses
+  classpath = sourceSets.test.runtimeClasspath
+  mainClass = 'games.pixscape.enchantedforest.MageTrailSmokeTest'
+  workingDir = rootProject.file('assets')
+  systemProperty 'captureTrail', project.hasProperty('captureTrail')
   jvmArgs '--enable-native-access=ALL-UNNAMED', '--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED'
 }
 

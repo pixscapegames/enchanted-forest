@@ -88,8 +88,8 @@
 			"blendModeId": 1
 		},
 		"assetRef": {
-			"assetId": 92,
-			"atlasTag": "scene1"
+			"assetId": 84,
+			"atlasTag": "scene5"
 		},
 		"tint": {
 			"rgba": -1
@@ -103,14 +103,25 @@
 			"fps": 6,
 			"playing": true,
 			"loop": true,
-			"stateTime": 226.16375718952622,
-			"frame": 4,
+			"stateTime": 22.500839221291244,
+			"frame": 7,
 			"currentClip": "default"
 		},
 		"shaderParams": null,
 		"repeat": null,
 		"pointLight": null,
-		"surfaceLighting": null,
+		"surfaceLighting": {
+			"surface": "SPRITE",
+			"receiveLight": true,
+			"shadowCaster": true,
+			"altitude": 0,
+			"anchorU": 0.5,
+			"anchorV": 0,
+			"directionX": 1,
+			"directionY": -1,
+			"alphaThreshold": 0.5,
+			"description": null
+		},
 		"coneLight": null,
 		"spatialRepresentation": {
 			"rectangles": {
@@ -123,8 +134,8 @@
 							"height": 1,
 							"x": 0,
 							"y": 0,
-							"pivotX": 0,
-							"pivotY": 0
+							"pivotX": 11.9999695,
+							"pivotY": -143.99994
 						}
 					},
 					"91": {
@@ -134,8 +145,8 @@
 							"height": 1,
 							"x": 0,
 							"y": 0,
-							"pivotX": 0,
-							"pivotY": 0
+							"pivotX": 14.9999695,
+							"pivotY": -136
 						}
 					},
 					"93": {
@@ -145,8 +156,8 @@
 							"height": 1,
 							"x": 0,
 							"y": 0,
-							"pivotX": 0,
-							"pivotY": 0
+							"pivotX": 14.9999695,
+							"pivotY": -137
 						}
 					},
 					"85": {
@@ -156,8 +167,8 @@
 							"height": 1,
 							"x": 0,
 							"y": 0,
-							"pivotX": 0,
-							"pivotY": 0
+							"pivotX": 17.00003,
+							"pivotY": -139.99994
 						}
 					},
 					"90": {
@@ -167,8 +178,8 @@
 							"height": 1,
 							"x": 0,
 							"y": 0,
-							"pivotX": 0,
-							"pivotY": 0
+							"pivotX": 11.000153,
+							"pivotY": -149.99994
 						}
 					},
 					"87": {
@@ -178,19 +189,19 @@
 							"height": 1,
 							"x": 0,
 							"y": 0,
-							"pivotX": 0,
-							"pivotY": 0
+							"pivotX": 12.9999695,
+							"pivotY": -140
 						}
 					},
 					"92": {
 						"default": {
 							"class": "games.pixscape.runtime.spatial.ActorSpatialRectangleData",
 							"width": 1,
-							"height": 0.72964066,
+							"height": 0.7107678,
 							"x": 0,
 							"y": 0,
-							"pivotX": 0,
-							"pivotY": 0
+							"pivotX": 7.700012,
+							"pivotY": -145.80002
 						}
 					},
 					"84": {
@@ -200,16 +211,16 @@
 							"height": 1,
 							"x": 0,
 							"y": 0,
-							"pivotX": 0,
-							"pivotY": 0
+							"pivotX": 15,
+							"pivotY": -136.00003
 						}
 					}
 				}
 			}
 		},
 		"spatialFootprint": {
-			"localOffsetXPx": 19.965103,
-			"localOffsetYPx": -124.06299,
+			"localOffsetXPx": 14.965164,
+			"localOffsetYPx": -138.06299,
 			"radiusPx": 96,
 			"altitude": 0
 		},

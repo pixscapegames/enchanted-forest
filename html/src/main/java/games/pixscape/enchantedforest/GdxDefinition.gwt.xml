@@ -19,6 +19,9 @@
   <inherits name="com.github.tommyettinger.textratypist" />
   <inherits name="jsr305" />
 
+  <!-- Artemis needs the game system's type even when the game supplies the instance. -->
+  <extend-configuration-property name="artemis.reflect.include" value="games.pixscape.enchantedforest.GoldLootSystem" />
+
   <!-- You must change this if you rename packages later, or rename GwtLauncher. -->
   <entry-point class="games.pixscape.enchantedforest.gwt.GwtLauncher" />
 

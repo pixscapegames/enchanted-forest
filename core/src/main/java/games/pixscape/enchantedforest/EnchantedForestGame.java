@@ -1,7 +1,10 @@
 package games.pixscape.enchantedforest;
 
+import com.badlogic.gdx.Application.ApplicationType;
 import com.badlogic.gdx.ApplicationAdapter;
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.InputMultiplexer;
+import com.badlogic.gdx.InputProcessor;
 import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.utils.GdxRuntimeException;
@@ -11,11 +14,15 @@ import games.pixscape.runtime.loading.SceneLoadHandle;
 
 /** {@link com.badlogic.gdx.ApplicationListener} implementation shared by all platforms. */
 public class EnchantedForestGame extends ApplicationAdapter {
+    static final String SCENE = "Murmures";
     private PixscapeEngine engine;
     private OrthographicCamera camera;
     private SceneLoadHandle loading;
     private boolean ready;
     private MageController mage;
+    private MageTouchInput touch;
+    private InputMultiplexer androidInput;
+    private InputProcessor previousInput;
     private ForestCamera forestCamera;
     private FlyingCreatureController[] flyingCreatures;
     private MonsterGroup monster;
@@ -34,7 +41,7 @@ public class EnchantedForestGame extends ApplicationAdapter {
         engine.loadProject(project.parent().parent());
         resize(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
         // Allow browser asset requests to complete between frames.
-        loading = engine.beginLoadScene("main");
+        loading = engine.beginLoadScene(SCENE);
         Gdx.app.log("EnchantedForest", "GL: " + Gdx.gl.glGetString(com.badlogic.gdx.graphics.GL20.GL_VERSION));
     }
 
@@ -44,7 +51,7 @@ public class EnchantedForestGame extends ApplicationAdapter {
         boolean activatedThisFrame = false;
         if (!ready) {
             loading.update();
-            if (loading.isFailed()) throw new GdxRuntimeException("Could not load Pixscape scene main", loading.failure());
+            if (loading.isFailed()) throw new GdxRuntimeException("Could not load Pixscape scene " + SCENE, loading.failure());
             if (!loading.isReady()) return;
             mage = new MageController(engine);
             forestCamera = new ForestCamera(engine, camera, mage.transform());
@@ -54,14 +61,23 @@ public class EnchantedForestGame extends ApplicationAdapter {
             loot = engine.getWorld().getSystem(GoldLootSystem.class);
             loot.bind(mage);
             monster.setLoot(loot);
+            if (Gdx.app.getType() == ApplicationType.Android) {
+                touch = new MageTouchInput(Gdx.graphics.getDensity(), Gdx.input::getCurrentEventTime);
+                previousInput = Gdx.input.getInputProcessor();
+                androidInput = new InputMultiplexer();
+                if (previousInput != null) androidInput.addProcessor(previousInput);
+                androidInput.addProcessor(engine.getHudInputProcessor());
+                androidInput.addProcessor(touch);
+                Gdx.input.setInputProcessor(androidInput);
+            }
             if (paused || !inputFocused) mage.suspend();
             ready = true;
             activatedThisFrame = true;
-            Gdx.app.log("EnchantedForest", "Pixscape scene main READY");
+            Gdx.app.log("EnchantedForest", "Pixscape scene " + SCENE + " READY");
         }
         // The frame that publishes READY still includes loading work, not active play time.
         float delta = activatedThisFrame || paused || !inputFocused ? 0f : Gdx.graphics.getDeltaTime();
-        if (!paused && inputFocused) mage.update(delta);
+        if (!paused && inputFocused) mage.update(delta, touch);
         forestCamera.follow();
         mage.syncEffects();
         monster.update(delta);
@@ -70,18 +86,19 @@ public class EnchantedForestGame extends ApplicationAdapter {
         for (FlyingCreatureController creature : flyingCreatures) creature.update(delta);
         engine.update(delta);
         engine.render();
-        loot.drawHud();
     }
 
     /** Desktop/browser focus hook; never replaces the existing UI InputProcessor. */
     public void setInputFocused(boolean focused) {
         inputFocused = focused;
+        if (!focused && touch != null) touch.reset();
         if (!focused && mage != null) mage.suspend();
     }
 
     @Override
     public void pause() {
         paused = true;
+        if (touch != null) touch.reset();
         if (mage != null) mage.suspend();
     }
 
@@ -103,6 +120,9 @@ public class EnchantedForestGame extends ApplicationAdapter {
 
     @Override
     public void dispose() {
+        if (androidInput != null && Gdx.input.getInputProcessor() == androidInput) {
+            Gdx.input.setInputProcessor(previousInput);
+        }
         if (monster != null) monster.dispose();
         if (loot != null) loot.cancel();
         if (mage != null) mage.dispose();

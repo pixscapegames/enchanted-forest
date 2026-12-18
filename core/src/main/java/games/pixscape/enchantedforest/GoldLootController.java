@@ -1,238 +1,224 @@
 package games.pixscape.enchantedforest;
 
-import com.badlogic.gdx.graphics.g2d.Batch;
-import games.pixscape.runtime.particle.ParticleEffect;
-import games.pixscape.runtime.particle.ParticleEmitter;
-import com.badlogic.gdx.graphics.g2d.Sprite;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
-import com.badlogic.gdx.utils.Array;
+import com.badlogic.gdx.utils.viewport.Viewport;
+import games.pixscape.runtime.api.AssetRegionRef;
+import games.pixscape.runtime.api.PixscapeAPI;
+import games.pixscape.runtime.api.Quad;
+import games.pixscape.runtime.api.ScreenBatch;
+import games.pixscape.runtime.api.WorldBatch;
+import games.pixscape.runtime.particle.ParticleEffect;
+import games.pixscape.runtime.particle.ParticleEmitter;
+import games.pixscape.runtime.particle.ParticleEmitter.Particle;
 
-/** Application-side LibGDX controller; no Pixscape API changes or reflection.
- * One instance per pile. Sprite/emitter copies are application-owned; atlas textures remain scene-owned.
- * Call update once per game frame, submitWorld in the pre-render hook, drawHud in HUD.
- * Coordinates in both draw passes must use Y up; HUD camera must be orthographic.
- */
-final class GoldLootController {
+/** One manually simulated pile. Only update advances time and credits arrivals. */
+public final class GoldLootController {
     public enum State { APPEARING, WAITING, COLLECTING, DONE }
-    /** Map WORLD coordinates to HUD world coordinates, not raw screen pixels.
-     * The same mapping must be used for every point. It must preserve angles
-     * (usual unrotated orthographic world/HUD cameras with uniform zoom).
-     */
-    public interface WorldToHud { void map(float x, float y, Vector2 out); }
     public interface OnPoints { void arrived(int points); }
+
     private static final float SETTLE_SECONDS = .85f;
+    private static final float FALL_SECONDS = .50f;
     private static final float STAGGER_SECONDS = .025f;
     private static final float FLIGHT_SECONDS = .65f;
 
-    private static final float FALL_SECONDS = .50f;
-    private static final class FallingCoin extends ParticleEmitter.Particle {
-        boolean initialized;
-        float groundX, groundY;
-        FallingCoin(Sprite source) { super(source); }
-        float ageSeconds() { return (life - currentLife) / 1000f; }
-    }
-    private static final class CoinEmitter extends ParticleEmitter {
-        private final float fallHeight;
-        CoinEmitter(ParticleEmitter source, float fallHeight) {
-            super(source);
-            this.fallHeight = fallHeight;
-            // Position is controlled analytically here; no second physics integration.
-            getVelocity().setActive(false);
-            getWind().setActive(false);
-            getGravity().setActive(false);
-            setAttached(false);
-        }
-        @Override protected Particle newParticle(Sprite sprite) {
-            return new FallingCoin(sprite);
-        }
-        @Override public void update(float delta) {
-            super.update(delta);
-            for (Particle p : getParticles()) if (p != null) {
-                FallingCoin c = (FallingCoin)p;
-                if (!c.initialized) {
-                    c.groundX = c.getX() + c.getWidth() * .5f;
-                    c.groundY = c.getY() + c.getHeight() * .5f;
-                    c.initialized = true;
-                }
-                float t = MathUtils.clamp(c.ageSeconds() / FALL_SECONDS, 0, 1);
-                c.setCenter(c.groundX, c.groundY + fallHeight * (1f - t * t));
-            }
-        }
-        Particle[] particles() { return getParticles(); }
-    }
-    private static final class Flight {
-        Sprite sprite;
-        float startX, startY, width, height, rotation, delay;
-        int points;
+    // This one-shot effect never recycles a slot during the settling window.
+    private static final class Coin {
+        float groundX, groundY, height;
+        AssetRegionRef image;
+        final Quad worldQuad = new Quad();
+        float delay;
         boolean arrived;
     }
-    private final CoinEmitter emitter;
-    final float worldX, worldY, radiusX, radiusY;
-    private float hudWidth, hudHeight;
-    private final Array<Flight> flights = new Array<Flight>();
-    private final Vector2 a = new Vector2(), b = new Vector2();
-    private State state = State.APPEARING;
-    private float appearTime, flightTime, targetX, targetY;
-    private WorldToHud pendingMapper;
-    private OnPoints callback;
-    private int totalPoints;
-    private boolean requested;
 
-    /** Default height: 150 world units, i.e. 150 screen pixels at zoom/scale 1. */
-    public GoldLootController(ParticleEffect loadedTemplate, float worldX, float worldY) {
-        this(loadedTemplate, worldX, worldY, 150f);
+    final float worldX, worldY, radiusX, radiusY;
+    private final PixscapeAPI api;
+    private final Coin[] coins;
+    private final Vector2 point = new Vector2();
+    private final float[] vertices = new float[Quad.FLOATS];
+    private final Quad screen = new Quad();
+    private ParticleEffect effect;
+    private ParticleEmitter emitter;
+    private State state = State.APPEARING;
+    private float appearTime, flightTime;
+    private OnPoints credit;
+
+    GoldLootController(PixscapeAPI api, float x, float y) {
+        this.api = api;
+        worldX = x;
+        worldY = y;
+        effect = api.particles().copyPrepared(GoldLootSystem.EFFECT);
+        try {
+            if (effect.getEmitters().size != 1) {
+                throw new IllegalArgumentException("Expected a single coin emitter");
+            }
+            emitter = effect.getEmitters().first();
+            if (emitter.getMaxParticleCount() != GoldLootSystem.COINS || emitter.getLife().getHighMin() < 2000) {
+                throw new IllegalArgumentException("Expected twenty long-lived coin slots");
+            }
+            coins = new Coin[GoldLootSystem.COINS];
+            radiusX = emitter.getSpawnWidth().getHighMax() * .5f;
+            radiusY = emitter.getSpawnHeight().getHighMax() * .5f;
+            emitter.getVelocity().setActive(false);
+            emitter.getWind().setActive(false);
+            emitter.getGravity().setActive(false);
+            emitter.setAttached(false);
+            emitter.setContinuous(false);
+            effect.setPosition(x, y);
+            effect.start();
+        } catch (RuntimeException | Error failure) {
+            releaseEffect();
+            throw failure;
+        }
     }
-    /** For a fixed 150 screen pixels, supply the equivalent height in world units. */
-    public GoldLootController(ParticleEffect loadedTemplate, float worldX, float worldY, float fallHeight) {
-        if (fallHeight < 0 || Float.isNaN(fallHeight) || Float.isInfinite(fallHeight))
-            throw new IllegalArgumentException("Invalid fall height");
-        if (loadedTemplate == null || loadedTemplate.getEmitters().size != 1)
-            throw new IllegalArgumentException("Expected pieces_or_chute150.p with one emitter");
-        ParticleEmitter source = loadedTemplate.getEmitters().first();
-        if (source.getSprites().size == 0)
-            throw new IllegalArgumentException("Load the particle texture before creating the controller");
-        if (source.getLife().getHighMin() < 2000)
-            throw new IllegalArgumentException("Coin lifetime must exceed the settling window");
-        this.worldX = worldX; this.worldY = worldY;
-        radiusX = source.getSpawnWidth().getHighMax() * .5f;
-        radiusY = source.getSpawnHeight().getHighMax() * .5f;
-        emitter = new CoinEmitter(source, fallHeight);
-        // Own Sprite values, but borrow the scene atlas textures until scene teardown.
-        Array<Sprite> sprites = new Array<Sprite>();
-        for (Sprite sprite : source.getSprites()) { sprites.add(new Sprite(sprite)); }
-        emitter.setSprites(sprites);
-        emitter.setContinuous(false);
-        emitter.setPosition(worldX, worldY);
-        emitter.start();
-    }
+
     public State getState() { return state; }
     public boolean isComplete() { return state == State.DONE; }
-    boolean isCollectionRequested() { return requested; }
-    /** Refresh each frame if the label moves. Target is its center in HUD units. */
-    public void setHudTarget(float x, float y) { targetX = x; targetY = y; }
+    boolean isCollectionRequested() { return credit != null; }
 
-    /** Request once. Early requests wait for the appearance to settle.
-     * All visual coins together award exactly pointsToAward, once, at arrivals.
-     * Returns false if already requested, finished or cancelled.
-     */
-    public boolean collect(WorldToHud mapper, float hudX, float hudY,
-                           int pointsToAward, OnPoints onPoints) {
-        if (requested || state == State.DONE) return false;
-        if (mapper == null || pointsToAward < 0) throw new IllegalArgumentException();
-        requested = true;
-        pendingMapper = mapper;
-        callback = onPoints;
-        totalPoints = pointsToAward;
-        setHudTarget(hudX, hudY);
-        if (state == State.WAITING) startCollection();
-        return true;
+    void collect(OnPoints callback) {
+        if (credit != null || state == State.DONE) { return; }
+        credit = callback;
+        if (state == State.WAITING) { startCollection(); }
     }
-    public void update(float delta) {
-        if (delta < 0 || Float.isNaN(delta) || Float.isInfinite(delta))
-            throw new IllegalArgumentException("Invalid delta");
+
+    void update(float delta) {
+        if (delta < 0 || !Float.isFinite(delta)) { throw new IllegalArgumentException("Invalid delta"); }
         if (delta == 0) { return; }
         if (state == State.APPEARING) {
             float remaining = Math.min(delta, SETTLE_SECONDS - appearTime);
-            // Bound emitter steps: avoid frame-rate-dependent bursts on a long frame.
             while (remaining > .000001f) {
                 float step = Math.min(remaining, 1f / 120f);
-                emitter.update(step);
+                effect.update(step);
+                updateFall();
                 remaining -= step;
                 appearTime += step;
             }
             if (appearTime >= SETTLE_SECONDS - .00001f) {
                 state = State.WAITING;
-                if (requested) startCollection();
+                if (credit != null) { startCollection(); }
             }
-            // Collection starts here, with no artificial catch-up from before it.
             return;
         }
-        // WAITING does not update the emitter: no drift, expiry or respawning.
-        if (state != State.COLLECTING) return;
+        if (state != State.COLLECTING) { return; }
         flightTime += delta;
-        int arrivals = 0;
-        for (Flight f : flights) {
-            if (f.arrived) { arrivals++; continue; }
-            float t = MathUtils.clamp((flightTime - f.delay) / FLIGHT_SECONDS, 0, 1);
-            float u = t * t; // slow takeoff then acceleration toward the label
-            float arc = Math.min(90f, .20f * Vector2.dst(f.startX, f.startY, targetX, targetY));
-            float x = MathUtils.lerp(f.startX, targetX, u);
-            float y = MathUtils.lerp(f.startY, targetY, u) + 4f * arc * u * (1f - u);
-            float shrink = 1f - .8f * MathUtils.clamp((t - .65f) / .35f, 0, 1);
-            f.sprite.setScale(shrink);
-            f.sprite.setCenter(x, y);
-            f.sprite.setRotation(f.rotation + 220f * u);
-            f.sprite.setAlpha(1f - MathUtils.clamp((t - .85f) / .15f, 0, 1));
-            if (t >= 1f) {
-                f.arrived = true; arrivals++;
-                if (callback != null && f.points > 0) callback.arrived(f.points);
-                if (state != State.COLLECTING) return; // callback may cancel
-            }
+        for (Coin coin : coins) {
+            if (coin.arrived) { continue; }
+            if (flightTime - coin.delay < FLIGHT_SECONDS) { return; }
+            coin.arrived = true;
+            credit.arrived(1);
+            if (state != State.COLLECTING) { return; }
         }
-        if (arrivals == flights.size) {
-            state = State.DONE;
-            callback = null;
-            flights.clear();
+        cancel();
+    }
+
+    private void updateFall() {
+        for (int i = 0; i < coins.length; i++) {
+            if (!emitter.getActiveArray()[i]) { continue; }
+            Particle p = emitter.getParticles()[i];
+            Coin coin = coins[i];
+            if (coin == null) {
+                coins[i] = coin = new Coin();
+                coin.groundX = p.getX() + p.getWidth() * .5f;
+                coin.groundY = p.getY() + p.getHeight() * .5f;
+            }
+            float t = Math.min(1f, api.particles().ageMillis(p) / 1000f / FALL_SECONDS);
+            coin.height = 150f * (1f - t * t);
+            p.setCenter(coin.groundX, coin.groundY + coin.height);
         }
     }
+
+
+    // Convert actor coordinates for the ground producer without accumulating camera motion.
+    void positionForLayer(float offsetX, float offsetY) {
+        if (emitter == null) { return; }
+        for (int i = 0; i < coins.length; i++) {
+            if (emitter.getActiveArray()[i]) {
+                Coin coin = coins[i];
+                emitter.getParticles()[i].setCenter(coin.groundX + offsetX, coin.groundY + coin.height + offsetY);
+            }
+        }
+    }
+
+    void drawWorld(WorldBatch batch) {
+        if (emitter == null) { return; }
+        for (int i = 0; i < coins.length; i++) {
+            if (emitter.getActiveArray()[i]) { batch.draw(emitter.getParticles()[i]); }
+        }
+    }
+
     private void startCollection() {
-        ParticleEmitter.Particle[] particles = emitter.particles();
-        // All non-null particles are active: never updated beyond .85 seconds,
-        // source lifetime is 60 seconds, and this one-shot emitter never reuses slots.
-        int count = 0;
-        for (ParticleEmitter.Particle p : particles) if (p != null) count++;
-        if (count == 0) throw new IllegalStateException("No emitted coins");
-        int index = 0;
-        for (ParticleEmitter.Particle p : particles) if (p != null) {
-            float cx = p.getX() + p.getWidth() * .5f;
-            float cy = p.getY() + p.getHeight() * .5f;
-            pendingMapper.map(cx, cy, a);
-            Flight f = new Flight(); f.startX = a.x; f.startY = a.y;
-            pendingMapper.map(cx + p.getWidth() * p.getScaleX(), cy, b);
-            f.width = a.dst(b);
-            pendingMapper.map(cx, cy + p.getHeight() * p.getScaleY(), b);
-            f.height = a.dst(b);
-            f.rotation = p.getRotation(); f.delay = index * STAGGER_SECONDS;
-            f.points = totalPoints / count + (index < totalPoints % count ? 1 : 0);
-            f.sprite = new Sprite(p);
-            f.sprite.setScale(1);
-            f.sprite.setSize(f.width, f.height);
-            f.sprite.setOriginCenter(); f.sprite.setCenter(f.startX, f.startY);
-            flights.add(f); index++;
-        }
-        pendingMapper = null;
-        flightTime = 0;
-        state = State.COLLECTING;
-    }
-    /** Append to the Runtime world pass before sorting; never simulate here. */
-    void submitWorld(GoldLootSystem renderer) {
-        if (state == State.APPEARING || state == State.WAITING) {
-            ParticleEmitter.Particle[] particles = emitter.getParticles();
-            boolean[] active = emitter.getActiveArray();
-            for (int i = 0; i < particles.length; i++) {
-                if (active[i]) { renderer.submit(particles[i]); }
+        try {
+            if (emitter.getActiveCount() != coins.length) {
+                throw new IllegalStateException("Expected a complete twenty-coin pile");
             }
-        }
-    }
-    // Keep flight coordinates in a stable HUD-relative frame when its viewport resizes.
-    void resizeHud(float width, float height) {
-        if (hudWidth > 0 && hudHeight > 0 && (width != hudWidth || height != hudHeight)) {
-            float sx = width / hudWidth, sy = height / hudHeight;
-            for (Flight f : flights) {
-                f.startX *= sx; f.startY *= sy;
-                // Keep coin dimensions in HUD units: changing aspect ratio must not squash them.
+            positionForLayer(0, 0);
+            for (int i = 0; i < coins.length; i++) {
+                Coin coin = coins[i];
+                coin.image = api.particles().copyQuad(emitter.getParticles()[i], coin.worldQuad);
+                coin.delay = i * STAGGER_SECONDS;
             }
+            state = State.COLLECTING;
+        } catch (RuntimeException | Error failure) {
+            cancel();
+            throw failure;
         }
-        hudWidth = width; hudHeight = height;
+        releaseEffect();
     }
-    /** batch already begun, with HUD projection and normal alpha blending. */
-    public void drawHud(Batch batch) {
-        if (state == State.COLLECTING)
-            for (Flight f : flights) if (!f.arrived) f.sprite.draw(batch);
+
+    // Keep the drop site in world space. Only the scratch quad follows this frame's
+    // camera, so coins waiting for their turn stay on the ground as the mage walks away.
+    private void project(Coin coin, int layer, Viewport hud, int screenHeight) {
+        coin.worldQuad.copyVertices(vertices, 0);
+        for (int i = 0; i < Quad.FLOATS; i += Quad.VERTEX_SIZE) {
+            api.render().worldToScreen(layer, vertices[i], vertices[i + 1], point);
+            hud.unproject(point.set(point.x, screenHeight - point.y));
+            vertices[i] = point.x;
+            vertices[i + 1] = point.y;
+        }
+        float x = (vertices[0] + vertices[2 * Quad.VERTEX_SIZE]) * .5f;
+        float y = (vertices[1] + vertices[2 * Quad.VERTEX_SIZE + 1]) * .5f;
+        screen.setVertices(vertices, 0).setOrigin(x, y);
     }
-    /** Scene teardown or cancellation; awards no remaining points. Textures shared. */
+
+    void drawHud(ScreenBatch batch, int actorLayer, Viewport hud, Vector2 target) {
+        if (state != State.COLLECTING) { return; }
+        for (Coin coin : coins) {
+            if (coin.arrived) { continue; }
+            project(coin, actorLayer, hud, batch.height());
+            if (!coin.image.isCurrent()) {
+                coin.image = api.assets().region(coin.image.assetId(), coin.image.frameIndex());
+            }
+            float startX = screen.getOriginX();
+            float startY = screen.getOriginY();
+            float t = MathUtils.clamp((flightTime - coin.delay) / FLIGHT_SECONDS, 0, 1);
+            float u = t * t;
+            float arc = Math.min(90f, .20f * Vector2.dst(startX, startY, target.x, target.y));
+            float x = MathUtils.lerp(startX, target.x, u);
+            float y = MathUtils.lerp(startY, target.y, u) + 4f * arc * u * (1f - u);
+            float shrink = 1f - .8f * MathUtils.clamp((t - .65f) / .35f, 0, 1);
+            screen.setOriginBasedPosition(x, y).setScale(shrink).setRotation(220f * u);
+            screen.copyVertices(vertices, 0);
+            for (int i = 0; i < Quad.FLOATS; i += Quad.VERTEX_SIZE) {
+                hud.project(point.set(vertices[i], vertices[i + 1]));
+                vertices[i] = point.x;
+                vertices[i + 1] = point.y;
+            }
+            batch.setAlpha(1f - MathUtils.clamp((t - .85f) / .15f, 0, 1));
+            batch.draw(coin.image, screen.setVertices(vertices, 0));
+        }
+    }
+
+    private void releaseEffect() {
+        if (effect == null) { return; }
+        api.particles().releaseCopy(effect);
+        emitter = null;
+        effect = null;
+    }
+
     public void cancel() {
-        state = State.DONE; flights.clear(); pendingMapper = null; callback = null;
+        state = State.DONE;
+        credit = null;
+        releaseEffect();
     }
 }

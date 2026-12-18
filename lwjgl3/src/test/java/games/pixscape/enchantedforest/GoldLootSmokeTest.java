@@ -8,11 +8,20 @@ import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.PixmapIO;
 import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.scenes.scene2d.ui.Label;
+import com.badlogic.gdx.utils.Disposable;
 import com.badlogic.gdx.utils.ScreenUtils;
 import games.pixscape.runtime.api.EntityRef;
+import games.pixscape.runtime.api.Quad;
+import games.pixscape.runtime.api.ScreenBatch;
+import games.pixscape.runtime.component.LayerComponent;
+import games.pixscape.runtime.component.LayerParallaxComponent;
+import games.pixscape.runtime.component.VisibilityComponent;
 import games.pixscape.runtime.component.spatial.SpatialFootprintComponent;
 import games.pixscape.runtime.engine.PixscapeEngine;
 import games.pixscape.runtime.loading.SceneLoadHandle;
+
+import java.lang.reflect.Proxy;
 
 /** Real exported texture, native acquisition, world/HUD rendering and reward lifecycle. */
 public final class GoldLootSmokeTest extends ApplicationAdapter {
@@ -36,7 +45,7 @@ public final class GoldLootSmokeTest extends ApplicationAdapter {
         engine.setPreRenderSystemCustomizer(builder -> builder.with(new GoldLootSystem(engine)));
         engine.loadProject(Gdx.files.internal("."));
         engine.resize(1280, 720);
-        loading = engine.beginLoadScene("main");
+        loading = engine.beginLoadScene(EnchantedForestGame.SCENE);
     }
     @Override public void render() {
         loading.update();
@@ -65,14 +74,30 @@ public final class GoldLootSmokeTest extends ApplicationAdapter {
                 && engine.getVfxState().y1[0] == coinY, "waiting never expires or drifts even beyond authored particle life");
             camera.position.x += 120; camera.update(); step(0);
             check(engine.getVfxState().x1[0] == coinX, "camera movement leaves the world pile fixed");
+            verifyLayerPosition(coinX, coinY);
             moveGround(x, y); step(0);
             check(pile.getState() == GoldLootController.State.WAITING, "paused contact cannot collect");
             step(.01f);
             check(pile.getState() == GoldLootController.State.COLLECTING && mage.score() == 0, "walking over pile launches collection without immediate credit");
             check(engine.getVfxState().activeCount == 0, "collection draws only in HUD, not twice");
+            Vector2[] centers = new Vector2[GoldLootSystem.COINS];
+            Disposable probe = engine.api().render().afterHud(batch -> captureCoins(pile, batch, centers));
             step(.35f); snapshot("gold-collecting");
+            Vector2 waiting = centers[centers.length - 1], flying = centers[0];
+            moveGround(x + 150, y + 100);
             camera.position.x += 150; camera.position.y += 100; camera.update(); step(0);
             snapshot("gold-collecting-camera-moved");
+            Vector2 moved = centers[centers.length - 1];
+            check(moved.epsilonEquals(waiting.x - 150 / camera.zoom, waiting.y - 100 / camera.zoom, .01f),
+                "staggered coins stay at the drop site as the camera follows the mage");
+            check(centers[0].x < flying.x && centers[0].x > flying.x - 150 / camera.zoom,
+                "airborne coins blend the world origin with the fixed counter");
+            engine.render();
+            check(centers[centers.length - 1].epsilonEquals(moved, .01f), "reprojection never accumulates camera movement");
+            probe.dispose();
+            moveGround(x, y);
+            check(mage.score() == 0 && pile.getState() == GoldLootController.State.COLLECTING,
+                "rendering twice never advances flight or credits points");
             step(.30f);
             check(mage.score() == 1, "first arrival awards one point");
             step(.025f);
@@ -88,16 +113,83 @@ public final class GoldLootSmokeTest extends ApplicationAdapter {
             step(10); check(mage.score() == 20, "completed collection cannot credit twice");
             loot.drop(x, y); loot.drop(x, y); step(.86f); step(2);
             check(mage.score() == 60 && loot.piles.size == 0, "simultaneous early pickups award exactly forty more points");
-            loot.drop(x, y); step(.86f); step(.7f);
+            loot.drop(x, y);
+            loot.updateLoot(.86f);
+            loot.updateLoot(2);
+            check(mage.score() == 80 && loot.piles.size == 0, "all arrivals count even without rendering");
+            loot.drop(x, y);
+            loot.updateLoot(.86f);
+            loot.updateLoot(.7f);
+            check(mage.score() > 80 && mage.score() < 100, "late first render preserves staggered flight time");
+            step(0);
+            loot.drop(x + 300, y); // Cancel a live application copy alongside the ongoing flight.
             score = mage.score(); loot.cancel(); step(10);
             check(mage.score() == score && loot.piles.size == 0, "teardown cancels pending rewards");
             System.out.println("GoldLootSmokeTest: " + assertions + " assertions passed");
         } finally { Gdx.app.exit(); }
     }
+    // Sample the submitted quads during the active projection callback without drawing twice.
+    private void captureCoins(GoldLootController pile, ScreenBatch batch, Vector2[] centers) {
+        int[] index = {0};
+        ScreenBatch capture = (ScreenBatch) Proxy.newProxyInstance(ScreenBatch.class.getClassLoader(),
+            new Class<?>[]{ScreenBatch.class}, (proxy, method, args) -> {
+                if (method.getName().equals("height")) return batch.height();
+                if (method.getName().equals("draw")) {
+                    Quad q = (Quad) args[1];
+                    centers[index[0]++] = new Vector2((q.getMinX() + q.getMaxX()) / 2, (q.getMinY() + q.getMaxY()) / 2);
+                }
+                return null;
+            });
+        Label label = engine.getActiveHud().label("label-1");
+        Vector2 target = label.localToStageCoordinates(new Vector2(label.getWidth() / 2, label.getHeight() / 2));
+        int layer = engine.api().entities().requireName("mage").renderOrder().layerIndex();
+        pile.drawHud(capture, layer, label.getStage().getViewport(), target);
+        check(index[0] == centers.length, "each coin submitted exactly once");
+    }
+
+    private void verifyLayerPosition(float coinX, float coinY) {
+        // Modify only this test World. Keep the ground factors through the HUD handoff.
+        int actor = engine.api().entities().requireName("mage").renderOrder().layerIndex();
+        int ground = mage.effects().groundLayer();
+        int actorId = layerEntity(actor), groundId = layerEntity(ground);
+        LayerParallaxComponent factors = engine.getWorld().getMapper(LayerParallaxComponent.class).create(groundId);
+        factors.factorX = .75f;
+        factors.factorY = 1.25f;
+        VisibilityComponent source = engine.getWorld().getMapper(VisibilityComponent.class).create(actorId);
+        VisibilityComponent target = engine.getWorld().getMapper(VisibilityComponent.class).create(groundId);
+        source.visible = false;
+        Vector2 delta = engine.api().layers().offsetBetween(actor, ground, new Vector2());
+        check(!delta.isZero(), "nontrivial ground offset");
+        for (int i = 0; i < 2; i++) {
+            step(0);
+            check(engine.getVfxState().activeCount == 20
+                && Math.abs(engine.getVfxState().x1[0] - coinX - delta.x) < .001f
+                && Math.abs(engine.getVfxState().y1[0] - coinY - delta.y) < .001f,
+                "hidden source still positions the pile exactly once");
+        }
+        source.visible = true;
+        target.visible = false;
+        step(0);
+        check(engine.getVfxState().activeCount == 0, "hidden ground skips coin submission");
+        target.visible = true;
+    }
+
+    private int layerEntity(int index) {
+        com.artemis.World world = engine.getWorld();
+        com.artemis.utils.IntBag ids = world.getAspectSubscriptionManager()
+            .get(com.artemis.Aspect.all(LayerComponent.class)).getEntities();
+        for (int i = 0; i < ids.size(); i++) {
+            if (world.getMapper(LayerComponent.class).get(ids.get(i)).layerIndex == index) {
+                return ids.get(i);
+            }
+        }
+        throw new AssertionError("Fixture missing layer " + index);
+    }
+
     private Vector2 ground() {
         EntityRef actor = engine.api().entities().requireName("mage");
         SpatialFootprintComponent f = engine.getWorld().getMapper(SpatialFootprintComponent.class).get(actor.entityId());
-        return new Vector2(actor.transform().x() + f.localOffsetXPx, actor.transform().y() + f.localOffsetYPx);
+        return new Vector2(mage.transform().x() + f.localOffsetXPx, mage.transform().y() + f.localOffsetYPx);
     }
     private void moveGround(float x, float y) {
         Vector2 p = ground(); mage.transform().setPosition(mage.transform().x() + x - p.x, mage.transform().y() + y - p.y);
@@ -105,7 +197,7 @@ public final class GoldLootSmokeTest extends ApplicationAdapter {
     private void step(float dt) {
         loot.updateLoot(dt); hud.update();
         ScreenUtils.clear(.035f, .065f, .055f, 1);
-        engine.update(dt); engine.render(); loot.drawHud();
+        engine.update(dt); engine.render();
     }
     private void snapshot(String name) {
         Pixmap p = ScreenUtils.getFrameBufferPixmap(0, 0, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());

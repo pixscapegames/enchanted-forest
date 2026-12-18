@@ -43,7 +43,7 @@ public final class MonsterGroupSmokeTest extends ApplicationAdapter {
         engine = new PixscapeEngine().setWorldCamera(camera);
         engine.setPreRenderSystemCustomizer(builder -> builder.with(new GoldLootSystem(engine)));
         engine.loadProject(Gdx.files.internal("."));
-        loading = engine.beginLoadScene("main");
+        loading = engine.beginLoadScene(EnchantedForestGame.SCENE);
     }
     @Override public void render() {
         loading.update();
@@ -83,8 +83,9 @@ public final class MonsterGroupSmokeTest extends ApplicationAdapter {
                 float hw = camera.viewportWidth * camera.zoom / 2, hh = camera.viewportHeight * camera.zoom / 2;
                 check(box.minX >= camera.position.x - hw && box.maxX <= camera.position.x + hw
                     && box.minY >= camera.position.y - hh && box.maxY <= camera.position.y + hh, "scaled sprite is fully visible at spawn");
-                check(box.minX >= follow.bounds.minX && box.maxX <= follow.bounds.maxX
-                    && box.minY >= follow.bounds.minY && box.maxY <= follow.bounds.maxY, "scaled sprite stays inside forest");
+                check(follow.bounds.contains(box.minX, box.minY) && follow.bounds.contains(box.maxX, box.maxY)
+                    && follow.bounds.contains(box.minX, box.maxY) && follow.bounds.contains(box.maxX, box.minY),
+                    "scaled sprite stays inside forest");
                 EntityRef owner = actor.visual().spatial().resolvedOwner();
                 Vector2 center = owner.transform().localToWorld(0, 0, new Vector2());
                 float angle = owner.transform().rotationRad();
@@ -163,13 +164,13 @@ public final class MonsterGroupSmokeTest extends ApplicationAdapter {
             float deathTime = group.monsters[1].brain.elapsed;
             step(0, 0, 0);
             check(group.monsters[1].brain.elapsed == deathTime, "pause freezes spider death");
-            step(0, 0, .66f); snapshot("spider-dead");
+            stepMonsterClip(.66f); snapshot("spider-dead");
             expect(group.monsters[1], "spider_dead");
-            step(0, 0, .66f); expect(group.monsters[1], "spider_dead");
-            step(0, 0, .02f); expect(group.monsters[1], "spider_disappears");
-            step(0, 0, .33f); snapshot("spider-disappears");
+            stepMonsterClip(.66f); expect(group.monsters[1], "spider_dead");
+            stepMonsterClip(.02f); expect(group.monsters[1], "spider_disappears");
+            stepMonsterClip(.33f); snapshot("spider-disappears");
             check(roots[1].exists(), "spider remains for full disappearance");
-            step(0, 0, .34f);
+            stepMonsterClip(.34f);
             check(!roots[1].exists() && !roots[2].exists(), "both hierarchies removed after their death sequences");
             check(loot.piles.size == 2, "monster and spider each leave one pile at disappearance, never at the lethal hit");
             check(Math.abs(loot.piles.get(1).worldX - group.monsters[1].brain.x) < .01f,
@@ -189,10 +190,11 @@ public final class MonsterGroupSmokeTest extends ApplicationAdapter {
     }
     private Vector2 mageGround() {
         SpatialFootprintComponent f = engine.getWorld().getMapper(SpatialFootprintComponent.class).get(mage.entityId());
-        float angle = mage.transform().rotationRad();
-        return new Vector2(mage.transform().x() + f.localOffsetXPx * (float) Math.cos(angle) - f.localOffsetYPx * (float) Math.sin(angle),
-            mage.transform().y() + f.localOffsetXPx * (float) Math.sin(angle) + f.localOffsetYPx * (float) Math.cos(angle));
+        float angle = mageController.transform().rotationRad();
+        return new Vector2(mageController.transform().x() + f.localOffsetXPx * (float) Math.cos(angle) - f.localOffsetYPx * (float) Math.sin(angle),
+            mageController.transform().y() + f.localOffsetXPx * (float) Math.sin(angle) + f.localOffsetYPx * (float) Math.cos(angle));
     }
+    private void stepMonsterClip(float seconds) { step(0, 0, seconds / AnimationSpeed.MONSTERS); }
     private void step(int keys, int buttons, float dt) {
         mageController.update(dt, keys, buttons); follow.follow(); mageController.syncEffects(); group.update(dt);
         ScreenUtils.clear(.035f, .065f, .055f, 1); engine.update(dt); engine.render();

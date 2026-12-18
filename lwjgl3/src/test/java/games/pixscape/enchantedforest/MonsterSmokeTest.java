@@ -12,6 +12,7 @@ import com.badlogic.gdx.graphics.PixmapIO;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.scenes.scene2d.ui.ProgressBar;
 import com.badlogic.gdx.scenes.scene2d.utils.SpriteDrawable;
+import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.ScreenUtils;
 import games.pixscape.runtime.api.EntityRef;
 import games.pixscape.runtime.component.AABBComponent;
@@ -47,7 +48,7 @@ public final class MonsterSmokeTest extends ApplicationAdapter {
         camera.update();
         engine = new PixscapeEngine().setWorldCamera(camera);
         engine.loadProject(Gdx.files.internal("."));
-        loading = engine.beginLoadScene("main");
+        loading = engine.beginLoadScene(EnchantedForestGame.SCENE);
     }
     @Override public void render() {
         loading.update();
@@ -109,27 +110,30 @@ public final class MonsterSmokeTest extends ApplicationAdapter {
             check(visual.sprite().flipX() == !monster.brain.left, "flip matches left-facing source images");
             snapshot("monster-walk");
 
-            // Use the clearing's center so camera bounds do not clamp the distance fixture.
-            monster.brain.x = -600; monster.brain.y = -200;
-            placeMage(50, -200);
+            // Keep the distance fixture inside the camera's travel area.
+            float centerX = (follow.bounds.minX + follow.bounds.maxX) / 2;
+            float centerY = (follow.bounds.minY + follow.bounds.maxY) / 2;
+            monster.brain.x = centerX - 650; monster.brain.y = centerY;
+            placeMage(centerX, centerY);
             step(0, 0, .01f); expect("monster_idle");
             float restingX = monster.brain.x, restingY = monster.brain.y;
-            for (int i = 0; i < 19; i++) step(0, 0, .1f);
+            for (int i = 0; i < 19; i++) stepMonsterClip(.1f);
             expect("monster_idle"); snapshot("monster-idle");
             check(visual.animation().stateTime() > 1.8f, "idle animation loops through two authored cycles");
-            step(0, 0, .11f); expect("monster_anger");
-            step(0, 0, .5f); snapshot("monster-anger");
-            step(0, 0, .51f); expect("monster_idle");
+            stepMonsterClip(.11f); expect("monster_anger");
+            stepMonsterClip(.5f); snapshot("monster-anger");
+            stepMonsterClip(.51f); expect("monster_idle");
             check(monster.brain.x == restingX && monster.brain.y == restingY, "distant monster remains stationary");
             placeMage(monster.brain.x + 550, monster.brain.y);
             step(0, 0, .01f); expect("monster_walk");
 
-            EntityRef decor = engine.api().entities().requireStableId(75);
+            EntityRef decor = engine.api().entities().requireStableId(459);
             SpatialFootprintComponent decorFoot = engine.getWorld().getMapper(SpatialFootprintComponent.class).get(decor.entityId());
             float decorAngle = decor.transform().rotationRad();
-            float decorX = decor.transform().x() + decorFoot.localOffsetXPx * (float) Math.cos(decorAngle)
+            Vector2 decorPosition = decor.transform().localToWorld(0, 0, new Vector2());
+            float decorX = decorPosition.x + decorFoot.localOffsetXPx * (float) Math.cos(decorAngle)
                 - decorFoot.localOffsetYPx * (float) Math.sin(decorAngle);
-            float decorY = decor.transform().y() + decorFoot.localOffsetXPx * (float) Math.sin(decorAngle)
+            float decorY = decorPosition.y + decorFoot.localOffsetXPx * (float) Math.sin(decorAngle)
                 + decorFoot.localOffsetYPx * (float) Math.cos(decorAngle);
             monster.brain.x = decorX - 220; monster.brain.y = decorY;
             placeMage(decorX + 300, decorY);
@@ -178,9 +182,9 @@ public final class MonsterSmokeTest extends ApplicationAdapter {
             placeMage(monster.brain.x - monster.brain.attackRange + 2, monster.brain.y);
             monster.brain.attackRandom.setSeed(4096); // Repeatable fixture: draws attack 1 then attack 2.
             step(0, 0, .01f); expect("monster_attack");
-            step(0, 0, .30f);
+            stepMonsterClip(.30f);
             check(!mageController.isHurt(), "no mage hit before strike marker");
-            step(0, 0, .04f); snapshot("monster-attack");
+            stepMonsterClip(.04f); snapshot("monster-attack");
             check(mageController.isHurt(), "actual monster attack triggers mage hurt");
             expectHud(0, 90);
             snapshot("hud-health-90");
@@ -196,9 +200,9 @@ public final class MonsterSmokeTest extends ApplicationAdapter {
             check(!mageController.isHurt(), "mage recovers after complete hurt animation");
             placeMage(monster.brain.x - monster.brain.attackRange + 2, monster.brain.y);
             step(0, 0, .01f); expect("monster_attack2");
-            step(0, 0, .30f);
+            stepMonsterClip(.30f);
             check(!mageController.isHurt(), "second attack also waits for its strike marker");
-            step(0, 0, .04f); expect("monster_attack2"); snapshot("monster-attack2");
+            stepMonsterClip(.04f); expect("monster_attack2"); snapshot("monster-attack2");
             check(mageController.isHurt(), "second attack triggers mage hurt too");
             expectHud(0, 80);
             check(visual.transform().scaleX() == scale && visual.transform().originY() == origin,
@@ -212,7 +216,7 @@ public final class MonsterSmokeTest extends ApplicationAdapter {
 
             monster.dispose();
             // Independent second fixture, exercising the mirrored base effect and left input path.
-            mage.transform().setPosition(-7, 15);
+            placeMage(centerX, centerY);
             monster = new MonsterController(engine, mageController, follow.bounds);
             step(0, 0, 5);
             for (int i = 0; i < 10 && monster.instance() == null; i++) step(0, 0, 1);
@@ -254,7 +258,8 @@ public final class MonsterSmokeTest extends ApplicationAdapter {
             step(0, MageActions.SPELL, 0);
             int emitted = mageController.effects().totalEmissions, hits = monster.acceptedHits;
             int health = monster.brain.health, previousScore = mageController.score();
-            float release = MageEffects.RELEASE_FRAME / engine.getAnimationRegistry().getByName("mage_spell").fps();
+            float release = MageEffects.RELEASE_FRAME
+                / (engine.getAnimationRegistry().getByName("mage_spell").fps() * AnimationSpeed.MAGE);
             for (int i = 0; i < (int) Math.ceil(release * 60) - 1; i++) step(0, MageActions.SPELL, 1f / 60);
             check(monster.acceptedHits == hits && mageController.effects().totalEmissions == emitted,
                 "Space alone cannot hit before hand-release marker");
@@ -265,17 +270,17 @@ public final class MonsterSmokeTest extends ApplicationAdapter {
             expect("monster_hurt");
             float x = root.transform().x(), y = root.transform().y();
             snapshot(left ? "monster-hit-left" : "monster-hit-right");
-            step(0, 0, .3f); expect("monster_hurt");
+            stepMonsterClip(.3f); expect("monster_hurt");
             check(Math.hypot(root.transform().x() - x, root.transform().y() - y) > 40
                 && Math.hypot(root.transform().x() - x, root.transform().y() - y) <= 45.01f,
                 "electric hit gives monster a short bounded recoil");
             check(!monster.brain.hit() && monster.brain.health == health - 1, "hurt ignores extra damage");
-            step(0, 0, .51f);
+            stepMonsterClip(.51f);
             expect(monster.brain.health == 0 ? "monster_disappears" : "monster_walk");
         }
-        step(0, 0, .4f); snapshot("monster-disappears");
+        stepMonsterClip(.4f); snapshot("monster-disappears");
         check(visual.exists() && root.exists(), "disappearance still alive before full duration");
-        step(0, 0, .61f);
+        stepMonsterClip(.61f);
         check(monster.brain.state == MonsterBrain.State.DONE && !root.exists(), "instance removed after disappearance");
         for (EntityRef member : members) check(!member.exists(), "all GameObject members removed");
     }
@@ -286,15 +291,16 @@ public final class MonsterSmokeTest extends ApplicationAdapter {
     }
     private float mageGroundX() {
         SpatialFootprintComponent f = engine.getWorld().getMapper(SpatialFootprintComponent.class).get(mage.entityId());
-        double r = mage.transform().rotationRad();
-        return mage.transform().x() + f.localOffsetXPx * (float) Math.cos(r) - f.localOffsetYPx * (float) Math.sin(r);
+        double r = mageController.transform().rotationRad();
+        return mageController.transform().x() + f.localOffsetXPx * (float) Math.cos(r) - f.localOffsetYPx * (float) Math.sin(r);
     }
     private float mageGroundY() {
         SpatialFootprintComponent f = engine.getWorld().getMapper(SpatialFootprintComponent.class).get(mage.entityId());
-        double r = mage.transform().rotationRad();
-        return mage.transform().y() + f.localOffsetXPx * (float) Math.sin(r) + f.localOffsetYPx * (float) Math.cos(r);
+        double r = mageController.transform().rotationRad();
+        return mageController.transform().y() + f.localOffsetXPx * (float) Math.sin(r) + f.localOffsetYPx * (float) Math.cos(r);
     }
-    private void placeMage(float x, float y) { mage.transform().moveBy(x - mageGroundX(), y - mageGroundY()); }
+    private void placeMage(float x, float y) { mageController.transform().moveBy(x - mageGroundX(), y - mageGroundY()); }
+    private void stepMonsterClip(float seconds) { step(0, 0, seconds / AnimationSpeed.MONSTERS); }
     private void step(int keys, int buttons, float dt) {
         mageController.update(dt, keys, buttons); follow.follow(); mageController.syncEffects(); monster.update(dt); hud.update();
         ScreenUtils.clear(.035f, .065f, .055f, 1); engine.update(dt); engine.render();

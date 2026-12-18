@@ -1,66 +1,6 @@
 {
 "animations": [
 	{
-		"assetId": 5,
-		"name": "mage_right",
-		"fps": 8.0,
-		"currentClip": "default",
-		"frameCount": 8,
-		"clips": [
-			{ "name": "default", "start": 0, "end": 7, "flipX": false }
-		]
-	},
-	{
-		"assetId": 6,
-		"name": "mage_idle",
-		"fps": 8.0,
-		"currentClip": "default",
-		"frameCount": 8,
-		"clips": [
-			{ "name": "default", "start": 0, "end": 7, "flipX": false }
-		]
-	},
-	{
-		"assetId": 8,
-		"name": "mage_rotation",
-		"fps": 24.0,
-		"currentClip": "default",
-		"frameCount": 8,
-		"clips": [
-			{ "name": "default", "start": 0, "end": 7, "flipX": false }
-		]
-	},
-	{
-		"assetId": 9,
-		"name": "mage_incantations",
-		"fps": 8.0,
-		"currentClip": "default",
-		"frameCount": 8,
-		"clips": [
-			{ "name": "default", "start": 0, "end": 7, "flipX": false }
-		]
-	},
-	{
-		"assetId": 10,
-		"name": "mush",
-		"fps": 8.0,
-		"currentClip": "default",
-		"frameCount": 8,
-		"clips": [
-			{ "name": "default", "start": 0, "end": 7, "flipX": false }
-		]
-	},
-	{
-		"assetId": 11,
-		"name": "flying_creature",
-		"fps": 24.0,
-		"currentClip": "default",
-		"frameCount": 8,
-		"clips": [
-			{ "name": "default", "start": 0, "end": 7, "flipX": false }
-		]
-	},
-	{
 		"assetId": 14,
 		"name": "monster_appears",
 		"fps": 12.0,
@@ -111,66 +51,6 @@
 		]
 	},
 	{
-		"assetId": 68,
-		"name": "mage_walk_up",
-		"fps": 12.0,
-		"currentClip": "default",
-		"frameCount": 8,
-		"clips": [
-			{ "name": "default", "start": 0, "end": 7, "flipX": false }
-		]
-	},
-	{
-		"assetId": 69,
-		"name": "mage_walk_down",
-		"fps": 12.0,
-		"currentClip": "default",
-		"frameCount": 8,
-		"clips": [
-			{ "name": "default", "start": 0, "end": 7, "flipX": false }
-		]
-	},
-	{
-		"assetId": 70,
-		"name": "mage_rot_down",
-		"fps": 12.0,
-		"currentClip": "default",
-		"frameCount": 8,
-		"clips": [
-			{ "name": "default", "start": 0, "end": 7, "flipX": false }
-		]
-	},
-	{
-		"assetId": 71,
-		"name": "mage_rot_up",
-		"fps": 12.0,
-		"currentClip": "default",
-		"frameCount": 8,
-		"clips": [
-			{ "name": "default", "start": 0, "end": 7, "flipX": false }
-		]
-	},
-	{
-		"assetId": 72,
-		"name": "mage_idle_up",
-		"fps": 12.0,
-		"currentClip": "default",
-		"frameCount": 8,
-		"clips": [
-			{ "name": "default", "start": 0, "end": 7, "flipX": false }
-		]
-	},
-	{
-		"assetId": 73,
-		"name": "mage_idle_down",
-		"fps": 12.0,
-		"currentClip": "default",
-		"frameCount": 8,
-		"clips": [
-			{ "name": "default", "start": 0, "end": 7, "flipX": false }
-		]
-	},
-	{
 		"assetId": 75,
 		"name": "monster_disappears",
 		"fps": 12.0,
@@ -191,16 +71,6 @@
 		]
 	},
 	{
-		"assetId": 77,
-		"name": "mage_hurt",
-		"fps": 12.0,
-		"currentClip": "default",
-		"frameCount": 8,
-		"clips": [
-			{ "name": "default", "start": 0, "end": 7, "flipX": false }
-		]
-	},
-	{
 		"assetId": 78,
 		"name": "monster_attack",
 		"fps": 12.0,
@@ -214,16 +84,6 @@
 		"assetId": 79,
 		"name": "monster_attack2",
 		"fps": 12.0,
-		"currentClip": "default",
-		"frameCount": 8,
-		"clips": [
-			{ "name": "default", "start": 0, "end": 7, "flipX": false }
-		]
-	},
-	{
-		"assetId": 80,
-		"name": "mage_spell",
-		"fps": 8.0,
 		"currentClip": "default",
 		"frameCount": 8,
 		"clips": [
@@ -308,6 +168,166 @@
 		"frameCount": 8,
 		"clips": [
 			{ "name": "default", "start": 0, "end": 7, "flipX": false }
+		]
+	},
+	{
+		"assetId": 100,
+		"name": "mage_hurt",
+		"fps": 12.0,
+		"currentClip": "default",
+		"frameCount": 8,
+		"clips": [
+			{ "name": "default", "start": 0, "end": 7, "flipX": false }
+		]
+	},
+	{
+		"assetId": 101,
+		"name": "mage_idle",
+		"fps": 6.0,
+		"currentClip": "default",
+		"frameCount": 8,
+		"clips": [
+			{ "name": "default", "start": 0, "end": 7, "flipX": false }
+		]
+	},
+	{
+		"assetId": 102,
+		"name": "mage_idle_down",
+		"fps": 6.0,
+		"currentClip": "default",
+		"frameCount": 8,
+		"clips": [
+			{ "name": "default", "start": 0, "end": 7, "flipX": false }
+		]
+	},
+	{
+		"assetId": 103,
+		"name": "mage_idle_up",
+		"fps": 6.0,
+		"currentClip": "default",
+		"frameCount": 8,
+		"clips": [
+			{ "name": "default", "start": 0, "end": 7, "flipX": false }
+		]
+	},
+	{
+		"assetId": 104,
+		"name": "mage_incantations",
+		"fps": 12.0,
+		"currentClip": "default",
+		"frameCount": 8,
+		"clips": [
+			{ "name": "default", "start": 0, "end": 7, "flipX": false }
+		]
+	},
+	{
+		"assetId": 105,
+		"name": "mage_right",
+		"fps": 12.0,
+		"currentClip": "default",
+		"frameCount": 8,
+		"clips": [
+			{ "name": "default", "start": 0, "end": 7, "flipX": false }
+		]
+	},
+	{
+		"assetId": 106,
+		"name": "mage_rot_down",
+		"fps": 12.0,
+		"currentClip": "default",
+		"frameCount": 8,
+		"clips": [
+			{ "name": "default", "start": 0, "end": 7, "flipX": false }
+		]
+	},
+	{
+		"assetId": 107,
+		"name": "mage_rot_up",
+		"fps": 12.0,
+		"currentClip": "default",
+		"frameCount": 8,
+		"clips": [
+			{ "name": "default", "start": 0, "end": 7, "flipX": false }
+		]
+	},
+	{
+		"assetId": 112,
+		"name": "mage_rotation",
+		"fps": 12.0,
+		"currentClip": "default",
+		"frameCount": 8,
+		"clips": [
+			{ "name": "default", "start": 0, "end": 7, "flipX": false }
+		]
+	},
+	{
+		"assetId": 113,
+		"name": "mage_walk_down",
+		"fps": 12.0,
+		"currentClip": "default",
+		"frameCount": 8,
+		"clips": [
+			{ "name": "default", "start": 0, "end": 7, "flipX": false }
+		]
+	},
+	{
+		"assetId": 114,
+		"name": "mage_walk_up",
+		"fps": 12.0,
+		"currentClip": "default",
+		"frameCount": 8,
+		"clips": [
+			{ "name": "default", "start": 0, "end": 7, "flipX": false }
+		]
+	},
+	{
+		"assetId": 115,
+		"name": "mage_spell",
+		"fps": 12.0,
+		"currentClip": "default",
+		"frameCount": 8,
+		"clips": [
+			{ "name": "default", "start": 0, "end": 7, "flipX": false }
+		]
+	},
+	{
+		"assetId": 116,
+		"name": "flying_creature",
+		"fps": 12.0,
+		"currentClip": "default",
+		"frameCount": 8,
+		"clips": [
+			{ "name": "default", "start": 0, "end": 7, "flipX": false }
+		]
+	},
+	{
+		"assetId": 424,
+		"name": "mage_baton",
+		"fps": 12.0,
+		"currentClip": "default",
+		"frameCount": 16,
+		"clips": [
+			{ "name": "default", "start": 0, "end": 15, "flipX": false }
+		]
+	},
+	{
+		"assetId": 426,
+		"name": "duo_balancier",
+		"fps": 12.0,
+		"currentClip": "default",
+		"frameCount": 16,
+		"clips": [
+			{ "name": "default", "start": 0, "end": 15, "flipX": false }
+		]
+	},
+	{
+		"assetId": 427,
+		"name": "duo_gigue",
+		"fps": 12.0,
+		"currentClip": "default",
+		"frameCount": 16,
+		"clips": [
+			{ "name": "default", "start": 0, "end": 15, "flipX": false }
 		]
 	}
 ]

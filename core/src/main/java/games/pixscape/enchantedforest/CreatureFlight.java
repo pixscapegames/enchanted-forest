@@ -1,5 +1,6 @@
 package games.pixscape.enchantedforest;
 
+import com.badlogic.gdx.math.Vector2;
 import java.util.Random;
 
 /** Tangent circular turns joined to straight legs, with occasional stationary flight. */
@@ -34,11 +35,12 @@ final class CreatureFlight {
             || width * width + height * height < 4 * MIN_LEG_DISTANCE * MIN_LEG_DISTANCE) {
             throw new IllegalStateException("Flight area is too small for smooth turns and 200-pixel legs");
         }
-        navigationArea = new ForestBounds(area.minX + turnMargin, area.minY + turnMargin,
-            area.maxX - turnMargin, area.maxY - turnMargin);
+        navigationArea = area.inset(turnMargin, turnMargin);
         this.random = random;
-        this.x = Math.max(navigationArea.minX, Math.min(navigationArea.maxX, x));
-        this.y = Math.max(navigationArea.minY, Math.min(navigationArea.maxY, y));
+        Vector2 start = new Vector2();
+        navigationArea.clamp(x, y, start);
+        this.x = start.x;
+        this.y = start.y;
         legsUntilHover = 2 + random.nextInt(3);
         planLeg(true);
         rotationRad = desiredTilt();
@@ -138,8 +140,7 @@ final class CreatureFlight {
         double endY = startY - radius * (Math.cos(heading) - Math.cos(startHeading));
         double vx = Math.cos(heading), vy = Math.sin(heading);
         double destinationX = endX + vx * distance, destinationY = endY + vy * distance;
-        if (destinationX < navigationArea.minX || destinationX > navigationArea.maxX
-            || destinationY < navigationArea.minY || destinationY > navigationArea.maxY) return false;
+        if (!navigationArea.contains(destinationX, destinationY)) return false;
         arcEndX = endX;
         arcEndY = endY;
         targetX = destinationX;

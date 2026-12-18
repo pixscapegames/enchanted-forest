@@ -89,7 +89,7 @@
 		},
 		"assetRef": {
 			"assetId": 79,
-			"atlasTag": "scene1"
+			"atlasTag": "scene5"
 		},
 		"tint": {
 			"rgba": -1
@@ -103,14 +103,25 @@
 			"fps": 12,
 			"playing": true,
 			"loop": true,
-			"stateTime": 23.768517004791647,
-			"frame": 5,
+			"stateTime": 10.500748014077544,
+			"frame": 6,
 			"currentClip": "default"
 		},
 		"shaderParams": null,
 		"repeat": null,
 		"pointLight": null,
-		"surfaceLighting": null,
+		"surfaceLighting": {
+			"surface": "SPRITE",
+			"receiveLight": true,
+			"shadowCaster": true,
+			"altitude": 0,
+			"anchorU": 0.5,
+			"anchorV": 0,
+			"directionX": 1,
+			"directionY": -1,
+			"alphaThreshold": 0.5,
+			"description": null
+		},
 		"coneLight": null,
 		"spatialRepresentation": {
 			"rectangles": {
@@ -124,7 +135,7 @@
 							"x": 0,
 							"y": 0,
 							"pivotX": 0,
-							"pivotY": 0
+							"pivotY": -164
 						}
 					},
 					"78": {
@@ -134,8 +145,8 @@
 							"height": 1,
 							"x": 0,
 							"y": 0,
-							"pivotX": 0,
-							"pivotY": 0
+							"pivotX": 2.9999847,
+							"pivotY": -159.99991
 						}
 					},
 					"15": {
@@ -156,8 +167,8 @@
 							"height": 1,
 							"x": 0,
 							"y": 0,
-							"pivotX": 0,
-							"pivotY": 0
+							"pivotX": 6.9999237,
+							"pivotY": -170.99997
 						}
 					},
 					"67": {
@@ -167,8 +178,8 @@
 							"height": 1,
 							"x": 0,
 							"y": 0,
-							"pivotX": 0,
-							"pivotY": 0
+							"pivotX": -4.999954,
+							"pivotY": -149
 						}
 					},
 					"17": {
@@ -189,8 +200,8 @@
 							"height": 1,
 							"x": 0,
 							"y": 0,
-							"pivotX": 0,
-							"pivotY": 0
+							"pivotX": -2.0000153,
+							"pivotY": -142.00003
 						}
 					},
 					"79": {
@@ -200,8 +211,8 @@
 							"height": 1,
 							"x": 0,
 							"y": 0,
-							"pivotX": 0,
-							"pivotY": 0
+							"pivotX": 5,
+							"pivotY": -164.99997
 						}
 					},
 					"16": {
@@ -211,8 +222,8 @@
 							"height": 1,
 							"x": 0,
 							"y": 0,
-							"pivotX": 0,
-							"pivotY": 0
+							"pivotX": 1,
+							"pivotY": -169.99994
 						}
 					},
 					"76": {
@@ -222,16 +233,16 @@
 							"height": 1,
 							"x": 0,
 							"y": 0,
-							"pivotX": 0,
-							"pivotY": 0
+							"pivotX": 5,
+							"pivotY": -158.99997
 						}
 					}
 				}
 			}
 		},
 		"spatialFootprint": {
-			"localOffsetXPx": 8.779285,
-			"localOffsetYPx": -144.58818,
+			"localOffsetXPx": 5.870713,
+			"localOffsetYPx": -159.23311,
 			"radiusPx": 64.099945,
 			"altitude": 0
 		},

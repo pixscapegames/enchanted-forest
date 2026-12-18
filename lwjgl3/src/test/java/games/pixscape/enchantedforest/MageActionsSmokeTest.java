@@ -42,7 +42,7 @@ public final class MageActionsSmokeTest extends ApplicationAdapter {
         camera.update();
         engine = new PixscapeEngine().setWorldCamera(camera);
         engine.loadProject(Gdx.files.internal("."));
-        loading = engine.beginLoadScene("main");
+        loading = engine.beginLoadScene(EnchantedForestGame.SCENE);
     }
 
     @Override public void render() {
@@ -50,30 +50,30 @@ public final class MageActionsSmokeTest extends ApplicationAdapter {
         if (loading.isFailed()) throw new IllegalStateException("Scene failed", loading.failure());
         if (!loading.isReady()) return;
         try {
-            controller = new MageController(engine);
-            mage = engine.api().entities().requireName("mage");
+            setupMage();
             // Exercise action creation even before the first normal world render.
             step(0, ROTATION, 0);
             check(controller.effects().hasVortex(), "one vortex created at start");
             EntityRef vortex = engine.api().entities().requireEntityId(controller.effects().vortexEntityId());
             check(vortex.renderOrder().layerIndex() < mage.renderOrder().layerIndex(), "vortex below mage");
-            check(vortex.animation().fps() == 12 && mage.animation().fps() == 24, "independent authored animation rates");
+            near(vortex.animation().fps(), engine.getAnimationRegistry().getByName("vortex").fps(), "authored vortex rate");
+            near(mage.animation().fps(), engine.getAnimationRegistry().getByName("mage_rotation").fps(), "authored rotation rate");
             expect("mage_rotation");
-            float x = mage.transform().x(), y = mage.transform().y();
+            float x = controller.transform().x(), y = controller.transform().y();
             step(LEFT, ROTATION, .4f);
-            near(mage.transform().x(), x - MageController.MOVE_SPEED * .4f, "rotation can be steered left");
-            near(mage.transform().y(), y, "horizontal rotation movement preserves Y");
+            near(controller.transform().x(), x - MageController.MOVE_SPEED * .4f, "rotation can be steered left");
+            near(controller.transform().y(), y, "horizontal rotation movement preserves Y");
             expect("mage_rotation");
-            near(mage.animation().stateTime(), MageActions.rotationTime(.4f), "mage uses accelerating rotation clock");
+            near(mage.animation().stateTime(), MageActions.rotationTime(.4f) * AnimationSpeed.MAGE, "mage uses accelerating rotation clock");
             near(vortex.animation().stateTime(), mage.animation().stateTime(), "vortex uses the same accelerating clock");
-            float diagonalX = mage.transform().x(), diagonalY = mage.transform().y();
+            float diagonalX = controller.transform().x(), diagonalY = controller.transform().y();
             step(RIGHT | UP, ROTATION, .1f);
-            near((float) Math.hypot(mage.transform().x() - diagonalX, mage.transform().y() - diagonalY),
+            near((float) Math.hypot(controller.transform().x() - diagonalX, controller.transform().y() - diagonalY),
                 MageController.MOVE_SPEED * .1f, "diagonal spin movement is normalized");
             expect("mage_rotation");
             snapshot("mage-vortex");
             float vx = vortex.transform().x(), vy = vortex.transform().y();
-            mage.transform().moveBy(30, 15);
+            controller.transform().moveBy(30, 15);
             step(0, ROTATION, 0);
             near(vortex.transform().x(), vx + 30, "vortex follows external displacement X");
             near(vortex.transform().y(), vy + 15, "vortex follows external displacement Y");
@@ -89,7 +89,7 @@ public final class MageActionsSmokeTest extends ApplicationAdapter {
             expect("mage_idle");
             check(!controller.effects().hasVortex(), "held Enter never restarts");
 
-            mage.transform().setPosition(x, y);
+            controller.transform().setPosition(x, y);
             cast(RIGHT, "mage-spell-right");
             ParticleRef right = controller.effects().spell(0);
             float rightX = right.transform().x(), rightY = right.transform().y();
@@ -107,10 +107,7 @@ public final class MageActionsSmokeTest extends ApplicationAdapter {
             check(controller.effects().activeSpellCount() == 0 && !right.entity().exists(), "completed particles automatically removed");
             cast(LEFT, "mage-spell-left");
             ParticleRef left = controller.effects().spell(0);
-            float rotatedHeight = (MageEffects.HAND_Y - mage.transform().originY()) * mage.transform().scaleY()
-                * com.badlogic.gdx.math.MathUtils.sin(mage.transform().rotationRad());
-            near(left.transform().x() + rightX, 2 * (mage.transform().x() - rotatedHeight),
-                "hand emission reflected in image space before world rotation");
+            near(left.transform().x() + rightX, 2 * controller.transform().x(), "mirrored spell origins");
             check(Math.abs(left.transform().y() - rightY) < .2f, "left hand height matches right");
             ParticleEmitterComponent lc = engine.getWorld().getMapper(ParticleEmitterComponent.class).get(left.entityId());
             check(lc.effectPath.equals(MageEffects.SPELL_EFFECT), "left uses the same base effect resource");
@@ -164,21 +161,21 @@ public final class MageActionsSmokeTest extends ApplicationAdapter {
 
             step(0, 0, 0); step(0, SPELL, .1f);
             count = controller.effects().totalEmissions;
-            float recoilX = mage.transform().x();
+            float recoilX = controller.transform().x();
             check(controller.receiveHit(1, 0), "impact interrupts spell before release");
             step(LEFT, SPELL, .11f); expect("mage_hurt");
             check(mage.sprite().flipX(), "hurt faces the attacker on the left");
             check(!controller.receiveHit(-1, 0), "repeated hit cannot restart hurt");
             controller.suspend();
-            float pausedX = mage.transform().x();
+            float pausedX = controller.transform().x();
             step(LEFT, SPELL, 0); expect("mage_hurt");
-            near(mage.transform().x(), pausedX, "pause freezes recoil");
+            near(controller.transform().x(), pausedX, "pause freezes recoil");
             step(LEFT, SPELL, .12f); expect("mage_hurt");
-            near(mage.transform().x(), recoilX + 80, "80 pixel recoil overrides held opposite arrow");
+            near(controller.transform().x(), recoilX + 80, "80 pixel recoil overrides held opposite arrow");
             step(LEFT, SPELL, .45f); expect("mage_right");
             check(controller.effects().totalEmissions == count, "interrupted spell never emits later");
             step(LEFT, SPELL, .1f);
-            check(mage.transform().x() < recoilX + 80 && controller.effects().totalEmissions == count,
+            check(controller.transform().x() < recoilX + 80 && controller.effects().totalEmissions == count,
                 "arrows resume after hurt without queuing held spell");
             step(0, 0, 0); step(0, ROTATION, .1f);
             check(controller.receiveHit(-1, 0), "impact interrupts vortex");
@@ -201,11 +198,10 @@ public final class MageActionsSmokeTest extends ApplicationAdapter {
             check(!vortex.exists(), "mage destruction removes vortex");
 
             controller.dispose();
-            loading = engine.beginLoadScene("main");
+            loading = engine.beginLoadScene(EnchantedForestGame.SCENE);
             while (!loading.isReady() && !loading.isFailed()) loading.update();
             if (loading.isFailed()) throw new IllegalStateException("Reload failed", loading.failure());
-            controller = new MageController(engine);
-            mage = engine.api().entities().requireName("mage");
+            setupMage();
             step(0, ROTATION, 0);
             vortex = engine.api().entities().requireEntityId(controller.effects().vortexEntityId());
             controller.dispose();
@@ -215,7 +211,7 @@ public final class MageActionsSmokeTest extends ApplicationAdapter {
             new GameHud(engine, controller);
             for (int facing : new int[]{RIGHT, LEFT}) {
                 controller.cancelAction(); step(0, 0, 0); step(facing, 0, 0);
-                float chantX = mage.transform().x(), chantY = mage.transform().y();
+                float chantX = controller.transform().x(), chantY = controller.transform().y();
                 int score = controller.score();
                 step(0, INCANTATION, 0);
                 expect("mage_incantations");
@@ -223,22 +219,33 @@ public final class MageActionsSmokeTest extends ApplicationAdapter {
                 ParticleRef waves = controller.effects().waves();
                 check(waves != null && waves.particles().isLooping(), "ground waves repeat throughout incantation");
                 check(waves.entity().renderOrder().layerIndex() == controller.effects().groundLayer(), "waves use ground effects layer");
-                check(waves.transform().y() < mage.transform().y() - 60, "waves originate at mage's feet");
+                check(waves.transform().y() < controller.transform().y() - 60, "waves originate at mage's feet");
                 check(stars != null && stars.particles().isLooping(), "stars are a continuous action-owned effect");
                 check(stars.entity().renderOrder().layerIndex() > mage.renderOrder().layerIndex(), "stars draw in front of hands");
-                for (int i = 0; i < 55; i++) step(facing, INCANTATION, .01f);
-                near(mage.transform().x(), chantX, "mage stays stationary while incanting");
-                near(mage.transform().y(), chantY, "incantation preserves Y");
-                check((stars.transform().x() - chantX) * (facing == LEFT ? -1 : 1) > 60, "stars mirror with forward palm");
-                snapshot(facing == LEFT ? "mage-incantation-left" : "mage-incantation-right");
+                // Hand offsets from the (64, 85) pivot in the exported 128x170 frames.
+                int[] palmX = {27, 27, 35, 43, 44, 30, 27, 27};
+                int[] palmY = {12, 19, 23, 27, 32, 21, 13, 12};
+                int seen = 0;
+                for (int i = 0; i < 100; i++) {
+                    step(facing, INCANTATION, .01f);
+                    int frame = mage.animation().frame();
+                    near(stars.transform().x() - chantX, facing == LEFT ? -palmX[frame] : palmX[frame], "stars X frame " + frame);
+                    near(stars.transform().y() - chantY, palmY[frame], "stars Y frame " + frame);
+                    if (frame == 4 && (seen & (1 << frame)) == 0)
+                        snapshot(facing == LEFT ? "mage-incantation-left" : "mage-incantation-right");
+                    seen |= 1 << frame;
+                }
+                check(seen == 0xff, "stars follow all eight incantation frames");
+                near(controller.transform().x(), chantX, "mage stays stationary while incanting");
+                near(controller.transform().y(), chantY, "incantation preserves Y");
                 float starsX = stars.transform().x(), starsY = stars.transform().y();
                 float waveX = waves.transform().x(), waveY = waves.transform().y();
-                mage.transform().moveBy(30, 15); step(0, INCANTATION, 0); controller.syncEffects();
+                controller.transform().moveBy(30, 15); step(0, INCANTATION, 0); controller.syncEffects();
                 near(stars.transform().x(), starsX + 30, "stars follow external movement X");
                 near(stars.transform().y(), starsY + 15, "stars follow external movement Y");
                 near(waves.transform().x(), waveX + 30, "waves follow mage X");
                 near(waves.transform().y(), waveY + 15, "waves follow mage Y");
-                for (int i = 0; i < 444; i++) step(0, INCANTATION, .01f);
+                for (int i = 100; i < 499; i++) step(0, INCANTATION, .01f);
                 check(waves.entity().exists(), "waves persist until five seconds despite short authored emission duration");
                 check(stars.entity().exists(), "stars remain alive past authored three-second emitter duration until five seconds");
                 step(0, INCANTATION, .02f);
@@ -261,18 +268,26 @@ public final class MageActionsSmokeTest extends ApplicationAdapter {
         } finally { Gdx.app.exit(); }
     }
 
+    private void setupMage() {
+        controller = new MageController(engine);
+        mage = engine.api().entities().requireName("mage");
+        engine.getCamera().position.set(controller.transform().x(), controller.transform().y(), 0);
+        engine.getCamera().update();
+    }
+
     private void cast(int side, String screenshot) {
         step(side, 0, 0);
         step(0, SPELL, 0);
-        float x = mage.transform().x(), y = mage.transform().y();
+        float x = controller.transform().x(), y = controller.transform().y();
         for (int i = 0; i < (int) Math.ceil(releaseTime() * 60); i++) step(0, SPELL, 1f / 60);
         expect("mage_spell");
         check(mage.animation().frame() == MageEffects.RELEASE_FRAME, "release frame visible at marker");
-        near(mage.transform().x(), x, "spell freezes X");
-        near(mage.transform().y(), y, "spell freezes Y");
+        near(controller.transform().x(), x, "spell freezes X");
+        near(controller.transform().y(), y, "spell freezes Y");
         ParticleRef effect = controller.effects().spell(controller.effects().activeSpellCount() - 1);
         check(effect.entity().renderOrder().layerIndex() > mage.renderOrder().layerIndex(), "spell in air above mage");
-        check((effect.transform().x() - x) * (side == LEFT ? -1 : 1) > 60, "source at forward hands");
+        near(effect.transform().x() - x, side == LEFT ? -43 : 43, "spell X at fingertip flash");
+        near(effect.transform().y() - y, 23, "spell Y at fingertip flash");
         snapshot(screenshot);
         step(0, SPELL, .05f);
         assertTravel(effect, side == LEFT);
@@ -291,10 +306,10 @@ public final class MageActionsSmokeTest extends ApplicationAdapter {
         check(outward, "particles actually travel toward requested side");
     }
 
-    private float releaseTime() { return MageEffects.RELEASE_FRAME / engine.getAnimationRegistry().getByName("mage_spell").fps(); }
+    private float releaseTime() { return MageEffects.RELEASE_FRAME / (engine.getAnimationRegistry().getByName("mage_spell").fps() * AnimationSpeed.MAGE); }
     private float spellDuration() {
         games.pixscape.runtime.animation.AnimationDef d = engine.getAnimationRegistry().getByName("mage_spell");
-        return (Math.abs(d.clip(d.currentClip()).end() - d.clip(d.currentClip()).start()) + 1) / d.fps();
+        return (Math.abs(d.clip(d.currentClip()).end() - d.clip(d.currentClip()).start()) + 1) / (d.fps() * AnimationSpeed.MAGE);
     }
     private void step(int keys, int buttons, float dt) {
         controller.update(dt, keys, buttons);

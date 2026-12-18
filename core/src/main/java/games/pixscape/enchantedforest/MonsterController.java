@@ -5,11 +5,11 @@ import com.artemis.World;
 import com.artemis.utils.IntBag;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.OrthographicCamera;
+import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Array;
 import games.pixscape.runtime.animation.AnimationDef;
 import games.pixscape.runtime.api.*;
-import games.pixscape.runtime.component.*;
-import games.pixscape.runtime.component.spatial.SpatialFootprintComponent;
+import games.pixscape.runtime.component.GameObjectComponent;
 import games.pixscape.runtime.engine.PixscapeEngine;
 import games.pixscape.runtime.gameobject.GameObjectAsset;
 import games.pixscape.runtime.gameobject.GameObjectAssetLoader;
@@ -30,7 +30,7 @@ final class MonsterController implements MageEffects.SpellListener, MonsterSpawn
     private final EntityRef mage;
     private final MageController mageController;
     private final MageEffects mageEffects;
-    private final SpatialFootprintComponent mageFoot;
+    private final MagePose magePose;
     private final GameObjectFactory factory;
     private final MonsterGeometry geometry;
     private final MonsterSpawn spawnSearch = new MonsterSpawn();
@@ -39,6 +39,8 @@ final class MonsterController implements MageEffects.SpellListener, MonsterSpawn
     private final AnimationDef[] attacks;
     final MonsterBrain brain;
     private final int actorLayer, airLayer;
+    private final Vector2 hitOffset = new Vector2();
+    private final Vector2 cameraCenter = new Vector2();
     private GameObjectInstance instance;
     private EntityRef visual;
     private MonsterTilt tilt;
@@ -65,11 +67,13 @@ final class MonsterController implements MageEffects.SpellListener, MonsterSpawn
         this.kind = kind; attacks = new AnimationDef[kind.attackCount];
         this.mageController = mageController;
         this.engine = engine; world = engine.getWorld();
-        mage = engine.api().entities().requireName("mage");
+        mage = mageController.actor();
         mageEffects = mageController.effects();
-        mageFoot = world.getMapper(SpatialFootprintComponent.class).get(mage.entityId());
+        magePose = mageController.transform();
         actorLayer = mage.renderOrder().layerIndex(); airLayer = mageEffects.spellLayer();
-        validateActorLayer();
+        if (!engine.api().layers().isSpatial(actorLayer)) {
+            throw new IllegalStateException("Mage layer must be the scene's Spatial actor layer");
+        }
         if (group == null) removePreviews(engine);
         factory = engine.api().gameObjects().prepare(kind.asset);
         GameObjectAsset asset = new GameObjectAssetLoader().load(Gdx.files.internal(PixscapeEngine.RUNTIME_DIR_NAME + "/" + kind.asset));
@@ -90,26 +94,17 @@ final class MonsterController implements MageEffects.SpellListener, MonsterSpawn
             duration(MonsterBrain.State.HURT), kind.hasDeath ? duration(MonsterBrain.State.DEAD) : 0,
             duration(MonsterBrain.State.DISAPPEARING),
             duration(MonsterBrain.State.IDLE), duration(MonsterBrain.State.ANGER),
-            geometry.reachRadius + mageFoot.radiusPx + MonsterBrain.ATTACK_GAP);
+            geometry.reachRadius + magePose.footRadius + MonsterBrain.ATTACK_GAP);
         // Full image remains inside the clearing at any visual inclination.
         float extent = geometry.travelExtent;
-        groundLimits = new ForestBounds(background.minX + extent, background.minY + extent,
-            background.maxX - extent, background.maxY - extent);
+        groundLimits = background.inset(extent, extent);
         calibrateSpell();
         if (group == null) mageEffects.setSpellListener(this);
         Gdx.app.log("Monster", "Ready: " + kind.prefix + "; spawn interval " + MonsterBrain.SPAWN_DELAY + "; actor layer " + actorLayer
-            + "; speed=" + MonsterBrain.SPEED + "; attack range=" + brain.attackRange
+            + "; speed=" + MonsterBrain.SPEED * AnimationSpeed.MONSTERS + "; attack range=" + brain.attackRange
             + "; spell dense-jet range=" + speed * life * (1 + endSpeed) * .5f);
     }
 
-    private void validateActorLayer() {
-        IntBag ids = world.getAspectSubscriptionManager().get(Aspect.all(LayerComponent.class)).getEntities();
-        for (int i = 0; i < ids.size(); i++) {
-            LayerComponent layer = world.getMapper(LayerComponent.class).get(ids.get(i));
-            if (layer.layerIndex == actorLayer && layer.spatialEnabled) return;
-        }
-        throw new IllegalStateException("Mage layer must be the scene's Spatial actor layer");
-    }
     static void removePreviews(PixscapeEngine engine) {
         World world = engine.getWorld();
         IntBag ids = world.getAspectSubscriptionManager().get(Aspect.all(GameObjectComponent.class)).getEntities();
@@ -146,31 +141,34 @@ final class MonsterController implements MageEffects.SpellListener, MonsterSpawn
         readTarget();
         boolean wasTouchable = brain.touchable();
         float oldX = brain.x, oldY = brain.y;
-        // Spatial footprints only control depth order. Decor does not block movement.
+        // Movement, pose and attack markers share the brain's clock. Spawn timers,
+        // projectile flight and the mage's immobilization window use world seconds.
+        float rate = brain.state == MonsterBrain.State.WAITING ? 1f : AnimationSpeed.MONSTERS;
         float heldTime = Math.min(dt, mageController.incantationStep());
-        if (heldTime > 0) brain.update(heldTime, targetX, targetY, groundLimits, true);
-        if (dt > heldTime) brain.update(dt - heldTime, targetX, targetY, groundLimits);
+        if (heldTime > 0) brain.update(heldTime * rate, targetX, targetY, groundLimits, true);
+        if (dt > heldTime) brain.update((dt - heldTime) * rate, targetX, targetY, groundLimits);
         if (group == null && brain.spawnDue()) trySpawn();
         if (tilt != null) {
             boolean frozen = brain.state == MonsterBrain.State.HURT || brain.state == MonsterBrain.State.DEAD
                 || brain.state == MonsterBrain.State.DISAPPEARING;
             boolean walking = brain.state == MonsterBrain.State.CHASE;
-            if (tilt.update(walking ? brain.movedX : 0, walking ? brain.movedY : 0, dt, frozen)) {
+            if (tilt.update(walking ? brain.movedX : 0, walking ? brain.movedY : 0, dt * rate, frozen)) {
                 float[] q = tilt.offsets;
                 visualQuad.set(q[0], q[1], q[2], q[3], q[4], q[5], q[6], q[7]);
             }
             geometry.bodyAtAngle(tilt.degrees, bodyBox);
+        }
+        if (shots.size > 0 && wasTouchable && brain.touchable()) {
+            engine.api().layers().offsetBetween(actorLayer, airLayer, hitOffset);
         }
         for (int i = shots.size - 1; i >= 0; i--) {
             Flight shot = shots.get(i);
             shot.jet.advance(shot.first ? shot.initialAge : dt);
             shot.first = false;
             if (wasTouchable && brain.touchable()) {
-                float px = parallaxDelta(actorLayer, airLayer, true);
-                float py = parallaxDelta(actorLayer, airLayer, false);
                 float[] b = bodyBox;
-                if (shot.jet.hit(Math.min(oldX, brain.x) + b[0] + px, Math.min(oldY, brain.y) + b[1] + py,
-                        Math.max(oldX, brain.x) + b[2] + px, Math.max(oldY, brain.y) + b[3] + py)
+                if (shot.jet.hit(Math.min(oldX, brain.x) + b[0] + hitOffset.x, Math.min(oldY, brain.y) + b[1] + hitOffset.y,
+                        Math.max(oldX, brain.x) + b[2] + hitOffset.x, Math.max(oldY, brain.y) + b[3] + hitOffset.y)
                         && brain.hit(brain.x - targetX, brain.y - targetY)) {
                     acceptedHits++;
                 }
@@ -179,10 +177,10 @@ final class MonsterController implements MageEffects.SpellListener, MonsterSpawn
         }
         if (wasTouchable && brain.touchable() && mageController.rotationContactActive()
                 && rotationHitCooldown <= 0) {
-            float startX = targetX + mageController.rotationStartX - mage.transform().x();
-            float startY = targetY + mageController.rotationStartY - mage.transform().y();
+            float startX = targetX + mageController.rotationStartX - magePose.x();
+            float startY = targetY + mageController.rotationStartY - magePose.y();
             if (RotationContact.touches(startX - oldX, startY - oldY, targetX - brain.x, targetY - brain.y,
-                    geometry.reachRadius + mageFoot.radiusPx)) {
+                    geometry.reachRadius + magePose.footRadius)) {
                 float awayX = oldX - startX, awayY = oldY - startY;
                 if (Math.abs(awayX) + Math.abs(awayY) < .001f) awayX = brain.left ? 1 : -1;
                 if (brain.hit(awayX, awayY)) {
@@ -207,15 +205,14 @@ final class MonsterController implements MageEffects.SpellListener, MonsterSpawn
         }
     }
     private void readTarget() {
-        TransformFacade t = mage.transform();
-        float c = (float) Math.cos(t.rotationRad()), s = (float) Math.sin(t.rotationRad());
-        targetX = t.x() + mageFoot.localOffsetXPx * c - mageFoot.localOffsetYPx * s;
-        targetY = t.y() + mageFoot.localOffsetXPx * s + mageFoot.localOffsetYPx * c;
+        targetX = magePose.groundX();
+        targetY = magePose.groundY();
     }
     private void trySpawn() {
         OrthographicCamera c = engine.getCamera();
         float width = c.viewportWidth * c.zoom, height = c.viewportHeight * c.zoom;
-        float cx = c.position.x * factor(actorLayer, true), cy = c.position.y * factor(actorLayer, false);
+        engine.api().layers().cameraCenter(actorLayer, cameraCenter);
+        float cx = cameraCenter.x, cy = cameraCenter.y;
         float[] b = geometry.image;
         float minX = Math.max(groundLimits.minX, cx - width / 2 - b[0] + MonsterSpawn.SCREEN_MARGIN);
         float minY = Math.max(groundLimits.minY, cy - height / 2 - b[1] + MonsterSpawn.SCREEN_MARGIN);
@@ -261,7 +258,9 @@ final class MonsterController implements MageEffects.SpellListener, MonsterSpawn
         readTarget(); trySpawn();
         return instance != null;
     }
-    @Override public boolean accepts(float x, float y) { return group == null || group.canSpawn(this, x, y); }
+    @Override public boolean accepts(float x, float y) {
+        return groundLimits.contains(x, y) && (group == null || group.canSpawn(this, x, y));
+    }
     float groundRadius() { return geometry.reachRadius; }
     private void applyAnimation() {
         AnimationDef d = brain.state == MonsterBrain.State.ATTACK
@@ -295,14 +294,6 @@ final class MonsterController implements MageEffects.SpellListener, MonsterSpawn
         if (disposed) return;
         shots.add(new Flight(new SpellJet(++nextShotId, x, y, left, speed, life, emission, endSpeed,
             halfLength), ageWithinUpdate));
-    }
-    private float factor(int layer, boolean horizontal) {
-        float[] values = horizontal ? engine.getLayerState().parallaxX : engine.getLayerState().parallaxY;
-        return values == null || layer >= values.length || Float.isNaN(values[layer]) ? 1 : values[layer];
-    }
-    private float parallaxDelta(int source, int destination, boolean horizontal) {
-        return (factor(destination, horizontal) - factor(source, horizontal))
-            * (horizontal ? engine.getCamera().position.x : engine.getCamera().position.y);
     }
     EntityRef visual() { return visual; }
     GameObjectInstance instance() { return instance; }

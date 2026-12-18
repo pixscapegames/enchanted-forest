@@ -86,7 +86,7 @@ final class MonsterBrain {
         if (state == State.HURT) {
             float before = recoilProgress(elapsed - dt), after = recoilProgress(elapsed);
             float mx = recoilX * HIT_RECOIL * (after - before), my = recoilY * HIT_RECOIL * (after - before);
-            float fraction = allowedFraction(mx, my, bounds);
+            float fraction = bounds.allowedFraction(x, y, mx, my);
             x += mx * fraction; y += my * fraction;
             if (elapsed >= hurt) enter(health == 0 ? (death > 0 ? State.DEAD : State.DISAPPEARING)
                 : heldByMagic || Math.hypot(targetX - x, targetY - y) > PURSUIT_DISTANCE ? State.IDLE : State.CHASE);
@@ -131,8 +131,7 @@ final class MonsterBrain {
         if (zigzag) {
             if (x >= targetX + CORRIDOR_HALF_WIDTH + TURN_HYSTERESIS) side = -1;
             else if (x <= targetX - CORRIDOR_HALF_WIDTH - TURN_HYSTERESIS) side = 1;
-            if (side > 0 && x >= bounds.maxX - .1f) side = -1;
-            else if (side < 0 && x <= bounds.minX + .1f) side = 1;
+            if (!bounds.contains(x + side * .1f, y)) side = -side;
             vx = side;
             vy = Math.signum(dy) * MAX_SLOPE;
         } else {
@@ -152,19 +151,11 @@ final class MonsterBrain {
             travel = Math.min(travel, Math.max(0, contact));
         }
         float mx = vx * travel, my = vy * travel;
-        float fraction = allowedFraction(mx, my, bounds);
+        float fraction = bounds.allowedFraction(x, y, mx, my);
         movedX = mx * fraction; movedY = my * fraction;
         if (Math.abs(movedX) > .001f) {
             x += movedX; y += movedY; left = movedX < 0;
         } else { movedX = movedY = 0; blocked = true; }
-    }
-    private float allowedFraction(float mx, float my, ForestBounds bounds) {
-        float fraction = 1;
-        if (mx > 0) fraction = Math.min(fraction, (bounds.maxX - x) / mx);
-        if (mx < 0) fraction = Math.min(fraction, (bounds.minX - x) / mx);
-        if (my > 0) fraction = Math.min(fraction, (bounds.maxY - y) / my);
-        if (my < 0) fraction = Math.min(fraction, (bounds.minY - y) / my);
-        return Math.max(0, fraction);
     }
     private float recoilProgress(float time) {
         float t = Math.max(0, Math.min(1, time / HIT_RECOIL_SECONDS));

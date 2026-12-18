@@ -1,58 +1,44 @@
 package games.pixscape.enchantedforest;
 
-import com.artemis.Aspect;
-import com.artemis.World;
-import com.artemis.utils.IntBag;
 import com.badlogic.gdx.graphics.OrthographicCamera;
-import games.pixscape.runtime.api.TransformFacade;
-import games.pixscape.runtime.component.AABBComponent;
-import games.pixscape.runtime.component.PixscapeIdentityComponent;
+import com.badlogic.gdx.math.Vector2;
+import games.pixscape.runtime.api.TiledLayerFacade;
 import games.pixscape.runtime.engine.PixscapeEngine;
-import java.util.ArrayList;
-import java.util.List;
+import games.pixscape.runtime.tiled.TiledProjection;
 
-/** Keeps the mage centered while constraining both actor and view to the authored background. */
+/** Keeps the mage centered while constraining the whole view to the ground layer. */
 final class ForestCamera {
-    private static final String TILE_PREFIX = "clairiere_ligne_";
     private final OrthographicCamera camera;
-    private final TransformFacade mage;
+    private final MagePose mage;
+    private final Vector2 center = new Vector2();
     final ForestBounds bounds;
+    private ForestBounds centers;
 
-    ForestCamera(PixscapeEngine engine, OrthographicCamera camera, TransformFacade mage) {
+    ForestCamera(PixscapeEngine engine, OrthographicCamera camera, MagePose mage) {
         this.camera = camera;
         this.mage = mage;
-        World world = engine.api().ecs().world();
-        IntBag entities = world.getAspectSubscriptionManager()
-            .get(Aspect.all(PixscapeIdentityComponent.class, AABBComponent.class)).getEntities();
-        List<ForestBounds.Tile> tiles = new ArrayList<ForestBounds.Tile>();
-        for (int i = 0; i < entities.size(); i++) {
-            int entity = entities.get(i);
-            String name = world.getMapper(PixscapeIdentityComponent.class).get(entity).name;
-            if (name == null || !name.startsWith(TILE_PREFIX)) continue;
-            int separator = name.indexOf("_colonne_", TILE_PREFIX.length());
-            if (separator < 0) throw new IllegalStateException("Invalid forest background tile name: " + name);
-            int row = Integer.parseInt(name.substring(TILE_PREFIX.length(), separator));
-            int column = Integer.parseInt(name.substring(separator + "_colonne_".length()));
-            // Scene READY has already resolved world geometry; never derive limits from atlas pixels.
-            AABBComponent box = world.getMapper(AABBComponent.class).get(entity);
-            tiles.add(new ForestBounds.Tile(row, column,
-                new ForestBounds(box.minX, box.minY, box.maxX, box.maxY)));
+        int ground = engine.api().entities().requireName("Sol").entityId();
+        TiledLayerFacade layer = engine.api().tiled().requireEntityId(ground).layer();
+        if (layer.projection() != TiledProjection.ORTHO) {
+            throw new IllegalStateException("Expected an orthogonal forest ground layer");
         }
-        bounds = ForestBounds.fromTiles(tiles);
+        float x = layer.tileToWorldX(0, 0), y = layer.tileToWorldY(0, 0);
+        bounds = new ForestBounds(x, y, x + layer.width() * layer.tileWidth(), y + layer.height() * layer.tileHeight());
         resize();
     }
 
     void resize() {
         if (camera.viewportWidth <= 0 || camera.viewportHeight <= 0) return;
         camera.zoom = bounds.zoomFor(camera.viewportWidth, camera.viewportHeight);
+        centers = bounds.inset(camera.viewportWidth * camera.zoom * .5f, camera.viewportHeight * camera.zoom * .5f);
         follow();
     }
 
     void follow() {
-        float x = bounds.clampX(mage.x(), camera.viewportWidth * camera.zoom);
-        float y = bounds.clampY(mage.y(), camera.viewportHeight * camera.zoom);
-        if (x != mage.x() || y != mage.y()) mage.setPosition(x, y);
-        camera.position.set(x, y, 0);
+        if (centers == null) return;
+        centers.clamp(mage.x(), mage.y(), center);
+        if (center.x != mage.x() || center.y != mage.y()) mage.setPosition(center.x, center.y);
+        camera.position.set(mage.x(), mage.y(), 0);
         camera.update();
     }
 }

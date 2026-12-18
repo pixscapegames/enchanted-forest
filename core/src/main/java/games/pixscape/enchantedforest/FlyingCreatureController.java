@@ -39,7 +39,8 @@ final class FlyingCreatureController {
         }
         AnimationDef animation = engine.getAnimationRegistry().getByName("flying_creature");
         if (animation == null) throw new IllegalStateException("Missing animation: flying_creature");
-        creature.animation().play(animation.assetId(), animation.currentClip()).setLoop(true);
+        creature.animation().play(animation.assetId(), animation.currentClip()).setLoop(true)
+            .setFps(animation.fps() * AnimationSpeed.FLYING_CREATURES);
 
         DimensionsComponent size = engine.api().ecs().mapper(DimensionsComponent.class).get(creature.entityId());
         float extentX = Math.max(Math.abs(transform.originX()), Math.abs(size.width - transform.originX()))
@@ -48,14 +49,13 @@ final class FlyingCreatureController {
             * Math.abs(transform.scaleY());
         // A circumscribed radius keeps the entire animated quad inside at every tilt.
         float margin = (float) Math.sqrt(extentX * extentX + extentY * extentY);
-        ForestBounds flightArea = new ForestBounds(background.minX + margin, background.minY + margin,
-            background.maxX - margin, background.maxY - margin);
+        ForestBounds flightArea = background.inset(margin, margin);
         flight = new CreatureFlight(flightArea, transform.x(), transform.y(), random);
         applyPose();
     }
 
     void update(float delta) {
-        flight.update(delta);
+        flight.update(delta * AnimationSpeed.FLYING_CREATURES);
         applyPose();
     }
 

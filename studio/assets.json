@@ -1,109 +1,7 @@
 {
 "version": 4,
-"nextId": 99,
+"nextId": 430,
 "assets": [
-	{
-		"id": 5,
-		"type": "animation",
-		"logicalPath": "animations/mage_right",
-		"sourceRelPath": "orig/animations/mage_right__a5",
-		"scope": "USER",
-		"frameCount": 8,
-		"fps": 8,
-		"currentClip": "default",
-		"clips": {
-			"default": {
-				"start": 0,
-				"end": 7,
-				"flipX": false
-			}
-		}
-	},
-	{
-		"id": 6,
-		"type": "animation",
-		"logicalPath": "animations/mage_idle",
-		"sourceRelPath": "orig/animations/mage_idle__a6",
-		"scope": "USER",
-		"frameCount": 8,
-		"fps": 8,
-		"currentClip": "default",
-		"clips": {
-			"default": {
-				"start": 0,
-				"end": 7,
-				"flipX": false
-			}
-		}
-	},
-	{
-		"id": 8,
-		"type": "animation",
-		"logicalPath": "animations/mage_rotation",
-		"sourceRelPath": "orig/animations/mage_rotation__a8",
-		"scope": "USER",
-		"frameCount": 8,
-		"fps": 24,
-		"currentClip": "default",
-		"clips": {
-			"default": {
-				"start": 0,
-				"end": 7,
-				"flipX": false
-			}
-		}
-	},
-	{
-		"id": 9,
-		"type": "animation",
-		"logicalPath": "animations/mage_incantations",
-		"sourceRelPath": "orig/animations/mage_incantations__a9",
-		"scope": "USER",
-		"frameCount": 8,
-		"fps": 8,
-		"currentClip": "default",
-		"clips": {
-			"default": {
-				"start": 0,
-				"end": 7,
-				"flipX": false
-			}
-		}
-	},
-	{
-		"id": 10,
-		"type": "animation",
-		"logicalPath": "animations/mush",
-		"sourceRelPath": "orig/animations/mush__a10",
-		"scope": "USER",
-		"frameCount": 8,
-		"fps": 8,
-		"currentClip": "default",
-		"clips": {
-			"default": {
-				"start": 0,
-				"end": 7,
-				"flipX": false
-			}
-		}
-	},
-	{
-		"id": 11,
-		"type": "animation",
-		"logicalPath": "animations/flying_creature",
-		"sourceRelPath": "orig/animations/flying_creature__a11",
-		"scope": "USER",
-		"frameCount": 8,
-		"fps": 24,
-		"currentClip": "default",
-		"clips": {
-			"default": {
-				"start": 0,
-				"end": 7,
-				"flipX": false
-			}
-		}
-	},
 	{
 		"id": 14,
 		"type": "animation",
@@ -382,108 +280,6 @@
 		}
 	},
 	{
-		"id": 68,
-		"type": "animation",
-		"logicalPath": "animations/mage_walk_up",
-		"sourceRelPath": "orig/animations/mage_walk_up__a68",
-		"scope": "USER",
-		"frameCount": 8,
-		"fps": 12,
-		"currentClip": "default",
-		"clips": {
-			"default": {
-				"start": 0,
-				"end": 7,
-				"flipX": false
-			}
-		}
-	},
-	{
-		"id": 69,
-		"type": "animation",
-		"logicalPath": "animations/mage_walk_down",
-		"sourceRelPath": "orig/animations/mage_walk_down__a69",
-		"scope": "USER",
-		"frameCount": 8,
-		"fps": 12,
-		"currentClip": "default",
-		"clips": {
-			"default": {
-				"start": 0,
-				"end": 7,
-				"flipX": false
-			}
-		}
-	},
-	{
-		"id": 70,
-		"type": "animation",
-		"logicalPath": "animations/mage_rot_down",
-		"sourceRelPath": "orig/animations/mage_rot_down__a70",
-		"scope": "USER",
-		"frameCount": 8,
-		"fps": 12,
-		"currentClip": "default",
-		"clips": {
-			"default": {
-				"start": 0,
-				"end": 7,
-				"flipX": false
-			}
-		}
-	},
-	{
-		"id": 71,
-		"type": "animation",
-		"logicalPath": "animations/mage_rot_up",
-		"sourceRelPath": "orig/animations/mage_rot_up__a71",
-		"scope": "USER",
-		"frameCount": 8,
-		"fps": 12,
-		"currentClip": "default",
-		"clips": {
-			"default": {
-				"start": 0,
-				"end": 7,
-				"flipX": false
-			}
-		}
-	},
-	{
-		"id": 72,
-		"type": "animation",
-		"logicalPath": "animations/mage_idle_up",
-		"sourceRelPath": "orig/animations/mage_idle_up__a72",
-		"scope": "USER",
-		"frameCount": 8,
-		"fps": 12,
-		"currentClip": "default",
-		"clips": {
-			"default": {
-				"start": 0,
-				"end": 7,
-				"flipX": false
-			}
-		}
-	},
-	{
-		"id": 73,
-		"type": "animation",
-		"logicalPath": "animations/mage_idle_down",
-		"sourceRelPath": "orig/animations/mage_idle_down__a73",
-		"scope": "USER",
-		"frameCount": 8,
-		"fps": 12,
-		"currentClip": "default",
-		"clips": {
-			"default": {
-				"start": 0,
-				"end": 7,
-				"flipX": false
-			}
-		}
-	},
-	{
 		"id": 75,
 		"type": "animation",
 		"logicalPath": "animations/monster_disappears",
@@ -518,23 +314,6 @@
 		}
 	},
 	{
-		"id": 77,
-		"type": "animation",
-		"logicalPath": "animations/mage_hurt",
-		"sourceRelPath": "orig/animations/mage_hurt__a77",
-		"scope": "USER",
-		"frameCount": 8,
-		"fps": 12,
-		"currentClip": "default",
-		"clips": {
-			"default": {
-				"start": 0,
-				"end": 7,
-				"flipX": false
-			}
-		}
-	},
-	{
 		"id": 78,
 		"type": "animation",
 		"logicalPath": "animations/monster_attack",
@@ -559,23 +338,6 @@
 		"scope": "USER",
 		"frameCount": 8,
 		"fps": 12,
-		"currentClip": "default",
-		"clips": {
-			"default": {
-				"start": 0,
-				"end": 7,
-				"flipX": false
-			}
-		}
-	},
-	{
-		"id": 80,
-		"type": "animation",
-		"logicalPath": "animations/mage_spell",
-		"sourceRelPath": "orig/animations/mage_spell__a80",
-		"scope": "USER",
-		"frameCount": 8,
-		"fps": 8,
 		"currentClip": "default",
 		"clips": {
 			"default": {
@@ -768,6 +530,3580 @@
 		"type": "particle",
 		"logicalPath": "effects/pieces_or_chute150",
 		"sourceRelPath": "orig/effects/pieces_or_chute150.p",
+		"scope": "USER"
+	},
+	{
+		"id": 100,
+		"type": "animation",
+		"logicalPath": "animations/mage_hurt",
+		"sourceRelPath": "orig/animations/mage_hurt__a100",
+		"scope": "USER",
+		"frameCount": 8,
+		"fps": 12,
+		"currentClip": "default",
+		"clips": {
+			"default": {
+				"start": 0,
+				"end": 7,
+				"flipX": false
+			}
+		}
+	},
+	{
+		"id": 101,
+		"type": "animation",
+		"logicalPath": "animations/mage_idle",
+		"sourceRelPath": "orig/animations/mage_idle__a101",
+		"scope": "USER",
+		"frameCount": 8,
+		"fps": 6,
+		"currentClip": "default",
+		"clips": {
+			"default": {
+				"start": 0,
+				"end": 7,
+				"flipX": false
+			}
+		}
+	},
+	{
+		"id": 102,
+		"type": "animation",
+		"logicalPath": "animations/mage_idle_down",
+		"sourceRelPath": "orig/animations/mage_idle_down__a102",
+		"scope": "USER",
+		"frameCount": 8,
+		"fps": 6,
+		"currentClip": "default",
+		"clips": {
+			"default": {
+				"start": 0,
+				"end": 7,
+				"flipX": false
+			}
+		}
+	},
+	{
+		"id": 103,
+		"type": "animation",
+		"logicalPath": "animations/mage_idle_up",
+		"sourceRelPath": "orig/animations/mage_idle_up__a103",
+		"scope": "USER",
+		"frameCount": 8,
+		"fps": 6,
+		"currentClip": "default",
+		"clips": {
+			"default": {
+				"start": 0,
+				"end": 7,
+				"flipX": false
+			}
+		}
+	},
+	{
+		"id": 104,
+		"type": "animation",
+		"logicalPath": "animations/mage_incantations",
+		"sourceRelPath": "orig/animations/mage_incantations__a104",
+		"scope": "USER",
+		"frameCount": 8,
+		"fps": 12,
+		"currentClip": "default",
+		"clips": {
+			"default": {
+				"start": 0,
+				"end": 7,
+				"flipX": false
+			}
+		}
+	},
+	{
+		"id": 105,
+		"type": "animation",
+		"logicalPath": "animations/mage_right",
+		"sourceRelPath": "orig/animations/mage_right__a105",
+		"scope": "USER",
+		"frameCount": 8,
+		"fps": 12,
+		"currentClip": "default",
+		"clips": {
+			"default": {
+				"start": 0,
+				"end": 7,
+				"flipX": false
+			}
+		}
+	},
+	{
+		"id": 106,
+		"type": "animation",
+		"logicalPath": "animations/mage_rot_down",
+		"sourceRelPath": "orig/animations/mage_rot_down__a106",
+		"scope": "USER",
+		"frameCount": 8,
+		"fps": 12,
+		"currentClip": "default",
+		"clips": {
+			"default": {
+				"start": 0,
+				"end": 7,
+				"flipX": false
+			}
+		}
+	},
+	{
+		"id": 107,
+		"type": "animation",
+		"logicalPath": "animations/mage_rot_up",
+		"sourceRelPath": "orig/animations/mage_rot_up__a107",
+		"scope": "USER",
+		"frameCount": 8,
+		"fps": 12,
+		"currentClip": "default",
+		"clips": {
+			"default": {
+				"start": 0,
+				"end": 7,
+				"flipX": false
+			}
+		}
+	},
+	{
+		"id": 112,
+		"type": "animation",
+		"logicalPath": "animations/mage_rotation",
+		"sourceRelPath": "orig/animations/mage_rotation__a112",
+		"scope": "USER",
+		"frameCount": 8,
+		"fps": 12,
+		"currentClip": "default",
+		"clips": {
+			"default": {
+				"start": 0,
+				"end": 7,
+				"flipX": false
+			}
+		}
+	},
+	{
+		"id": 113,
+		"type": "animation",
+		"logicalPath": "animations/mage_walk_down",
+		"sourceRelPath": "orig/animations/mage_walk_down__a113",
+		"scope": "USER",
+		"frameCount": 8,
+		"fps": 12,
+		"currentClip": "default",
+		"clips": {
+			"default": {
+				"start": 0,
+				"end": 7,
+				"flipX": false
+			}
+		}
+	},
+	{
+		"id": 114,
+		"type": "animation",
+		"logicalPath": "animations/mage_walk_up",
+		"sourceRelPath": "orig/animations/mage_walk_up__a114",
+		"scope": "USER",
+		"frameCount": 8,
+		"fps": 12,
+		"currentClip": "default",
+		"clips": {
+			"default": {
+				"start": 0,
+				"end": 7,
+				"flipX": false
+			}
+		}
+	},
+	{
+		"id": 115,
+		"type": "animation",
+		"logicalPath": "animations/mage_spell",
+		"sourceRelPath": "orig/animations/mage_spell__a115",
+		"scope": "USER",
+		"frameCount": 8,
+		"fps": 12,
+		"currentClip": "default",
+		"clips": {
+			"default": {
+				"start": 0,
+				"end": 7,
+				"flipX": false
+			}
+		}
+	},
+	{
+		"id": 116,
+		"type": "animation",
+		"logicalPath": "animations/flying_creature",
+		"sourceRelPath": "orig/animations/flying_creature__a116",
+		"scope": "USER",
+		"frameCount": 8,
+		"fps": 12,
+		"currentClip": "default",
+		"clips": {
+			"default": {
+				"start": 0,
+				"end": 7,
+				"flipX": false
+			}
+		}
+	},
+	{
+		"id": 117,
+		"type": "animation",
+		"logicalPath": "animations/mush",
+		"sourceRelPath": "orig/animations/mush__a117",
+		"scope": "USER",
+		"frameCount": 8,
+		"fps": 6,
+		"currentClip": "default",
+		"clips": {
+			"default": {
+				"start": 0,
+				"end": 7,
+				"flipX": false
+			}
+		}
+	},
+	{
+		"id": 215,
+		"type": "image",
+		"logicalPath": "images/tree_01",
+		"sourceRelPath": "orig/images/tree_01__a215.png",
+		"scope": "USER"
+	},
+	{
+		"id": 216,
+		"type": "image",
+		"logicalPath": "images/tree_02",
+		"sourceRelPath": "orig/images/tree_02__a216.png",
+		"scope": "USER"
+	},
+	{
+		"id": 217,
+		"type": "image",
+		"logicalPath": "images/tree_03",
+		"sourceRelPath": "orig/images/tree_03__a217.png",
+		"scope": "USER"
+	},
+	{
+		"id": 218,
+		"type": "image",
+		"logicalPath": "images/tree_04",
+		"sourceRelPath": "orig/images/tree_04__a218.png",
+		"scope": "USER"
+	},
+	{
+		"id": 219,
+		"type": "image",
+		"logicalPath": "images/mage_trail_mist",
+		"sourceRelPath": "orig/images/mage_trail_mist__a219.png",
+		"scope": "INTERNAL"
+	},
+	{
+		"id": 220,
+		"type": "image",
+		"logicalPath": "images/mage_trail_dust",
+		"sourceRelPath": "orig/images/mage_trail_dust__a220.png",
+		"scope": "INTERNAL"
+	},
+	{
+		"id": 221,
+		"type": "image",
+		"logicalPath": "images/mage_trail_spark",
+		"sourceRelPath": "orig/images/mage_trail_spark__a221.png",
+		"scope": "INTERNAL"
+	},
+	{
+		"id": 222,
+		"type": "particle",
+		"logicalPath": "effects/mage_trail",
+		"sourceRelPath": "orig/effects/mage_trail.p",
+		"scope": "USER"
+	},
+	{
+		"id": 223,
+		"type": "tileset",
+		"logicalPath": "tiles/Sol",
+		"sourceRelPath": null,
+		"scope": "USER",
+		"properties": {
+			"values": {}
+		},
+		"imageWidth": 0,
+		"imageHeight": 0,
+		"tileWidth": 512,
+		"tileHeight": 512,
+		"columns": 187,
+		"rows": 1,
+		"spacing": 0,
+		"margin": 0,
+		"importSourceUri": "file:/C:/Users/lauro/Desktop/enchanted%20forest/forest/tiles/",
+		"importKind": "collection",
+		"referenceCellWidth": 512,
+		"referenceCellHeight": 512,
+		"projection": "orthogonal",
+		"anchor": "bottom-center",
+		"offsetX": 0,
+		"offsetY": 0,
+		"renderSize": "native"
+	},
+	{
+		"id": 224,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/0",
+		"sourceRelPath": "orig/tiles/Sol/0__a224.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 0,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 0,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_001.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 225,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/1",
+		"sourceRelPath": "orig/tiles/Sol/1__a225.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 1,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 1,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_002.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 226,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/2",
+		"sourceRelPath": "orig/tiles/Sol/2__a226.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 2,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 2,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_003.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 227,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/3",
+		"sourceRelPath": "orig/tiles/Sol/3__a227.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 3,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 3,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_004.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 228,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/4",
+		"sourceRelPath": "orig/tiles/Sol/4__a228.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 4,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 4,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_005.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 229,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/5",
+		"sourceRelPath": "orig/tiles/Sol/5__a229.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 5,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 5,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_006.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 230,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/6",
+		"sourceRelPath": "orig/tiles/Sol/6__a230.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 6,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 6,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_007.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 231,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/7",
+		"sourceRelPath": "orig/tiles/Sol/7__a231.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 7,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 7,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_008.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 232,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/8",
+		"sourceRelPath": "orig/tiles/Sol/8__a232.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 8,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 8,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_009.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 233,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/9",
+		"sourceRelPath": "orig/tiles/Sol/9__a233.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 9,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 9,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_010.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 234,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/10",
+		"sourceRelPath": "orig/tiles/Sol/10__a234.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 10,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 10,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_011.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 235,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/11",
+		"sourceRelPath": "orig/tiles/Sol/11__a235.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 11,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 11,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_012.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 236,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/12",
+		"sourceRelPath": "orig/tiles/Sol/12__a236.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 12,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 12,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_013.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 237,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/13",
+		"sourceRelPath": "orig/tiles/Sol/13__a237.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 13,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 13,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_014.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 238,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/14",
+		"sourceRelPath": "orig/tiles/Sol/14__a238.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 14,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 14,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_015.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 239,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/15",
+		"sourceRelPath": "orig/tiles/Sol/15__a239.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 15,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 15,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_016.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 240,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/16",
+		"sourceRelPath": "orig/tiles/Sol/16__a240.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 16,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 16,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_017.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 241,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/17",
+		"sourceRelPath": "orig/tiles/Sol/17__a241.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 17,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 17,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_018.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 242,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/18",
+		"sourceRelPath": "orig/tiles/Sol/18__a242.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 18,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 18,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_019.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 243,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/19",
+		"sourceRelPath": "orig/tiles/Sol/19__a243.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 19,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 19,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_020.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 244,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/20",
+		"sourceRelPath": "orig/tiles/Sol/20__a244.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 20,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 20,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_021.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 245,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/21",
+		"sourceRelPath": "orig/tiles/Sol/21__a245.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 21,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 21,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_022.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 246,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/22",
+		"sourceRelPath": "orig/tiles/Sol/22__a246.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 22,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 22,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_023.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 247,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/23",
+		"sourceRelPath": "orig/tiles/Sol/23__a247.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 23,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 23,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_024.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 248,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/24",
+		"sourceRelPath": "orig/tiles/Sol/24__a248.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 24,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 24,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_025.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 249,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/25",
+		"sourceRelPath": "orig/tiles/Sol/25__a249.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 25,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 25,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_026.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 250,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/26",
+		"sourceRelPath": "orig/tiles/Sol/26__a250.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 26,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 26,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_027.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 251,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/27",
+		"sourceRelPath": "orig/tiles/Sol/27__a251.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 27,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 27,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_028.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 252,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/28",
+		"sourceRelPath": "orig/tiles/Sol/28__a252.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 28,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 28,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_029.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 253,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/29",
+		"sourceRelPath": "orig/tiles/Sol/29__a253.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 29,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 29,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_030.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 254,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/30",
+		"sourceRelPath": "orig/tiles/Sol/30__a254.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 30,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 30,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_031.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 255,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/31",
+		"sourceRelPath": "orig/tiles/Sol/31__a255.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 31,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 31,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_032.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 256,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/32",
+		"sourceRelPath": "orig/tiles/Sol/32__a256.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 32,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 32,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_033.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 257,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/33",
+		"sourceRelPath": "orig/tiles/Sol/33__a257.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 33,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 33,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_034.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 258,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/34",
+		"sourceRelPath": "orig/tiles/Sol/34__a258.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 34,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 34,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_035.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 259,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/35",
+		"sourceRelPath": "orig/tiles/Sol/35__a259.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 35,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 35,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_036.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 260,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/36",
+		"sourceRelPath": "orig/tiles/Sol/36__a260.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 36,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 36,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_037.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 261,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/37",
+		"sourceRelPath": "orig/tiles/Sol/37__a261.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 37,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 37,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_038.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 262,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/38",
+		"sourceRelPath": "orig/tiles/Sol/38__a262.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 38,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 38,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_039.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 263,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/39",
+		"sourceRelPath": "orig/tiles/Sol/39__a263.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 39,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 39,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_040.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 264,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/40",
+		"sourceRelPath": "orig/tiles/Sol/40__a264.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 40,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 40,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_041.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 265,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/41",
+		"sourceRelPath": "orig/tiles/Sol/41__a265.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 41,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 41,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_042.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 266,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/42",
+		"sourceRelPath": "orig/tiles/Sol/42__a266.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 42,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 42,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_043.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 267,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/43",
+		"sourceRelPath": "orig/tiles/Sol/43__a267.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 43,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 43,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_044.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 268,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/44",
+		"sourceRelPath": "orig/tiles/Sol/44__a268.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 44,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 44,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_045.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 269,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/45",
+		"sourceRelPath": "orig/tiles/Sol/45__a269.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 45,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 45,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_046.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 270,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/46",
+		"sourceRelPath": "orig/tiles/Sol/46__a270.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 46,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 46,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_047.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 271,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/47",
+		"sourceRelPath": "orig/tiles/Sol/47__a271.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 47,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 47,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_048.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 272,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/48",
+		"sourceRelPath": "orig/tiles/Sol/48__a272.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 48,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 48,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_049.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 273,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/49",
+		"sourceRelPath": "orig/tiles/Sol/49__a273.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 49,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 49,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_050.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 274,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/50",
+		"sourceRelPath": "orig/tiles/Sol/50__a274.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 50,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 50,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_051.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 275,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/51",
+		"sourceRelPath": "orig/tiles/Sol/51__a275.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 51,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 51,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_052.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 276,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/52",
+		"sourceRelPath": "orig/tiles/Sol/52__a276.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 52,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 52,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_053.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 277,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/53",
+		"sourceRelPath": "orig/tiles/Sol/53__a277.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 53,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 53,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_054.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 278,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/54",
+		"sourceRelPath": "orig/tiles/Sol/54__a278.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 54,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 54,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_055.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 279,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/55",
+		"sourceRelPath": "orig/tiles/Sol/55__a279.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 55,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 55,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_056.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 280,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/56",
+		"sourceRelPath": "orig/tiles/Sol/56__a280.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 56,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 56,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_057.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 281,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/57",
+		"sourceRelPath": "orig/tiles/Sol/57__a281.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 57,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 57,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_058.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 282,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/58",
+		"sourceRelPath": "orig/tiles/Sol/58__a282.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 58,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 58,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_059.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 283,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/59",
+		"sourceRelPath": "orig/tiles/Sol/59__a283.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 59,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 59,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_060.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 284,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/60",
+		"sourceRelPath": "orig/tiles/Sol/60__a284.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 60,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 60,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_061.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 285,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/61",
+		"sourceRelPath": "orig/tiles/Sol/61__a285.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 61,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 61,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_062.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 286,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/62",
+		"sourceRelPath": "orig/tiles/Sol/62__a286.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 62,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 62,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_063.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 287,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/63",
+		"sourceRelPath": "orig/tiles/Sol/63__a287.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 63,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 63,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_064.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 288,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/64",
+		"sourceRelPath": "orig/tiles/Sol/64__a288.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 64,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 64,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_065.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 289,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/65",
+		"sourceRelPath": "orig/tiles/Sol/65__a289.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 65,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 65,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_066.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 290,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/66",
+		"sourceRelPath": "orig/tiles/Sol/66__a290.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 66,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 66,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_067.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 291,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/67",
+		"sourceRelPath": "orig/tiles/Sol/67__a291.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 67,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 67,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_068.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 292,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/68",
+		"sourceRelPath": "orig/tiles/Sol/68__a292.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 68,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 68,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_069.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 293,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/69",
+		"sourceRelPath": "orig/tiles/Sol/69__a293.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 69,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 69,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_070.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 294,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/70",
+		"sourceRelPath": "orig/tiles/Sol/70__a294.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 70,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 70,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_071.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 295,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/71",
+		"sourceRelPath": "orig/tiles/Sol/71__a295.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 71,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 71,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_072.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 296,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/72",
+		"sourceRelPath": "orig/tiles/Sol/72__a296.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 72,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 72,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_073.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 297,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/73",
+		"sourceRelPath": "orig/tiles/Sol/73__a297.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 73,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 73,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_074.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 298,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/74",
+		"sourceRelPath": "orig/tiles/Sol/74__a298.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 74,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 74,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_075.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 299,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/75",
+		"sourceRelPath": "orig/tiles/Sol/75__a299.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 75,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 75,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_076.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 300,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/76",
+		"sourceRelPath": "orig/tiles/Sol/76__a300.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 76,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 76,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_077.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 301,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/77",
+		"sourceRelPath": "orig/tiles/Sol/77__a301.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 77,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 77,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_078.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 302,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/78",
+		"sourceRelPath": "orig/tiles/Sol/78__a302.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 78,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 78,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_079.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 303,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/79",
+		"sourceRelPath": "orig/tiles/Sol/79__a303.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 79,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 79,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_080.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 304,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/80",
+		"sourceRelPath": "orig/tiles/Sol/80__a304.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 80,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 80,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_081.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 305,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/81",
+		"sourceRelPath": "orig/tiles/Sol/81__a305.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 81,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 81,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_082.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 306,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/82",
+		"sourceRelPath": "orig/tiles/Sol/82__a306.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 82,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 82,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_083.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 307,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/83",
+		"sourceRelPath": "orig/tiles/Sol/83__a307.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 83,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 83,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_084.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 308,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/84",
+		"sourceRelPath": "orig/tiles/Sol/84__a308.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 84,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 84,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_085.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 309,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/85",
+		"sourceRelPath": "orig/tiles/Sol/85__a309.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 85,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 85,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_086.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 310,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/86",
+		"sourceRelPath": "orig/tiles/Sol/86__a310.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 86,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 86,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_087.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 311,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/87",
+		"sourceRelPath": "orig/tiles/Sol/87__a311.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 87,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 87,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_088.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 312,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/88",
+		"sourceRelPath": "orig/tiles/Sol/88__a312.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 88,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 88,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_089.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 313,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/89",
+		"sourceRelPath": "orig/tiles/Sol/89__a313.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 89,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 89,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_090.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 314,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/90",
+		"sourceRelPath": "orig/tiles/Sol/90__a314.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 90,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 90,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_091.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 315,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/91",
+		"sourceRelPath": "orig/tiles/Sol/91__a315.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 91,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 91,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_092.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 316,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/92",
+		"sourceRelPath": "orig/tiles/Sol/92__a316.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 92,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 92,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_093.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 317,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/93",
+		"sourceRelPath": "orig/tiles/Sol/93__a317.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 93,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 93,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_094.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 318,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/94",
+		"sourceRelPath": "orig/tiles/Sol/94__a318.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 94,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 94,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_095.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 319,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/95",
+		"sourceRelPath": "orig/tiles/Sol/95__a319.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 95,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 95,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_096.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 320,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/96",
+		"sourceRelPath": "orig/tiles/Sol/96__a320.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 96,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 96,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_097.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 321,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/97",
+		"sourceRelPath": "orig/tiles/Sol/97__a321.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 97,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 97,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_098.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 322,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/98",
+		"sourceRelPath": "orig/tiles/Sol/98__a322.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 98,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 98,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_099.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 323,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/99",
+		"sourceRelPath": "orig/tiles/Sol/99__a323.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 99,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 99,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_100.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 324,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/100",
+		"sourceRelPath": "orig/tiles/Sol/100__a324.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 100,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 100,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_101.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 325,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/101",
+		"sourceRelPath": "orig/tiles/Sol/101__a325.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 101,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 101,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_102.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 326,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/102",
+		"sourceRelPath": "orig/tiles/Sol/102__a326.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 102,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 102,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_103.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 327,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/103",
+		"sourceRelPath": "orig/tiles/Sol/103__a327.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 103,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 103,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_104.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 328,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/104",
+		"sourceRelPath": "orig/tiles/Sol/104__a328.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 104,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 104,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_105.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 329,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/105",
+		"sourceRelPath": "orig/tiles/Sol/105__a329.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 105,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 105,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_106.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 330,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/106",
+		"sourceRelPath": "orig/tiles/Sol/106__a330.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 106,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 106,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_107.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 331,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/107",
+		"sourceRelPath": "orig/tiles/Sol/107__a331.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 107,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 107,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_108.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 332,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/108",
+		"sourceRelPath": "orig/tiles/Sol/108__a332.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 108,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 108,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_109.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 333,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/109",
+		"sourceRelPath": "orig/tiles/Sol/109__a333.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 109,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 109,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_110.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 334,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/110",
+		"sourceRelPath": "orig/tiles/Sol/110__a334.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 110,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 110,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_111.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 335,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/111",
+		"sourceRelPath": "orig/tiles/Sol/111__a335.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 111,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 111,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_112.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 336,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/112",
+		"sourceRelPath": "orig/tiles/Sol/112__a336.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 112,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 112,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_113.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 337,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/113",
+		"sourceRelPath": "orig/tiles/Sol/113__a337.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 113,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 113,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_114.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 338,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/114",
+		"sourceRelPath": "orig/tiles/Sol/114__a338.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 114,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 114,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_115.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 339,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/115",
+		"sourceRelPath": "orig/tiles/Sol/115__a339.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 115,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 115,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_116.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 340,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/116",
+		"sourceRelPath": "orig/tiles/Sol/116__a340.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 116,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 116,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_117.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 341,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/117",
+		"sourceRelPath": "orig/tiles/Sol/117__a341.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 117,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 117,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_118.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 342,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/118",
+		"sourceRelPath": "orig/tiles/Sol/118__a342.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 118,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 118,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_119.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 343,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/119",
+		"sourceRelPath": "orig/tiles/Sol/119__a343.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 119,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 119,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_120.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 344,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/120",
+		"sourceRelPath": "orig/tiles/Sol/120__a344.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 120,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 120,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_121.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 345,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/121",
+		"sourceRelPath": "orig/tiles/Sol/121__a345.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 121,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 121,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_122.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 346,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/122",
+		"sourceRelPath": "orig/tiles/Sol/122__a346.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 122,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 122,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_123.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 347,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/123",
+		"sourceRelPath": "orig/tiles/Sol/123__a347.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 123,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 123,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_124.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 348,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/124",
+		"sourceRelPath": "orig/tiles/Sol/124__a348.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 124,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 124,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_125.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 349,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/125",
+		"sourceRelPath": "orig/tiles/Sol/125__a349.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 125,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 125,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_126.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 350,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/126",
+		"sourceRelPath": "orig/tiles/Sol/126__a350.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 126,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 126,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_127.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 351,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/127",
+		"sourceRelPath": "orig/tiles/Sol/127__a351.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 127,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 127,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_128.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 352,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/128",
+		"sourceRelPath": "orig/tiles/Sol/128__a352.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 128,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 128,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_129.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 353,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/129",
+		"sourceRelPath": "orig/tiles/Sol/129__a353.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 129,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 129,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_130.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 354,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/130",
+		"sourceRelPath": "orig/tiles/Sol/130__a354.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 130,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 130,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_131.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 355,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/131",
+		"sourceRelPath": "orig/tiles/Sol/131__a355.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 131,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 131,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_132.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 356,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/132",
+		"sourceRelPath": "orig/tiles/Sol/132__a356.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 132,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 132,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_133.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 357,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/133",
+		"sourceRelPath": "orig/tiles/Sol/133__a357.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 133,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 133,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_134.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 358,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/134",
+		"sourceRelPath": "orig/tiles/Sol/134__a358.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 134,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 134,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_135.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 359,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/135",
+		"sourceRelPath": "orig/tiles/Sol/135__a359.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 135,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 135,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_136.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 360,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/136",
+		"sourceRelPath": "orig/tiles/Sol/136__a360.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 136,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 136,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_137.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 361,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/137",
+		"sourceRelPath": "orig/tiles/Sol/137__a361.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 137,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 137,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_138.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 362,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/138",
+		"sourceRelPath": "orig/tiles/Sol/138__a362.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 138,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 138,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_139.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 363,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/139",
+		"sourceRelPath": "orig/tiles/Sol/139__a363.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 139,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 139,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_140.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 364,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/140",
+		"sourceRelPath": "orig/tiles/Sol/140__a364.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 140,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 140,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_141.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 365,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/141",
+		"sourceRelPath": "orig/tiles/Sol/141__a365.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 141,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 141,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_142.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 366,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/142",
+		"sourceRelPath": "orig/tiles/Sol/142__a366.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 142,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 142,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_143.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 367,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/143",
+		"sourceRelPath": "orig/tiles/Sol/143__a367.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 143,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 143,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_144.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 368,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/144",
+		"sourceRelPath": "orig/tiles/Sol/144__a368.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 144,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 144,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_145.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 369,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/145",
+		"sourceRelPath": "orig/tiles/Sol/145__a369.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 145,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 145,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_146.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 370,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/146",
+		"sourceRelPath": "orig/tiles/Sol/146__a370.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 146,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 146,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_147.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 371,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/147",
+		"sourceRelPath": "orig/tiles/Sol/147__a371.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 147,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 147,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_148.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 372,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/148",
+		"sourceRelPath": "orig/tiles/Sol/148__a372.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 148,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 148,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_149.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 373,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/149",
+		"sourceRelPath": "orig/tiles/Sol/149__a373.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 149,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 149,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_150.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 374,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/150",
+		"sourceRelPath": "orig/tiles/Sol/150__a374.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 150,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 150,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_151.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 375,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/151",
+		"sourceRelPath": "orig/tiles/Sol/151__a375.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 151,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 151,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_152.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 376,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/152",
+		"sourceRelPath": "orig/tiles/Sol/152__a376.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 152,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 152,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_153.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 377,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/153",
+		"sourceRelPath": "orig/tiles/Sol/153__a377.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 153,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 153,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_154.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 378,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/154",
+		"sourceRelPath": "orig/tiles/Sol/154__a378.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 154,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 154,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_155.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 379,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/155",
+		"sourceRelPath": "orig/tiles/Sol/155__a379.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 155,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 155,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_156.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 380,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/156",
+		"sourceRelPath": "orig/tiles/Sol/156__a380.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 156,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 156,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_157.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 381,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/157",
+		"sourceRelPath": "orig/tiles/Sol/157__a381.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 157,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 157,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_158.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 382,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/158",
+		"sourceRelPath": "orig/tiles/Sol/158__a382.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 158,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 158,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_159.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 383,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/159",
+		"sourceRelPath": "orig/tiles/Sol/159__a383.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 159,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 159,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_160.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 384,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/160",
+		"sourceRelPath": "orig/tiles/Sol/160__a384.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 160,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 160,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_161.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 385,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/161",
+		"sourceRelPath": "orig/tiles/Sol/161__a385.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 161,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 161,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_162.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 386,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/162",
+		"sourceRelPath": "orig/tiles/Sol/162__a386.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 162,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 162,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_163.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 387,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/163",
+		"sourceRelPath": "orig/tiles/Sol/163__a387.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 163,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 163,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_164.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 388,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/164",
+		"sourceRelPath": "orig/tiles/Sol/164__a388.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 164,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 164,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_165.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 389,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/165",
+		"sourceRelPath": "orig/tiles/Sol/165__a389.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 165,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 165,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_166.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 390,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/166",
+		"sourceRelPath": "orig/tiles/Sol/166__a390.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 166,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 166,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_167.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 391,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/167",
+		"sourceRelPath": "orig/tiles/Sol/167__a391.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 167,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 167,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_168.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 392,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/168",
+		"sourceRelPath": "orig/tiles/Sol/168__a392.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 168,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 168,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_169.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 393,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/169",
+		"sourceRelPath": "orig/tiles/Sol/169__a393.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 169,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 169,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_170.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 394,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/170",
+		"sourceRelPath": "orig/tiles/Sol/170__a394.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 170,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 170,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_171.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 395,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/171",
+		"sourceRelPath": "orig/tiles/Sol/171__a395.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 171,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 171,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_172.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 396,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/172",
+		"sourceRelPath": "orig/tiles/Sol/172__a396.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 172,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 172,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_173.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 397,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/173",
+		"sourceRelPath": "orig/tiles/Sol/173__a397.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 173,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 173,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_174.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 398,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/174",
+		"sourceRelPath": "orig/tiles/Sol/174__a398.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 174,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 174,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_175.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 399,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/175",
+		"sourceRelPath": "orig/tiles/Sol/175__a399.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 175,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 175,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_176.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 400,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/176",
+		"sourceRelPath": "orig/tiles/Sol/176__a400.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 176,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 176,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_177.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 401,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/177",
+		"sourceRelPath": "orig/tiles/Sol/177__a401.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 177,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 177,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_178.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 402,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/178",
+		"sourceRelPath": "orig/tiles/Sol/178__a402.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 178,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 178,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_179.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 403,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/179",
+		"sourceRelPath": "orig/tiles/Sol/179__a403.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 179,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 179,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_180.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 404,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/180",
+		"sourceRelPath": "orig/tiles/Sol/180__a404.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 180,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 180,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_181.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 405,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/181",
+		"sourceRelPath": "orig/tiles/Sol/181__a405.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 181,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 181,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_182.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 406,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/182",
+		"sourceRelPath": "orig/tiles/Sol/182__a406.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 182,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 182,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_183.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 407,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/183",
+		"sourceRelPath": "orig/tiles/Sol/183__a407.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 183,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 183,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_184.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 408,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/184",
+		"sourceRelPath": "orig/tiles/Sol/184__a408.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 184,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 184,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_185.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 409,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/185",
+		"sourceRelPath": "orig/tiles/Sol/185__a409.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 185,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 185,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_186.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 410,
+		"type": "tile",
+		"logicalPath": "tiles/Sol/186",
+		"sourceRelPath": "orig/tiles/Sol/186__a410.png",
+		"scope": "USER",
+		"tilesetId": 223,
+		"sheetIndex": 186,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 186,
+		"cellY": 0,
+		"importSourceKey": "ef_sol_187.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 411,
+		"type": "tileset",
+		"logicalPath": "tiles/Decor",
+		"sourceRelPath": null,
+		"scope": "USER",
+		"properties": {
+			"values": {}
+		},
+		"imageWidth": 0,
+		"imageHeight": 0,
+		"tileWidth": 860,
+		"tileHeight": 824,
+		"columns": 11,
+		"rows": 1,
+		"spacing": 0,
+		"margin": 0,
+		"importSourceUri": "file:/C:/Users/lauro/Desktop/enchanted%20forest/forest/decor/",
+		"importKind": "collection",
+		"referenceCellWidth": 860,
+		"referenceCellHeight": 824,
+		"projection": "orthogonal",
+		"anchor": "bottom-center",
+		"offsetX": 0,
+		"offsetY": 0,
+		"renderSize": "native"
+	},
+	{
+		"id": 412,
+		"type": "tile",
+		"logicalPath": "tiles/Decor/0",
+		"sourceRelPath": "orig/tiles/Decor/0__a412.png",
+		"scope": "USER",
+		"tilesetId": 411,
+		"sheetIndex": 0,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 0,
+		"cellY": 0,
+		"importSourceKey": "hetre.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 413,
+		"type": "tile",
+		"logicalPath": "tiles/Decor/1",
+		"sourceRelPath": "orig/tiles/Decor/1__a413.png",
+		"scope": "USER",
+		"tilesetId": 411,
+		"sheetIndex": 1,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 1,
+		"cellY": 0,
+		"importSourceKey": "chene.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 414,
+		"type": "tile",
+		"logicalPath": "tiles/Decor/2",
+		"sourceRelPath": "orig/tiles/Decor/2__a414.png",
+		"scope": "USER",
+		"tilesetId": 411,
+		"sheetIndex": 2,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 2,
+		"cellY": 0,
+		"importSourceKey": "orme.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 415,
+		"type": "tile",
+		"logicalPath": "tiles/Decor/3",
+		"sourceRelPath": "orig/tiles/Decor/3__a415.png",
+		"scope": "USER",
+		"tilesetId": 411,
+		"sheetIndex": 3,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 3,
+		"cellY": 0,
+		"importSourceKey": "amanites.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 416,
+		"type": "tile",
+		"logicalPath": "tiles/Decor/4",
+		"sourceRelPath": "orig/tiles/Decor/4__a416.png",
+		"scope": "USER",
+		"tilesetId": 411,
+		"sheetIndex": 4,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 4,
+		"cellY": 0,
+		"importSourceKey": "fougere.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 417,
+		"type": "tile",
+		"logicalPath": "tiles/Decor/5",
+		"sourceRelPath": "orig/tiles/Decor/5__a417.png",
+		"scope": "USER",
+		"tilesetId": 411,
+		"sheetIndex": 5,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 5,
+		"cellY": 0,
+		"importSourceKey": "roche.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 418,
+		"type": "tile",
+		"logicalPath": "tiles/Decor/6",
+		"sourceRelPath": "orig/tiles/Decor/6__a418.png",
+		"scope": "USER",
+		"tilesetId": 411,
+		"sheetIndex": 6,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 6,
+		"cellY": 0,
+		"importSourceKey": "buisson.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 419,
+		"type": "tile",
+		"logicalPath": "tiles/Decor/7",
+		"sourceRelPath": "orig/tiles/Decor/7__a419.png",
+		"scope": "USER",
+		"tilesetId": 411,
+		"sheetIndex": 7,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 7,
+		"cellY": 0,
+		"importSourceKey": "ombre.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 420,
+		"type": "tile",
+		"logicalPath": "tiles/Decor/8",
+		"sourceRelPath": "orig/tiles/Decor/8__a420.png",
+		"scope": "USER",
+		"tilesetId": 411,
+		"sheetIndex": 8,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 8,
+		"cellY": 0,
+		"importSourceKey": "halo.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 421,
+		"type": "tile",
+		"logicalPath": "tiles/Decor/9",
+		"sourceRelPath": "orig/tiles/Decor/9__a421.png",
+		"scope": "USER",
+		"tilesetId": 411,
+		"sheetIndex": 9,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 9,
+		"cellY": 0,
+		"importSourceKey": "seuil.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 422,
+		"type": "tile",
+		"logicalPath": "tiles/Decor/10",
+		"sourceRelPath": "orig/tiles/Decor/10__a422.png",
+		"scope": "USER",
+		"tilesetId": 411,
+		"sheetIndex": 10,
+		"properties": {
+			"values": {}
+		},
+		"cellX": 10,
+		"cellY": 0,
+		"importSourceKey": "luciole.png",
+		"normalSourceRelPath": null
+	},
+	{
+		"id": 424,
+		"type": "animation",
+		"logicalPath": "animations/mage_baton",
+		"sourceRelPath": "orig/animations/mage_baton__a424",
+		"scope": "USER",
+		"frameCount": 16,
+		"fps": 12,
+		"currentClip": "default",
+		"clips": {
+			"default": {
+				"start": 0,
+				"end": 15,
+				"flipX": false
+			}
+		}
+	},
+	{
+		"id": 426,
+		"type": "animation",
+		"logicalPath": "animations/duo_balancier",
+		"sourceRelPath": "orig/animations/duo_balancier__a426",
+		"scope": "USER",
+		"frameCount": 16,
+		"fps": 12,
+		"currentClip": "default",
+		"clips": {
+			"default": {
+				"start": 0,
+				"end": 15,
+				"flipX": false
+			}
+		}
+	},
+	{
+		"id": 427,
+		"type": "animation",
+		"logicalPath": "animations/duo_gigue",
+		"sourceRelPath": "orig/animations/duo_gigue__a427",
+		"scope": "USER",
+		"frameCount": 16,
+		"fps": 12,
+		"currentClip": "default",
+		"clips": {
+			"default": {
+				"start": 0,
+				"end": 15,
+				"flipX": false
+			}
+		}
+	},
+	{
+		"id": 429,
+		"type": "image",
+		"logicalPath": "images/vieux_chene",
+		"sourceRelPath": "orig/images/vieux_chene__a429.png",
 		"scope": "USER"
 	}
 ]
