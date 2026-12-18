@@ -1,30 +1,30 @@
 {
 "metadata": { "version": 1 },
 "componentIdentifiers": {
-	"games.pixscape.runtime.component.PixscapeIdentityComponent": "PixscapeIdentityComponent",
-	"games.pixscape.runtime.component.GameObjectComponent": "GameObjectComponent",
-	"games.pixscape.runtime.component.AnimationComponent": "AnimationComponent",
-	"games.pixscape.runtime.component.OrientedBoundsComponent": "OrientedBoundsComponent",
-	"games.pixscape.runtime.component.LayerParallaxComponent": "LayerParallaxComponent",
-	"games.pixscape.runtime.component.TransformComponent": "TransformComponent",
-	"games.pixscape.runtime.component.DimensionsComponent": "DimensionsComponent",
-	"games.pixscape.runtime.component.light.PointLightComponent": "PointLightComponent",
-	"games.pixscape.runtime.component.VisibilityComponent": "VisibilityComponent",
-	"games.pixscape.runtime.component.TiledLayerComponent": "TiledLayerComponent",
-	"games.pixscape.runtime.component.TiledMapLayerComponent": "TiledMapLayerComponent",
-	"games.pixscape.runtime.component.RenderMaterialComponent": "RenderMaterialComponent",
 	"games.pixscape.runtime.component.spatial.SpatialRepresentationComponent": "SpatialRepresentationComponent",
-	"games.pixscape.runtime.component.EntityIndexComponent": "EntityIndexComponent",
-	"games.pixscape.runtime.component.AssetRefComponent": "AssetRefComponent",
+	"games.pixscape.runtime.component.TiledMapLayerComponent": "TiledMapLayerComponent",
+	"games.pixscape.runtime.component.LayerComponent": "LayerComponent",
+	"games.pixscape.runtime.component.light.PointLightComponent": "PointLightComponent",
+	"games.pixscape.runtime.component.DimensionsComponent": "DimensionsComponent",
+	"games.pixscape.runtime.component.PixscapeIdentityComponent": "PixscapeIdentityComponent",
+	"games.pixscape.runtime.component.AABBComponent": "AABBComponent",
 	"games.pixscape.runtime.component.TintComponent": "TintComponent",
 	"games.pixscape.runtime.component.GameObjectMemberComponent": "GameObjectMemberComponent",
-	"games.pixscape.runtime.component.ShaderParamsComponent": "ShaderParamsComponent",
-	"games.pixscape.runtime.component.spatial.SpatialFootprintComponent": "SpatialFootprintComponent",
-	"games.pixscape.runtime.component.TiledMapComponent": "TiledMapComponent",
+	"games.pixscape.runtime.component.AnimationComponent": "AnimationComponent",
+	"games.pixscape.runtime.component.LayerParallaxComponent": "LayerParallaxComponent",
 	"games.pixscape.runtime.component.SurfaceLightingComponent": "SurfaceLightingComponent",
-	"games.pixscape.runtime.component.LayerComponent": "LayerComponent",
+	"games.pixscape.runtime.component.TiledLayerComponent": "TiledLayerComponent",
+	"games.pixscape.runtime.component.ShaderParamsComponent": "ShaderParamsComponent",
+	"games.pixscape.runtime.component.TiledMapComponent": "TiledMapComponent",
+	"games.pixscape.runtime.component.EntityIndexComponent": "EntityIndexComponent",
 	"games.pixscape.runtime.component.TextureRegionComponent": "TextureRegionComponent",
-	"games.pixscape.runtime.component.AABBComponent": "AABBComponent",
+	"games.pixscape.runtime.component.OrientedBoundsComponent": "OrientedBoundsComponent",
+	"games.pixscape.runtime.component.RenderMaterialComponent": "RenderMaterialComponent",
+	"games.pixscape.runtime.component.GameObjectComponent": "GameObjectComponent",
+	"games.pixscape.runtime.component.AssetRefComponent": "AssetRefComponent",
+	"games.pixscape.runtime.component.TransformComponent": "TransformComponent",
+	"games.pixscape.runtime.component.VisibilityComponent": "VisibilityComponent",
+	"games.pixscape.runtime.component.spatial.SpatialFootprintComponent": "SpatialFootprintComponent",
 	"games.pixscape.runtime.component.LayerNameComponent": "LayerNameComponent"
 },
 "entities": {
@@ -825,8 +825,8 @@
 				},
 				"currentClip": "default",
 				"fps": 6,
-				"stateTime": 849.0681892139837,
-				"frame": 6
+				"stateTime": 1009.8551663642284,
+				"frame": 3
 			},
 			"AssetRefComponent": { "assetId": 101, "atlasTag": "scene5" },
 			"DimensionsComponent": { "width": 128, "height": 170 },
@@ -877,7 +877,9 @@
 						"105": {
 							"default": { "class": "games.pixscape.runtime.spatial.ActorSpatialRectangleData", "pivotX": -0.829628, "pivotY": -68.44542 }
 						}
-					}
+					},
+					"referenceAssetId": 101,
+					"referenceClip": "default"
 				}
 			},
 			"SurfaceLightingComponent": { "shadowCaster": true },
@@ -3708,8 +3710,8 @@
 					"size": 1
 				},
 				"currentClip": "default",
-				"stateTime": 5032.762156368233,
-				"frame": 1
+				"stateTime": 5193.549133518478,
+				"frame": 2
 			},
 			"AssetRefComponent": { "assetId": 116, "atlasTag": "scene5" },
 			"DimensionsComponent": { "width": 64, "height": 85 },
@@ -3723,7 +3725,9 @@
 						"116": {
 							"default": { "class": "games.pixscape.runtime.spatial.ActorSpatialRectangleData", "pivotX": 4.812378, "pivotY": -17.645508 }
 						}
-					}
+					},
+					"referenceAssetId": 116,
+					"referenceClip": "default"
 				}
 			},
 			"SurfaceLightingComponent": { "shadowCaster": true, "altitude": 144.9917 },
@@ -5887,8 +5891,8 @@
 					"size": 1
 				},
 				"currentClip": "default",
-				"stateTime": 5032.564040867612,
-				"frame": 6
+				"stateTime": 5193.351018017856,
+				"frame": 0
 			},
 			"AssetRefComponent": { "assetId": 116, "atlasTag": "scene5" },
 			"DimensionsComponent": { "width": 64, "height": 85 },
@@ -5902,7 +5906,9 @@
 						"116": {
 							"default": { "class": "games.pixscape.runtime.spatial.ActorSpatialRectangleData", "pivotX": 4.812378, "pivotY": -17.645508 }
 						}
-					}
+					},
+					"referenceAssetId": 116,
+					"referenceClip": "default"
 				}
 			},
 			"SurfaceLightingComponent": { "shadowCaster": true, "altitude": 133.37988 },
@@ -6176,8 +6182,8 @@
 					"size": 1
 				},
 				"currentClip": "default",
-				"stateTime": 5032.397370768711,
-				"frame": 4
+				"stateTime": 5193.184347918956,
+				"frame": 6
 			},
 			"AssetRefComponent": { "assetId": 116, "atlasTag": "scene5" },
 			"DimensionsComponent": { "width": 64, "height": 85 },
@@ -6191,7 +6197,9 @@
 						"116": {
 							"default": { "class": "games.pixscape.runtime.spatial.ActorSpatialRectangleData", "pivotX": 4.812378, "pivotY": -17.645508 }
 						}
-					}
+					},
+					"referenceAssetId": 116,
+					"referenceClip": "default"
 				}
 			},
 			"SurfaceLightingComponent": { "shadowCaster": true, "altitude": 31.036621 },
@@ -6769,7 +6777,7 @@
 			"TransformComponent": { "x": 2999, "y": 4212 }
 		}
 	},
-	"443": {
+	"442": {
 		"archetype": 4,
 		"components": {
 			"AABBComponent": { "minX": 2413, "minY": 2915, "maxX": 2513, "maxY": 2989 },
@@ -6784,7 +6792,7 @@
 			"TransformComponent": { "x": 2413, "y": 2915 }
 		}
 	},
-	"444": {
+	"443": {
 		"archetype": 4,
 		"components": {
 			"AABBComponent": { "minX": 7440, "minY": 1138, "maxX": 7815, "maxY": 1619 },
@@ -6799,7 +6807,7 @@
 			"TransformComponent": { "x": 7440, "y": 1138 }
 		}
 	},
-	"445": {
+	"444": {
 		"archetype": 4,
 		"components": {
 			"AABBComponent": { "minX": 3669, "minY": 7092, "maxX": 3788, "maxY": 7179 },
@@ -6814,7 +6822,7 @@
 			"TransformComponent": { "x": 3669, "y": 7092 }
 		}
 	},
-	"446": {
+	"445": {
 		"archetype": 4,
 		"components": {
 			"AABBComponent": { "minX": 6842, "minY": 3584, "maxX": 6873, "maxY": 3610 },
@@ -6829,7 +6837,7 @@
 			"TransformComponent": { "x": 6842, "y": 3584 }
 		}
 	},
-	"447": {
+	"446": {
 		"archetype": 4,
 		"components": {
 			"AABBComponent": { "minX": 682, "minY": 2231, "maxX": 832, "maxY": 2334 },
@@ -6844,7 +6852,7 @@
 			"TransformComponent": { "x": 682, "y": 2231 }
 		}
 	},
-	"448": {
+	"447": {
 		"archetype": 4,
 		"components": {
 			"AABBComponent": { "minX": 1721, "minY": 4481, "maxX": 1802, "maxY": 4540 },
@@ -6859,7 +6867,7 @@
 			"TransformComponent": { "x": 1721, "y": 4481 }
 		}
 	},
-	"449": {
+	"448": {
 		"archetype": 4,
 		"components": {
 			"AABBComponent": { "minX": 3825, "minY": 6523, "maxX": 3904, "maxY": 6589 },
@@ -6874,7 +6882,7 @@
 			"TransformComponent": { "x": 3825, "y": 6523 }
 		}
 	},
-	"450": {
+	"449": {
 		"archetype": 4,
 		"components": {
 			"AABBComponent": { "minX": 5498, "minY": 3183, "maxX": 5526, "maxY": 3206 },
@@ -6889,7 +6897,7 @@
 			"TransformComponent": { "x": 5498, "y": 3183 }
 		}
 	},
-	"451": {
+	"450": {
 		"archetype": 4,
 		"components": {
 			"AABBComponent": { "minX": 4893, "minY": 5336, "maxX": 4956, "maxY": 5382 },
@@ -6904,7 +6912,7 @@
 			"TransformComponent": { "x": 4893, "y": 5336 }
 		}
 	},
-	"452": {
+	"451": {
 		"archetype": 4,
 		"components": {
 			"AABBComponent": { "minX": 182, "minY": 1482, "maxX": 708, "maxY": 2157 },
@@ -6919,7 +6927,7 @@
 			"TransformComponent": { "x": 182, "y": 1482 }
 		}
 	},
-	"453": {
+	"452": {
 		"archetype": 4,
 		"components": {
 			"AABBComponent": { "minX": 3590, "minY": 7277, "maxX": 3674, "maxY": 7347 },
@@ -6934,7 +6942,7 @@
 			"TransformComponent": { "x": 3590, "y": 7277 }
 		}
 	},
-	"454": {
+	"453": {
 		"archetype": 4,
 		"components": {
 			"AABBComponent": { "minX": 2486, "minY": 3825, "maxX": 2562, "maxY": 3881 },
@@ -6949,7 +6957,7 @@
 			"TransformComponent": { "x": 2486, "y": 3825 }
 		}
 	},
-	"455": {
+	"454": {
 		"archetype": 4,
 		"components": {
 			"AABBComponent": { "minX": 1763, "minY": 6006, "maxX": 1824, "maxY": 6051 },
@@ -6964,7 +6972,7 @@
 			"TransformComponent": { "x": 1763, "y": 6006 }
 		}
 	},
-	"456": {
+	"455": {
 		"archetype": 4,
 		"components": {
 			"AABBComponent": { "minX": 1001, "minY": 2610, "maxX": 1176, "maxY": 2752 },
@@ -6979,7 +6987,7 @@
 			"TransformComponent": { "x": 1001, "y": 2610 }
 		}
 	},
-	"457": {
+	"456": {
 		"archetype": 4,
 		"components": {
 			"AABBComponent": { "minX": 2429.209, "minY": 5186.4644, "maxX": 2595.209, "maxY": 5320.4644 },
@@ -6994,7 +7002,7 @@
 			"TransformComponent": { "x": 2429.209, "y": 5186.4644 }
 		}
 	},
-	"458": {
+	"457": {
 		"archetype": 4,
 		"components": {
 			"AABBComponent": { "minX": 715, "minY": 986, "maxX": 800, "maxY": 1056 },
@@ -7009,7 +7017,7 @@
 			"TransformComponent": { "x": 715, "y": 986 }
 		}
 	},
-	"459": {
+	"458": {
 		"archetype": 4,
 		"components": {
 			"AABBComponent": { "minX": 3824, "minY": 3455, "maxX": 3856, "maxY": 3481 },
@@ -7024,7 +7032,7 @@
 			"TransformComponent": { "x": 3824, "y": 3455 }
 		}
 	},
-	"460": {
+	"459": {
 		"archetype": 4,
 		"components": {
 			"AABBComponent": { "minX": 7009, "minY": 5594, "maxX": 7099, "maxY": 5667 },
@@ -7039,7 +7047,7 @@
 			"TransformComponent": { "x": 7009, "y": 5594 }
 		}
 	},
-	"461": {
+	"460": {
 		"archetype": 4,
 		"components": {
 			"AABBComponent": { "minX": 4302, "minY": 1941, "maxX": 4416, "maxY": 2034 },
@@ -7054,7 +7062,7 @@
 			"TransformComponent": { "x": 4302, "y": 1941 }
 		}
 	},
-	"462": {
+	"461": {
 		"archetype": 4,
 		"components": {
 			"AABBComponent": { "minX": 6576, "minY": 7531, "maxX": 7092, "maxY": 7984 },
@@ -7069,7 +7077,7 @@
 			"TransformComponent": { "x": 6576, "y": 7531 }
 		}
 	},
-	"463": {
+	"462": {
 		"archetype": 4,
 		"components": {
 			"AABBComponent": { "minX": 4076.8335, "minY": 4283.175, "maxX": 4189.8335, "maxY": 4360.175 },
@@ -7084,7 +7092,7 @@
 			"TransformComponent": { "x": 4076.8335, "y": 4283.175 }
 		}
 	},
-	"464": {
+	"463": {
 		"archetype": 4,
 		"components": {
 			"AABBComponent": { "minX": 863, "minY": 458, "maxX": 1471, "maxY": 1238 },
@@ -7099,7 +7107,7 @@
 			"TransformComponent": { "x": 863, "y": 458 }
 		}
 	},
-	"465": {
+	"464": {
 		"archetype": 4,
 		"components": {
 			"AABBComponent": { "minX": 1093, "minY": 6326, "maxX": 1205, "maxY": 6417 },
@@ -7114,7 +7122,7 @@
 			"TransformComponent": { "x": 1093, "y": 6326 }
 		}
 	},
-	"466": {
+	"465": {
 		"archetype": 4,
 		"components": {
 			"AABBComponent": { "minX": 6979, "minY": 3066, "maxX": 7141, "maxY": 3177 },
@@ -7129,7 +7137,7 @@
 			"TransformComponent": { "x": 6979, "y": 3066 }
 		}
 	},
-	"467": {
+	"466": {
 		"archetype": 4,
 		"components": {
 			"AABBComponent": { "minX": 3425, "minY": 5204, "maxX": 3461, "maxY": 5234 },
@@ -7144,7 +7152,7 @@
 			"TransformComponent": { "x": 3425, "y": 5204 }
 		}
 	},
-	"468": {
+	"467": {
 		"archetype": 4,
 		"components": {
 			"AABBComponent": { "minX": 7725, "minY": 1299, "maxX": 8186, "maxY": 1891 },
@@ -7159,7 +7167,7 @@
 			"TransformComponent": { "x": 7725, "y": 1299 }
 		}
 	},
-	"469": {
+	"468": {
 		"archetype": 4,
 		"components": {
 			"AABBComponent": { "minX": 4449, "minY": 7180, "maxX": 4535, "maxY": 7239 },
@@ -7174,7 +7182,7 @@
 			"TransformComponent": { "x": 4449, "y": 7180 }
 		}
 	},
-	"470": {
+	"469": {
 		"archetype": 4,
 		"components": {
 			"AABBComponent": { "minX": 6065, "minY": 3691, "maxX": 6106, "maxY": 3725 },
@@ -7189,7 +7197,7 @@
 			"TransformComponent": { "x": 6065, "y": 3691 }
 		}
 	},
-	"471": {
+	"470": {
 		"archetype": 4,
 		"components": {
 			"AABBComponent": { "minX": 1807, "minY": 5885, "maxX": 1845, "maxY": 5913 },
@@ -7204,7 +7212,7 @@
 			"TransformComponent": { "x": 1807, "y": 5885 }
 		}
 	},
-	"472": {
+	"471": {
 		"archetype": 4,
 		"components": {
 			"AABBComponent": { "minX": 2448, "minY": 2330, "maxX": 2519, "maxY": 2382 },
@@ -7219,7 +7227,7 @@
 			"TransformComponent": { "x": 2448, "y": 2330 }
 		}
 	},
-	"473": {
+	"472": {
 		"archetype": 4,
 		"components": {
 			"AABBComponent": { "minX": 1143, "minY": 4634, "maxX": 1179, "maxY": 4664 },
@@ -7234,7 +7242,7 @@
 			"TransformComponent": { "x": 1143, "y": 4634 }
 		}
 	},
-	"474": {
+	"473": {
 		"archetype": 4,
 		"components": {
 			"AABBComponent": { "minX": 4848, "minY": 870, "maxX": 5221, "maxY": 1348 },
@@ -7249,7 +7257,7 @@
 			"TransformComponent": { "x": 4848, "y": 870 }
 		}
 	},
-	"475": {
+	"474": {
 		"archetype": 4,
 		"components": {
 			"AABBComponent": { "minX": 2999, "minY": 6695, "maxX": 3489, "maxY": 7125 },
@@ -7264,7 +7272,7 @@
 			"TransformComponent": { "x": 2999, "y": 6695 }
 		}
 	},
-	"476": {
+	"475": {
 		"archetype": 4,
 		"components": {
 			"AABBComponent": { "minX": 5671, "minY": 3266, "maxX": 5704, "maxY": 3293 },
@@ -7279,7 +7287,7 @@
 			"TransformComponent": { "x": 5671, "y": 3266 }
 		}
 	},
-	"477": {
+	"476": {
 		"archetype": 4,
 		"components": {
 			"AABBComponent": { "minX": 1187, "minY": 5448, "maxX": 1239, "maxY": 5491 },
@@ -7294,7 +7302,7 @@
 			"TransformComponent": { "x": 1187, "y": 5448 }
 		}
 	},
-	"478": {
+	"477": {
 		"archetype": 4,
 		"components": {
 			"AABBComponent": { "minX": 7151, "minY": 1672, "maxX": 7254, "maxY": 1757 },
@@ -7309,7 +7317,7 @@
 			"TransformComponent": { "x": 7151, "y": 1672 }
 		}
 	},
-	"479": {
+	"478": {
 		"archetype": 4,
 		"components": {
 			"AABBComponent": { "minX": 4592, "minY": 7345, "maxX": 4723, "maxY": 7435 },
@@ -7324,7 +7332,7 @@
 			"TransformComponent": { "x": 4592, "y": 7345 }
 		}
 	},
-	"480": {
+	"479": {
 		"archetype": 4,
 		"components": {
 			"AABBComponent": { "minX": 7328, "minY": 6109, "maxX": 7496, "maxY": 6245 },
@@ -7339,7 +7347,7 @@
 			"TransformComponent": { "x": 7328, "y": 6109 }
 		}
 	},
-	"481": {
+	"480": {
 		"archetype": 4,
 		"components": {
 			"AABBComponent": { "minX": 5236, "minY": 2740, "maxX": 5384, "maxY": 2860 },
@@ -7354,7 +7362,7 @@
 			"TransformComponent": { "x": 5236, "y": 2740 }
 		}
 	},
-	"482": {
+	"481": {
 		"archetype": 4,
 		"components": {
 			"AABBComponent": { "minX": 6942, "minY": 5033, "maxX": 7484, "maxY": 5509 },
@@ -7369,7 +7377,7 @@
 			"TransformComponent": { "x": 6942, "y": 5033 }
 		}
 	},
-	"483": {
+	"482": {
 		"archetype": 4,
 		"components": {
 			"AABBComponent": { "minX": 4803, "minY": 1080, "maxX": 4849, "maxY": 1118 },
@@ -7384,7 +7392,7 @@
 			"TransformComponent": { "x": 4803, "y": 1080 }
 		}
 	},
-	"484": {
+	"483": {
 		"archetype": 4,
 		"components": {
 			"AABBComponent": { "minX": 4584, "minY": 7014, "maxX": 4710, "maxY": 7100 },
@@ -7399,7 +7407,7 @@
 			"TransformComponent": { "x": 4584, "y": 7014 }
 		}
 	},
-	"485": {
+	"484": {
 		"archetype": 10,
 		"components": {
 			"AABBComponent": { "minX": 3407.9312, "minY": 5431.0244, "maxX": 3471.9312, "maxY": 5516.0244 },
@@ -7410,8 +7418,8 @@
 					"size": 1
 				},
 				"currentClip": "default",
-				"stateTime": 5031.080665274523,
-				"frame": 4
+				"stateTime": 5191.867642424768,
+				"frame": 6
 			},
 			"AssetRefComponent": { "assetId": 116, "atlasTag": "scene5" },
 			"DimensionsComponent": { "width": 64, "height": 85 },
@@ -7425,7 +7433,9 @@
 						"116": {
 							"default": { "class": "games.pixscape.runtime.spatial.ActorSpatialRectangleData", "pivotX": 4.812378, "pivotY": -17.645508 }
 						}
-					}
+					},
+					"referenceAssetId": 116,
+					"referenceClip": "default"
 				}
 			},
 			"SurfaceLightingComponent": { "shadowCaster": true, "altitude": 96.22363 },
@@ -7433,7 +7443,7 @@
 			"TransformComponent": { "x": 3439.9312, "y": 5377.301, "originX": 32, "originY": 42.5 }
 		}
 	},
-	"486": {
+	"485": {
 		"archetype": 4,
 		"components": {
 			"AABBComponent": { "minX": 1454, "minY": 5706, "maxX": 1583, "maxY": 5812 },
@@ -7448,7 +7458,7 @@
 			"TransformComponent": { "x": 1454, "y": 5706 }
 		}
 	},
-	"487": {
+	"486": {
 		"archetype": 4,
 		"components": {
 			"AABBComponent": { "minX": 1358, "minY": 2136, "maxX": 1469, "maxY": 2226 },
@@ -7463,7 +7473,7 @@
 			"TransformComponent": { "x": 1358, "y": 2136 }
 		}
 	},
-	"488": {
+	"487": {
 		"archetype": 4,
 		"components": {
 			"AABBComponent": { "minX": 5032, "minY": 7608, "maxX": 5216, "maxY": 7757 },
@@ -7478,7 +7488,7 @@
 			"TransformComponent": { "x": 5032, "y": 7608 }
 		}
 	},
-	"489": {
+	"488": {
 		"archetype": 4,
 		"components": {
 			"AABBComponent": { "minX": 80, "minY": 4375, "maxX": 639, "maxY": 5092 },
@@ -7493,7 +7503,7 @@
 			"TransformComponent": { "x": 80, "y": 4375 }
 		}
 	},
-	"490": {
+	"489": {
 		"archetype": 4,
 		"components": {
 			"AABBComponent": { "minX": 4609, "minY": 559, "maxX": 4707, "maxY": 626 },
@@ -7508,7 +7518,7 @@
 			"TransformComponent": { "x": 4609, "y": 559 }
 		}
 	},
-	"491": {
+	"490": {
 		"archetype": 4,
 		"components": {
 			"AABBComponent": { "minX": 5819, "minY": 3129, "maxX": 5869, "maxY": 3165 },
@@ -7523,7 +7533,7 @@
 			"TransformComponent": { "x": 5819, "y": 3129 }
 		}
 	},
-	"492": {
+	"491": {
 		"archetype": 4,
 		"components": {
 			"AABBComponent": { "minX": 4916, "minY": 5257, "maxX": 4954, "maxY": 5285 },
@@ -7538,7 +7548,7 @@
 			"TransformComponent": { "x": 4916, "y": 5257 }
 		}
 	},
-	"493": {
+	"492": {
 		"archetype": 4,
 		"components": {
 			"AABBComponent": { "minX": 2715, "minY": 1417, "maxX": 2784, "maxY": 1468 },
@@ -7553,7 +7563,7 @@
 			"TransformComponent": { "x": 2715, "y": 1417 }
 		}
 	},
-	"494": {
+	"493": {
 		"archetype": 4,
 		"components": {
 			"AABBComponent": { "minX": 4388, "minY": 7243, "maxX": 4432, "maxY": 7279 },
@@ -7568,7 +7578,7 @@
 			"TransformComponent": { "x": 4388, "y": 7243 }
 		}
 	},
-	"495": {
+	"494": {
 		"archetype": 4,
 		"components": {
 			"AABBComponent": { "minX": 5131, "minY": 3755, "maxX": 5227, "maxY": 3834 },
@@ -7583,7 +7593,7 @@
 			"TransformComponent": { "x": 5131, "y": 3755 }
 		}
 	},
-	"496": {
+	"495": {
 		"archetype": 4,
 		"components": {
 			"AABBComponent": { "minX": 3061.8445, "minY": 6034.7705, "maxX": 3266.8445, "maxY": 6200.7705 },
@@ -7598,7 +7608,7 @@
 			"TransformComponent": { "x": 3061.8445, "y": 6034.7705 }
 		}
 	},
-	"497": {
+	"496": {
 		"archetype": 4,
 		"components": {
 			"AABBComponent": { "minX": 4323, "minY": 2462, "maxX": 4389, "maxY": 2510 },
@@ -7613,7 +7623,7 @@
 			"TransformComponent": { "x": 4323, "y": 2462 }
 		}
 	},
-	"498": {
+	"497": {
 		"archetype": 4,
 		"components": {
 			"AABBComponent": { "minX": 6716, "minY": 4744, "maxX": 6821, "maxY": 4830 },
@@ -7628,7 +7638,7 @@
 			"TransformComponent": { "x": 6716, "y": 4744 }
 		}
 	},
-	"499": {
+	"498": {
 		"archetype": 4,
 		"components": {
 			"AABBComponent": { "minX": 5182, "minY": 938, "maxX": 5755, "maxY": 1674 },
@@ -7643,7 +7653,7 @@
 			"TransformComponent": { "x": 5182, "y": 938 }
 		}
 	},
-	"500": {
+	"499": {
 		"archetype": 4,
 		"components": {
 			"AABBComponent": { "minX": 7142, "minY": 6829, "maxX": 7256, "maxY": 6907 },
@@ -7658,7 +7668,7 @@
 			"TransformComponent": { "x": 7142, "y": 6829 }
 		}
 	},
-	"501": {
+	"500": {
 		"archetype": 4,
 		"components": {
 			"AABBComponent": { "minX": 6958, "minY": 3373, "maxX": 7076, "maxY": 3454 },
@@ -7673,7 +7683,7 @@
 			"TransformComponent": { "x": 6958, "y": 3373 }
 		}
 	},
-	"502": {
+	"501": {
 		"archetype": 4,
 		"components": {
 			"AABBComponent": { "minX": 40, "minY": 5564, "maxX": 549, "maxY": 6218 },
@@ -7688,7 +7698,7 @@
 			"TransformComponent": { "x": 40, "y": 5564 }
 		}
 	},
-	"503": {
+	"502": {
 		"archetype": 4,
 		"components": {
 			"AABBComponent": { "minX": 4436, "minY": 1824, "maxX": 4528, "maxY": 1892 },
@@ -7703,7 +7713,7 @@
 			"TransformComponent": { "x": 4436, "y": 1824 }
 		}
 	},
-	"504": {
+	"503": {
 		"archetype": 4,
 		"components": {
 			"AABBComponent": { "minX": 6909, "minY": 4243, "maxX": 7435, "maxY": 4918 },
@@ -7718,7 +7728,7 @@
 			"TransformComponent": { "x": 6909, "y": 4243 }
 		}
 	},
-	"505": {
+	"504": {
 		"archetype": 4,
 		"components": {
 			"AABBComponent": { "minX": 2950, "minY": 343, "maxX": 3082, "maxY": 450 },
@@ -7733,7 +7743,7 @@
 			"TransformComponent": { "x": 2950, "y": 343 }
 		}
 	},
-	"506": {
+	"505": {
 		"archetype": 4,
 		"components": {
 			"AABBComponent": { "minX": 2675, "minY": 6226, "maxX": 3106, "maxY": 6779 },
@@ -7748,7 +7758,7 @@
 			"TransformComponent": { "x": 2675, "y": 6226 }
 		}
 	},
-	"507": {
+	"506": {
 		"archetype": 13,
 		"components": {
 			"GameObjectMemberComponent": { "parentStableId": 2 },
@@ -7777,7 +7787,7 @@
 			}
 		}
 	},
-	"508": {
+	"507": {
 		"archetype": 14,
 		"components": {
 			"AABBComponent": { "minX": -574.7759, "minY": 163.61572, "maxX": 7392.7114, "maxY": 8131.103 },
@@ -7799,7 +7809,7 @@
 			"TransformComponent": { "x": 3408.9678, "y": 4147.3594, "originX": 3983.7437, "originY": 3983.7437 }
 		}
 	},
-	"509": {
+	"508": {
 		"archetype": 1,
 		"components": {
 			"LayerComponent": { "layerIndex": 1 },
@@ -7807,7 +7817,7 @@
 			"LayerNameComponent": { "name": "ground effects" }
 		}
 	},
-	"510": {
+	"509": {
 		"archetype": 1,
 		"components": {
 			"LayerComponent": { "layerIndex": 2, "spatialEnabled": true },
@@ -7815,7 +7825,7 @@
 			"LayerNameComponent": { "name": "Actors" }
 		}
 	},
-	"511": {
+	"510": {
 		"archetype": 1,
 		"components": {
 			"LayerComponent": { "layerIndex": 3 },
@@ -7823,7 +7833,7 @@
 			"LayerNameComponent": { "name": "air" }
 		}
 	},
-	"512": {
+	"511": {
 		"archetype": 15,
 		"components": {
 			"AABBComponent": { "minX": 4508.2197, "minY": 7102.0264, "maxX": 5290.4893, "maxY": 7926.0264 },
@@ -7849,8 +7859,8 @@
 			"TransformComponent": { "x": 5290.489, "y": 7102.0264, "scaleX": -0.90961516 }
 		}
 	},
-	"513": {
-		"archetype": 9,
+	"512": {
+		"archetype": 5,
 		"components": {
 			"AABBComponent": { "minX": 1888.7083, "minY": 5537.2124, "maxX": 3088.7083, "maxY": 6364.2124 },
 			"AssetRefComponent": { "assetId": 429, "atlasTag": "scene5" },
@@ -7859,12 +7869,18 @@
 			"OrientedBoundsComponent": { "cx": 2488.7083, "cy": 5950.7124, "ux": 1, "vx": 0, "vy": 1, "hx": 600, "hy": 413.5 },
 			"PixscapeIdentityComponent": { "stableId": 894, "name": "vieux_chene" },
 			"RenderMaterialComponent": {},
+			"SpatialFootprintComponent": { "localOffsetXPx": -204.76538, "localOffsetYPx": -355.4956, "radiusPx": 143.10156 },
+			"SpatialRepresentationComponent": {
+				"rectangles": {
+					"staticRectangle": { "pivotX": -223.38062, "pivotY": -382.938 }
+				}
+			},
 			"TextureRegionComponent": {},
 			"TransformComponent": { "x": 2488.7083, "y": 5950.7124, "originX": 600, "originY": 413.5 }
 		}
 	},
-	"514": {
-		"archetype": 27,
+	"513": {
+		"archetype": 16,
 		"components": {
 			"AABBComponent": { "minX": 2607.0837, "minY": 5937.4478, "maxX": 2895.0837, "maxY": 6089.4478 },
 			"AnimationComponent": {
@@ -7875,8 +7891,8 @@
 				},
 				"currentClip": "default",
 				"fps": 6,
-				"stateTime": 127.55806240579113,
-				"frame": 13
+				"stateTime": 288.3450395560358,
+				"frame": 2
 			},
 			"AssetRefComponent": { "assetId": 427, "atlasTag": "scene5" },
 			"DimensionsComponent": { "width": 288, "height": 152 },
@@ -8070,7 +8086,7 @@
 		"SpatialFootprintComponent",
 		"SpatialRepresentationComponent"
 	],
-	"27": [
+	"16": [
 		"AnimationComponent",
 		"TextureRegionComponent",
 		"RenderMaterialComponent",
