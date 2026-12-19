@@ -254,6 +254,15 @@ tasks.register('animationSpeedSmokeTest', JavaExec) {
   jvmArgs '--enable-native-access=ALL-UNNAMED', '--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED'
 }
 
+tasks.register('elfAppearanceSmokeTest', JavaExec) {
+  dependsOn testClasses
+  classpath = sourceSets.test.runtimeClasspath
+  mainClass = 'games.pixscape.enchantedforest.ElfAppearanceSmokeTest'
+  workingDir = rootProject.file('assets')
+  systemProperty 'captureElves', project.hasProperty('captureElves')
+  jvmArgs '--enable-native-access=ALL-UNNAMED', '--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED'
+}
+
 tasks.register('locomotionSmokeTest', JavaExec) {
   dependsOn testClasses
   classpath = sourceSets.test.runtimeClasspath

@@ -5,6 +5,7 @@ import com.badlogic.gdx.math.Vector2;
 import games.pixscape.runtime.api.AnimationRef;
 import games.pixscape.runtime.api.EntityRef;
 import games.pixscape.runtime.api.ParticleRef;
+import games.pixscape.runtime.api.TransformFacade;
 import games.pixscape.runtime.component.DimensionsComponent;
 import games.pixscape.runtime.component.ParticleOverridesComponent;
 import games.pixscape.runtime.engine.PixscapeEngine;
@@ -45,6 +46,7 @@ final class MageEffects {
     private final Vector2 point = new Vector2();
     private AnimationRef vortex;
     private ParticleRef stars, waves, trail;
+    private TransformFacade trailTransform;
     interface SpellListener { void emitted(float x, float y, boolean left, float ageWithinUpdate); }
     private SpellListener spellListener;
     void setSpellListener(SpellListener listener) { spellListener = listener; }
@@ -82,10 +84,12 @@ final class MageEffects {
         point.set(transform.groundX() - dx * back, transform.groundY() + TRAIL_HEIGHT - dy * back);
         engine.api().layers().convertPoint(mageLayer, ground, point);
         if (trail != null && trail.entity().exists()) {
-            trail.transform().setPosition(point.x, point.y);
+            trailTransform.setPosition(point.x, point.y);
             return;
         }
         trail = engine.api().particles().spawn(TRAIL, point.x, point.y);
+        // Bind the lazy facade while creating the source, before its first moving frame.
+        trailTransform = trail.transform();
         trail.entity().renderOrder().set(ground, 0);
         trail.particles().setIgnoreAmbientLighting(true);
         // Keep the small sparks legible at the gameplay zoom without changing the pooled emitters.
@@ -97,6 +101,7 @@ final class MageEffects {
         if (trail == null) return;
         if (trail.entity().exists()) trail.complete();
         trail = null;
+        trailTransform = null;
     }
 
     private void setHandPoint(boolean left, float artX, float artY) {
@@ -206,6 +211,7 @@ final class MageEffects {
         spellListener = null;
         if (trail != null && trail.entity().exists()) trail.remove();
         trail = null;
+        trailTransform = null;
         stopVortex();
         stopIncantation();
         for (ParticleRef spell : spells) spell.remove();

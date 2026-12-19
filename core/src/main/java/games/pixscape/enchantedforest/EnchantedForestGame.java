@@ -25,6 +25,7 @@ public class EnchantedForestGame extends ApplicationAdapter {
     private InputProcessor previousInput;
     private ForestCamera forestCamera;
     private FlyingCreatureController[] flyingCreatures;
+    private ElfAppearanceController elves;
     private MonsterGroup monster;
     private GameHud hud;
     private GoldLootSystem loot;
@@ -60,6 +61,7 @@ public class EnchantedForestGame extends ApplicationAdapter {
             hud = new GameHud(engine, mage);
             loot = engine.getWorld().getSystem(GoldLootSystem.class);
             loot.bind(mage);
+            elves = new ElfAppearanceController(engine, mage, loot);
             monster.setLoot(loot);
             if (Gdx.app.getType() == ApplicationType.Android) {
                 touch = new MageTouchInput(Gdx.graphics.getDensity(), Gdx.input::getCurrentEventTime);
@@ -79,6 +81,7 @@ public class EnchantedForestGame extends ApplicationAdapter {
         float delta = activatedThisFrame || paused || !inputFocused ? 0f : Gdx.graphics.getDeltaTime();
         if (!paused && inputFocused) mage.update(delta, touch);
         forestCamera.follow();
+        elves.update(delta);
         mage.syncEffects();
         monster.update(delta);
         loot.updateLoot(delta);

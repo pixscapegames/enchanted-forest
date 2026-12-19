@@ -14,7 +14,7 @@ final class MageController {
     // World units (Pixscape pixels) per second; the authored mage is about 128 x 170 units.
     static final float MOVE_SPEED = 240f * AnimationSpeed.MAGE;
     static final int MAX_HEALTH = 10;
-    private int health = MAX_HEALTH, score;
+    private int health = MAX_HEALTH, score, diamonds;
 
     private final AnimationDef[] definitions = new AnimationDef[MageLocomotion.Clip.values().length];
     private final int[] frameCounts = new int[definitions.length];
@@ -200,6 +200,8 @@ final class MageController {
     int health() { return health; }
     int score() { return score; }
     void collectGold(int points) { score += points; }
+    int diamonds() { return diamonds; }
+    void collectDiamonds(int amount) { diamonds += amount; }
     float incantationStep() { return actions.incantationStep; }
     int staffImpactDirection() { return staffImpactDirection; }
     boolean isHurt() { return hit.active; }

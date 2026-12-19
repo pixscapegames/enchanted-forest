@@ -4,6 +4,11 @@ format: RGBA8888
 filter: Linear, Linear
 repeat: none
 pma: false
+diamant_bleu__a434
+  rotate: 0
+  bounds: 259, 89, 40, 40
+  offsets: 0, 0, 40, 40
+  index: -1
 hud-font-94-page-0
   rotate: 0
   bounds: 1, 131, 320, 329
@@ -16,7 +21,7 @@ piece_or__a97
   index: -1
 __pixscape_internal__/__ps_internal_white_px
   rotate: 0
-  bounds: 259, 128, 1, 1
+  bounds: 323, 329, 1, 1
   offsets: 0, 0, 1, 1
   index: -1
 __pixscape_builtin_label_font

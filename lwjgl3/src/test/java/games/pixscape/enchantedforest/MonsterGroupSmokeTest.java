@@ -178,10 +178,21 @@ public final class MonsterGroupSmokeTest extends ApplicationAdapter {
             stepMonsterClip(.34f);
             check(!roots[1].exists() && !roots[2].exists(), "both hierarchies removed after their death sequences");
             check(loot.piles.size == 2, "monster and spider each leave one pile at disappearance, never at the lethal hit");
+            check(loot.piles.first().kind == LootKind.GOLD && loot.piles.peek().kind == LootKind.GOLD,
+                "monster and spider drop only gold");
             check(Math.abs(loot.piles.get(1).worldX - group.monsters[1].brain.x) < .01f,
                 "spider loot is anchored at its final ground position");
             group.dispose(); step(0, 0, 10);
             check(loot.piles.size == 2, "disposal creates no loot and finished enemies cannot duplicate it");
+            for (GoldLootController pile : loot.piles) {
+                MagePose pose = mageController.transform();
+                pose.moveBy(pile.worldX - pose.groundX(), pile.worldY - pose.groundY());
+                loot.updateLoot(.01f);
+            }
+            loot.updateLoot(.86f);
+            loot.updateLoot(2);
+            check(loot.piles.size == 0 && mageController.score() == scoreBeforeSpin + 40 && mageController.diamonds() == 0,
+                "collecting two defeated enemies awards forty gold and no diamonds");
             check(count() == 0, "group disposal removes every remaining hierarchy");
             group = new MonsterGroup(engine, mageController, follow.bounds);
             group.dispose(); step(0, 0, 30);

@@ -1,0 +1,53 @@
+// Opt-in only. From enchanted-forest after building the sibling Runtime jar and sourcesJar:
+// .\gradlew.bat -I lwjgl3/za1.gradle -x generateAssetList :lwjgl3:allocationReplay -Pmode=legacy -Pmoving=true
+gradle.beforeProject { p ->
+    p.afterEvaluate {
+        if (!(p.name in ['core', 'html', 'lwjgl3'])) {
+            return
+        }
+        def suffix = p.name == 'html' ? '-sources' : ''
+        def runtime = p.rootProject.file("../pixscape-runtime/build/libs/pixscape-runtime-${p.pixscapeRuntimeVersion}${suffix}.jar")
+        if (!runtime.isFile()) {
+            throw new GradleException("Missing local Runtime: $runtime")
+        }
+        if (p.name != 'lwjgl3') {
+            def c = p.configurations.getByName(p.name == 'core' ? 'api' : 'implementation')
+            c.dependencies.removeAll { it.group == 'games.pixscape' && it.name == 'pixscape-runtime' }
+            p.dependencies.add(c.name, p.files(runtime))
+            if (p.name == 'core') {
+                // File dependencies do not carry the Runtime POM.
+                p.dependencies.add('api', 'com.github.tommyettinger:textratypist:2.6.1')
+                p.dependencies.add('api', 'com.badlogicgames.gdx:gdx-ai:1.8.2')
+            }
+            return
+        }
+        p.tasks.register('allocationReplay', JavaExec) { task ->
+            task.dependsOn p.tasks.testClasses
+            task.classpath = p.sourceSets.test.runtimeClasspath
+            task.mainClass = 'games.pixscape.enchantedforest.AllocationReplay'
+            task.workingDir = p.rootProject.file('assets')
+            task.jvmArgs '--enable-native-access=ALL-UNNAMED', '--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED',
+                    '-Xms1g', '-Xmx2g'
+            def mode = p.findProperty('mode') ?: 'off'
+            if (!(mode in ['off', 'legacy', 'forward'])) {
+                throw new GradleException("Unknown lighting mode $mode")
+            }
+            def moving = p.findProperty('moving') ?: 'false'
+            def run = p.findProperty('run') ?: '1'
+            def folder = p.layout.buildDirectory.dir('za1').get().asFile
+            task.doFirst { folder.mkdirs() }
+            task.systemProperty 'output', new File(folder, "$mode-$moving-$run").absolutePath
+            task.systemProperty 'runtime', runtime.absolutePath
+            task.systemProperty 'mode', mode
+            task.systemProperty 'moving', moving
+            ['warm', 'frames', 'detail', 'profile', 'checkLoot', 'checkTrail'].each { key ->
+                if (p.hasProperty(key)) {
+                    task.systemProperty key, p.property(key)
+                }
+            }
+            if (p.findProperty('profile') == 'true') {
+                task.jvmArgs '-XX:-UseTLAB', '-XX:FlightRecorderOptions=stackdepth=64'
+            }
+        }
+    }
+}

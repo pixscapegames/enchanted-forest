@@ -12,9 +12,9 @@ final class GameHud {
     private final PixscapeEngine engine;
     private final MageController mage;
     private MaterializedHud bound;
-    private Label points;
+    private Label points, diamonds;
     private ProgressBar life;
-    private int shownScore = -1, shownHealth = -1;
+    private int shownScore = -1, shownDiamonds = -1, shownHealth = -1;
 
     GameHud(PixscapeEngine engine, MageController mage) {
         this.engine = engine;
@@ -26,10 +26,11 @@ final class GameHud {
         MaterializedHud active = engine.getActiveHud();
         if (active != bound) {
             bound = active;
-            points = null; life = null;
-            shownScore = shownHealth = -1;
+            points = LootKind.GOLD.label(active);
+            diamonds = LootKind.DIAMOND.label(active);
+            life = null;
+            shownScore = shownDiamonds = shownHealth = -1;
             if (active != null) {
-                points = active.label("label-1");
                 life = active.progressBar("progress-bar-1");
                 // The exported built-in style uses a tinted white SpriteDrawable. Copy both
                 // style and fill, leaving the shared skin and other widgets untouched.
@@ -43,9 +44,13 @@ final class GameHud {
             }
         }
         if (bound == null) return;
-        if (shownScore != mage.score()) {
+        if (points != null && shownScore != mage.score()) {
             shownScore = mage.score();
             points.setText(Integer.toString(shownScore));
+        }
+        if (diamonds != null && shownDiamonds != mage.diamonds()) {
+            shownDiamonds = mage.diamonds();
+            diamonds.setText(Integer.toString(shownDiamonds));
         }
         if (shownHealth != mage.health()) {
             shownHealth = mage.health();

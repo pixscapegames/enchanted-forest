@@ -1,6 +1,6 @@
 {
 "version": 4,
-"nextId": 430,
+"nextId": 438,
 "assets": [
 	{
 		"id": 14,
@@ -4104,6 +4104,55 @@
 		"type": "image",
 		"logicalPath": "images/vieux_chene",
 		"sourceRelPath": "orig/images/vieux_chene__a429.png",
+		"scope": "USER"
+	},
+	{
+		"id": 430,
+		"type": "image",
+		"logicalPath": "images/elfes_volute",
+		"sourceRelPath": "orig/images/elfes_volute__a430.png",
+		"scope": "INTERNAL"
+	},
+	{
+		"id": 431,
+		"type": "image",
+		"logicalPath": "images/elfes_lueur",
+		"sourceRelPath": "orig/images/elfes_lueur__a431.png",
+		"scope": "INTERNAL"
+	},
+	{
+		"id": 432,
+		"type": "image",
+		"logicalPath": "images/elfes_etoile",
+		"sourceRelPath": "orig/images/elfes_etoile__a432.png",
+		"scope": "INTERNAL"
+	},
+	{
+		"id": 433,
+		"type": "particle",
+		"logicalPath": "effects/fumee_elfes_duo",
+		"sourceRelPath": "orig/effects/fumee_elfes_duo.p",
+		"scope": "USER"
+	},
+	{
+		"id": 434,
+		"type": "image",
+		"logicalPath": "images/diamant_bleu",
+		"sourceRelPath": "orig/images/diamant_bleu__a434.png",
+		"scope": "USER"
+	},
+	{
+		"id": 435,
+		"type": "particle",
+		"logicalPath": "effects/diamants_chute150",
+		"sourceRelPath": "orig/effects/diamants_chute150.p",
+		"scope": "USER"
+	},
+	{
+		"id": 437,
+		"type": "image",
+		"logicalPath": "images/Dolmen",
+		"sourceRelPath": "orig/images/Dolmen__a437.png",
 		"scope": "USER"
 	}
 ]

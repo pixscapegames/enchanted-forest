@@ -15,7 +15,7 @@
 		"name": "Murmures",
 		"file": "scene5.json",
 		"defaultHudScreenId": "hud/game",
-		"nextEntityStableId": 895,
+		"nextEntityStableId": 899,
 		"runtimeParticleEffectPaths": [],
 		"runtimeGameObjectIds": [],
 		"physicsEnabled": false,
@@ -36,6 +36,7 @@
 			"sprites": [],
 			"animations": [ 55 ],
 			"particles": [
+				"diamants_chute150.p",
 				"mage_trail.p",
 				"ondes_elliptiques.p",
 				"pieces_or_chute150.p",

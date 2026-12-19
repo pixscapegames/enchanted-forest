@@ -23,6 +23,7 @@
 	"games.pixscape.runtime.component.GameObjectComponent": "GameObjectComponent",
 	"games.pixscape.runtime.component.AssetRefComponent": "AssetRefComponent",
 	"games.pixscape.runtime.component.TransformComponent": "TransformComponent",
+	"games.pixscape.runtime.component.ParticleEmitterComponent": "ParticleEmitterComponent",
 	"games.pixscape.runtime.component.VisibilityComponent": "VisibilityComponent",
 	"games.pixscape.runtime.component.spatial.SpatialFootprintComponent": "SpatialFootprintComponent",
 	"games.pixscape.runtime.component.LayerNameComponent": "LayerNameComponent"
@@ -816,7 +817,7 @@
 	"54": {
 		"archetype": 8,
 		"components": {
-			"AABBComponent": { "minX": 1606.6357, "minY": 5425.6, "maxX": 1734.6357, "maxY": 5595.6 },
+			"AABBComponent": { "minX": 1635.3893, "minY": 5402.3574, "maxX": 1763.3893, "maxY": 5572.3574 },
 			"AnimationComponent": {
 				"reference": { "width": 128, "height": 170, "x": 64, "y": 85 },
 				"animationAssetIds": {
@@ -825,13 +826,13 @@
 				},
 				"currentClip": "default",
 				"fps": 6,
-				"stateTime": 1009.8551663642284,
-				"frame": 3
+				"stateTime": 3070.6453705190215,
+				"frame": 7
 			},
 			"AssetRefComponent": { "assetId": 101, "atlasTag": "scene5" },
 			"DimensionsComponent": { "width": 128, "height": 170 },
 			"GameObjectMemberComponent": { "parentStableId": 877 },
-			"OrientedBoundsComponent": { "cx": 1670.6357, "cy": 5510.6, "ux": 1, "vx": 0, "vy": 1, "hx": 64, "hy": 85 },
+			"OrientedBoundsComponent": { "cx": 1699.3893, "cy": 5487.3574, "ux": 1, "vx": 0, "vy": 1, "hx": 64, "hy": 85 },
 			"PixscapeIdentityComponent": { "stableId": 878, "name": "mage" },
 			"RenderMaterialComponent": {},
 			"SpatialFootprintComponent": { "localOffsetXPx": -3.7114258, "localOffsetYPx": -67.61682, "radiusPx": 20.799835 },
@@ -884,7 +885,7 @@
 			},
 			"SurfaceLightingComponent": { "shadowCaster": true },
 			"TextureRegionComponent": {},
-			"TransformComponent": { "x": 241.46692, "y": -56.328613, "originX": 64, "originY": 85 }
+			"TransformComponent": { "x": 270.22046, "y": -79.57129, "originX": 64, "originY": 85 }
 		}
 	},
 	"55": {
@@ -3710,8 +3711,8 @@
 					"size": 1
 				},
 				"currentClip": "default",
-				"stateTime": 5193.549133518478,
-				"frame": 2
+				"stateTime": 7254.339337673271,
+				"frame": 4
 			},
 			"AssetRefComponent": { "assetId": 116, "atlasTag": "scene5" },
 			"DimensionsComponent": { "width": 64, "height": 85 },
@@ -5548,11 +5549,11 @@
 	"363": {
 		"archetype": 12,
 		"components": {
-			"AABBComponent": { "minX": 2620.591, "minY": 4719.789, "maxX": 3618.5652, "maxY": 5596.657 },
+			"AABBComponent": { "minX": 1851.4167, "minY": 5604.56, "maxX": 2849.3909, "maxY": 6481.428 },
 			"AssetRefComponent": { "assetId": 413, "atlasTag": "scene5" },
 			"DimensionsComponent": { "width": 651, "height": 572 },
 			"EntityIndexComponent": { "layerIndex": 2, "zIndex": 3 },
-			"OrientedBoundsComponent": { "cx": 3119.5781, "cy": 5158.223, "ux": 1, "vx": 0, "vy": 1, "hx": 498.98703, "hy": 438.43408 },
+			"OrientedBoundsComponent": { "cx": 2350.4038, "cy": 6042.994, "ux": 1, "vx": 0, "vy": 1, "hx": 498.98703, "hy": 438.43408 },
 			"PixscapeIdentityComponent": { "stableId": 882, "name": "chene_454" },
 			"RenderMaterialComponent": {},
 			"SpatialFootprintComponent": { "localOffsetXPx": 473.35962, "localOffsetYPx": 45.39795, "radiusPx": 207.66016 },
@@ -5562,7 +5563,7 @@
 				}
 			},
 			"TextureRegionComponent": {},
-			"TransformComponent": { "x": 2620.591, "y": 4719.789, "scaleX": 1.5329863, "scaleY": 1.5329863 }
+			"TransformComponent": { "x": 1851.4167, "y": 5604.56, "scaleX": 1.5329863, "scaleY": 1.5329863 }
 		}
 	},
 	"364": {
@@ -5891,8 +5892,8 @@
 					"size": 1
 				},
 				"currentClip": "default",
-				"stateTime": 5193.351018017856,
-				"frame": 0
+				"stateTime": 7254.14122217265,
+				"frame": 1
 			},
 			"AssetRefComponent": { "assetId": 116, "atlasTag": "scene5" },
 			"DimensionsComponent": { "width": 64, "height": 85 },
@@ -6182,8 +6183,8 @@
 					"size": 1
 				},
 				"currentClip": "default",
-				"stateTime": 5193.184347918956,
-				"frame": 6
+				"stateTime": 7253.974552073749,
+				"frame": 7
 			},
 			"AssetRefComponent": { "assetId": 116, "atlasTag": "scene5" },
 			"DimensionsComponent": { "width": 64, "height": 85 },
@@ -7418,8 +7419,8 @@
 					"size": 1
 				},
 				"currentClip": "default",
-				"stateTime": 5191.867642424768,
-				"frame": 6
+				"stateTime": 7252.657846579561,
+				"frame": 7
 			},
 			"AssetRefComponent": { "assetId": 116, "atlasTag": "scene5" },
 			"DimensionsComponent": { "width": 64, "height": 85 },
@@ -7862,11 +7863,11 @@
 	"512": {
 		"archetype": 5,
 		"components": {
-			"AABBComponent": { "minX": 1888.7083, "minY": 5537.2124, "maxX": 3088.7083, "maxY": 6364.2124 },
+			"AABBComponent": { "minX": 2535.739, "minY": 4602.839, "maxX": 3735.739, "maxY": 5429.839 },
 			"AssetRefComponent": { "assetId": 429, "atlasTag": "scene5" },
 			"DimensionsComponent": { "width": 1200, "height": 827 },
 			"EntityIndexComponent": { "layerIndex": 2, "zIndex": 8 },
-			"OrientedBoundsComponent": { "cx": 2488.7083, "cy": 5950.7124, "ux": 1, "vx": 0, "vy": 1, "hx": 600, "hy": 413.5 },
+			"OrientedBoundsComponent": { "cx": 3135.739, "cy": 5016.339, "ux": 1, "vx": 0, "vy": 1, "hx": 600, "hy": 413.5 },
 			"PixscapeIdentityComponent": { "stableId": 894, "name": "vieux_chene" },
 			"RenderMaterialComponent": {},
 			"SpatialFootprintComponent": { "localOffsetXPx": -204.76538, "localOffsetYPx": -355.4956, "radiusPx": 143.10156 },
@@ -7876,13 +7877,13 @@
 				}
 			},
 			"TextureRegionComponent": {},
-			"TransformComponent": { "x": 2488.7083, "y": 5950.7124, "originX": 600, "originY": 413.5 }
+			"TransformComponent": { "x": 3135.739, "y": 5016.339, "originX": 600, "originY": 413.5 }
 		}
 	},
 	"513": {
 		"archetype": 16,
 		"components": {
-			"AABBComponent": { "minX": 2607.0837, "minY": 5937.4478, "maxX": 2895.0837, "maxY": 6089.4478 },
+			"AABBComponent": { "minX": 3269.039, "minY": 5000.582, "maxX": 3557.039, "maxY": 5152.582 },
 			"AnimationComponent": {
 				"reference": { "width": 288, "height": 152, "x": 144, "y": 76 },
 				"animationAssetIds": {
@@ -7891,17 +7892,66 @@
 				},
 				"currentClip": "default",
 				"fps": 6,
-				"stateTime": 288.3450395560358,
-				"frame": 2
+				"stateTime": 1908.6128083080985,
+				"frame": 11
 			},
 			"AssetRefComponent": { "assetId": 427, "atlasTag": "scene5" },
 			"DimensionsComponent": { "width": 288, "height": 152 },
 			"EntityIndexComponent": { "layerIndex": 2, "zIndex": 7 },
-			"OrientedBoundsComponent": { "cx": 2751.0837, "cy": 6013.4478, "ux": 1, "vx": 0, "vy": 1, "hx": 144, "hy": 76 },
-			"PixscapeIdentityComponent": { "stableId": 892, "name": "duo_balancier" },
+			"OrientedBoundsComponent": { "cx": 3413.039, "cy": 5076.582, "ux": 1, "vx": 0, "vy": 1, "hx": 144, "hy": 76 },
+			"PixscapeIdentityComponent": { "stableId": 892, "name": "elfes" },
 			"RenderMaterialComponent": {},
 			"TextureRegionComponent": {},
-			"TransformComponent": { "x": 2751.0837, "y": 6013.4478, "originX": 144, "originY": 76 }
+			"TransformComponent": { "x": 3413.039, "y": 5076.582, "originX": 144, "originY": 76 },
+			"VisibilityComponent": { "visible": false }
+		}
+	},
+	"514": {
+		"archetype": 17,
+		"components": {
+			"EntityIndexComponent": { "layerIndex": 2, "zIndex": 9 },
+			"ParticleEmitterComponent": { "effectPath": "fumee_elfes_duo.p", "atlasTag": "scene5", "paused": true },
+			"PixscapeIdentityComponent": { "stableId": 895, "name": "fumee_elfes_duo" },
+			"TransformComponent": { "x": 3408.5913, "y": 5091.163 }
+		}
+	},
+	"515": {
+		"archetype": 9,
+		"components": {
+			"AABBComponent": { "minX": 6694.137, "minY": 6652.8667, "maxX": 7094.137, "maxY": 7052.8667 },
+			"AssetRefComponent": { "assetId": 437, "atlasTag": "scene5" },
+			"DimensionsComponent": { "width": 400, "height": 400 },
+			"EntityIndexComponent": { "zIndex": 3 },
+			"OrientedBoundsComponent": { "cx": 6894.137, "cy": 6852.8667, "ux": 1, "vx": 0, "vy": 1, "hx": 200, "hy": 200 },
+			"PixscapeIdentityComponent": { "stableId": 897, "name": "Dolmen" },
+			"RenderMaterialComponent": {},
+			"TextureRegionComponent": {},
+			"TransformComponent": { "x": 6894.137, "y": 6852.8667, "originX": 200, "originY": 200 }
+		}
+	},
+	"516": {
+		"archetype": 16,
+		"components": {
+			"AABBComponent": { "minX": 1147.3408, "minY": 5657.1543, "maxX": 1435.3408, "maxY": 5809.1543 },
+			"AnimationComponent": {
+				"reference": { "width": 288, "height": 152, "x": 144, "y": 76 },
+				"animationAssetIds": {
+					"items": [ 426, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ],
+					"size": 1
+				},
+				"currentClip": "default",
+				"fps": 6,
+				"stateTime": 120.11729009076953,
+				"frame": 0
+			},
+			"AssetRefComponent": { "assetId": 426, "atlasTag": "scene5" },
+			"DimensionsComponent": { "width": 288, "height": 152 },
+			"EntityIndexComponent": { "layerIndex": 2, "zIndex": 10 },
+			"OrientedBoundsComponent": { "cx": 1291.3408, "cy": 5733.1543, "ux": 1, "vx": 0, "vy": 1, "hx": 144, "hy": 76 },
+			"PixscapeIdentityComponent": { "stableId": 898, "name": "duo_balancier" },
+			"RenderMaterialComponent": {},
+			"TextureRegionComponent": {},
+			"TransformComponent": { "x": 1291.3408, "y": 5733.1543, "originX": 144, "originY": 76 }
 		}
 	}
 },
@@ -8099,6 +8149,13 @@
 		"AABBComponent",
 		"VisibilityComponent",
 		"TintComponent"
+	],
+	"17": [
+		"EntityIndexComponent",
+		"TransformComponent",
+		"PixscapeIdentityComponent",
+		"VisibilityComponent",
+		"ParticleEmitterComponent"
 	]
 }
 }

@@ -19,8 +19,12 @@ import games.pixscape.runtime.component.LayerParallaxComponent;
 import games.pixscape.runtime.component.VisibilityComponent;
 import games.pixscape.runtime.component.spatial.SpatialFootprintComponent;
 import games.pixscape.runtime.engine.PixscapeEngine;
+import games.pixscape.runtime.hud.HudResources;
+import games.pixscape.runtime.hud.HudScreenRuntime;
 import games.pixscape.runtime.loading.SceneLoadHandle;
+import games.pixscape.runtime.particle.ParticleEffect;
 
+import java.lang.reflect.Field;
 import java.lang.reflect.Proxy;
 
 /** Real exported texture, native acquisition, world/HUD rendering and reward lifecycle. */
@@ -58,6 +62,9 @@ public final class GoldLootSmokeTest extends ApplicationAdapter {
             loot = engine.getWorld().getSystem(GoldLootSystem.class); loot.bind(mage);
             MonsterController.removePreviews(engine);
             step(0);
+            checkTotals(0, 0);
+            check("pieces_or_chute150.p".equals(LootKind.GOLD.effect)
+                && "diamants_chute150.p".equals(LootKind.DIAMOND.effect), "Murmures gameplay effects");
             Vector2 start = ground();
             float x = start.x + 300, y = start.y;
             loot.drop(x, y);
@@ -81,7 +88,7 @@ public final class GoldLootSmokeTest extends ApplicationAdapter {
             check(pile.getState() == GoldLootController.State.COLLECTING && mage.score() == 0, "walking over pile launches collection without immediate credit");
             check(engine.getVfxState().activeCount == 0, "collection draws only in HUD, not twice");
             Vector2[] centers = new Vector2[GoldLootSystem.COINS];
-            Disposable probe = engine.api().render().afterHud(batch -> captureCoins(pile, batch, centers));
+            Disposable probe = engine.api().render().afterHud(batch -> captureLoot(batch, centers));
             step(.35f); snapshot("gold-collecting");
             Vector2 waiting = centers[centers.length - 1], flying = centers[0];
             moveGround(x + 150, y + 100);
@@ -117,19 +124,120 @@ public final class GoldLootSmokeTest extends ApplicationAdapter {
             loot.updateLoot(.86f);
             loot.updateLoot(2);
             check(mage.score() == 80 && loot.piles.size == 0, "all arrivals count even without rendering");
+            step(0);
+            checkTotals(80, 0);
+            mixedLoot(x, y);
+            moveGround(x, y);
+            step(0);
             loot.drop(x, y);
             loot.updateLoot(.86f);
             loot.updateLoot(.7f);
-            check(mage.score() > 80 && mage.score() < 100, "late first render preserves staggered flight time");
+            check(mage.score() > 100 && mage.score() < 120, "late first render preserves staggered flight time");
             step(0);
             loot.drop(x + 300, y); // Cancel a live application copy alongside the ongoing flight.
-            score = mage.score(); loot.cancel(); step(10);
-            check(mage.score() == score && loot.piles.size == 0, "teardown cancels pending rewards");
+            ParticleEffect live = copyOf(loot.piles.peek());
+            score = mage.score();
+            mage.dispose();
+            engine.loadScene(EnchantedForestGame.SCENE);
+            loot.updateLoot(10);
+            checkTotalsAfterClose(score, live);
+            mage = null;
             System.out.println("GoldLootSmokeTest: " + assertions + " assertions passed");
         } finally { Gdx.app.exit(); }
     }
+    private void mixedLoot(float x, float y) {
+        Vector2 center = new Vector2(x + 300, y);
+        loot.giveElfGift(LootKind.DIAMOND, center, new Vector2(x + 200, y + 400), new Vector2(x + 400, y + 400), .03f);
+        loot.drop(center.x, center.y);
+        GoldLootController gems = loot.piles.first(), gold = loot.piles.peek();
+        ParticleEffect blue = copyOf(gems), yellow = copyOf(gold);
+        check(blue.getEmitters().first().getImagePaths().first().contains("diamant_bleu")
+            && yellow.getEmitters().first().getImagePaths().first().contains("piece_or"),
+            "native prepared copies use the exported diamond and gold images");
+        step(.03f);
+        moveGround(x + 600, y);
+        step(.2f);
+        check(gems.isCollectionRequested() && gold.isCollectionRequested()
+            && gems.getState() == GoldLootController.State.APPEARING, "one fast crossing reserves both falling piles");
+        checkTotals(80, 0);
+        HudScreenRuntime screens = (HudScreenRuntime) field(engine, "hudScreenRuntime");
+        HudResources resources = (HudResources) field(screens.activeScreen(), "resources");
+        screens.hide();
+        step(2);
+        check(gold.getState() == GoldLootController.State.WAITING && gems.getState() == GoldLootController.State.WAITING
+            && mage.diamonds() == 0 && mage.score() == 80, "both piles settle without a HUD");
+        screens.showBorrowing("hud/game", resources);
+        step(0);
+        checkTotals(80, 0);
+        step(.35f);
+        snapshot("mixed-loot");
+        check(released(blue) && released(yellow), "both native copies returned at HUD handoff");
+        camera.position.x += 120;
+        camera.update();
+        engine.resize(1024, 700);
+        Vector2[] centers = new Vector2[40];
+        Disposable probe = engine.api().render().afterHud(batch -> captureLoot(batch, centers));
+        step(.295f);
+        engine.render();
+        step(0);
+        probe.dispose();
+        checkTotals(80, 0);
+        check(centers[0].dst(counterCenter("label-2")) < 25 && centers[20].dst(counterCenter("label-1")) < 25,
+            "simultaneous flights approach their own counters after resize and camera movement");
+        step(.006f);
+        checkTotals(81, 1);
+        engine.getActiveHud().label("label-2").remove();
+        step(1);
+        check(mage.score() == 100 && mage.diamonds() == 1 && loot.piles.size == 1 && loot.piles.first() == gems,
+            "missing diamond destination cannot block gold or redirect diamonds");
+        screens.showBorrowing("hud/game", resources);
+        step(0);
+        checkTotals(100, 1);
+        step(1);
+        engine.render();
+        step(2);
+        checkTotals(100, 20);
+        check(loot.piles.size == 0, "HUD replacement resumes only outstanding arrivals");
+    }
+
+    private Vector2 counterCenter(String id) {
+        Label label = engine.getActiveHud().label(id);
+        Vector2 center = label.localToStageCoordinates(new Vector2(label.getWidth() / 2, label.getHeight() / 2));
+        return label.getStage().getViewport().project(center);
+    }
+
+    private void checkTotals(int gold, int diamonds) {
+        check(mage.score() == gold && mage.diamonds() == diamonds
+            && engine.getActiveHud().label("label-1").getText().toString().equals(String.valueOf(gold))
+            && engine.getActiveHud().label("label-2").getText().toString().equals(String.valueOf(diamonds))
+            && engine.getActiveHud().progressBar("progress-bar-1").getValue() == 100,
+            "independent HUD totals " + gold + "/" + diamonds + " and unchanged health");
+    }
+
+    private void checkTotalsAfterClose(int score, ParticleEffect live) {
+        check(mage.score() == score && mage.diamonds() == 20 && loot.piles.size == 0 && released(live),
+            "scene teardown releases remaining copies and cancels pending rewards");
+    }
+
+    // Test-only probes for HUD activation and native copy ownership, neither exposed by the gameplay API.
+    private static Object field(Object owner, String name) {
+        try {
+            Field f = owner.getClass().getDeclaredField(name);
+            f.setAccessible(true);
+            return f.get(owner);
+        } catch (ReflectiveOperationException e) { throw new AssertionError(e); }
+    }
+
+    private static ParticleEffect copyOf(GoldLootController pile) {
+        return (ParticleEffect) field(pile, "effect");
+    }
+
+    private static boolean released(ParticleEffect copy) {
+        return (Integer) field(copy, "index") < 0;
+    }
+
     // Sample the submitted quads during the active projection callback without drawing twice.
-    private void captureCoins(GoldLootController pile, ScreenBatch batch, Vector2[] centers) {
+    private void captureLoot(ScreenBatch batch, Vector2[] centers) {
         int[] index = {0};
         ScreenBatch capture = (ScreenBatch) Proxy.newProxyInstance(ScreenBatch.class.getClassLoader(),
             new Class<?>[]{ScreenBatch.class}, (proxy, method, args) -> {
@@ -140,11 +248,8 @@ public final class GoldLootSmokeTest extends ApplicationAdapter {
                 }
                 return null;
             });
-        Label label = engine.getActiveHud().label("label-1");
-        Vector2 target = label.localToStageCoordinates(new Vector2(label.getWidth() / 2, label.getHeight() / 2));
-        int layer = engine.api().entities().requireName("mage").renderOrder().layerIndex();
-        pile.drawHud(capture, layer, label.getStage().getViewport(), target);
-        check(index[0] == centers.length, "each coin submitted exactly once");
+        loot.drawHud(capture);
+        check(index[0] == centers.length, "each item submitted exactly once");
     }
 
     private void verifyLayerPosition(float coinX, float coinY) {
