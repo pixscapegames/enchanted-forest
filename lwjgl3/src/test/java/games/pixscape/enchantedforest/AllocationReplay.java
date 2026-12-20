@@ -15,16 +15,14 @@ import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.sun.management.ThreadMXBean;
 import games.pixscape.runtime.component.AssetRefComponent;
+import games.pixscape.runtime.component.PixscapeIdentityComponent;
 import games.pixscape.runtime.component.TiledLayerComponent;
 import games.pixscape.runtime.engine.PixscapeEngine;
 import games.pixscape.runtime.loading.SceneLoadHandle;
+import games.pixscape.runtime.loading.SceneLoadPhase;
 import games.pixscape.runtime.system.RenderParticleSyncSystem;
-import games.pixscape.runtime.system.RenderTiledSyncSystem;
-import games.pixscape.runtime.system.TiledAnimationSystem;
 import games.pixscape.runtime.tiled.TileChunk;
-import games.pixscape.runtime.tiled.animation.TileAnimationDef;
 import games.pixscape.runtime.tiled.animation.TileAnimationDefData;
-import games.pixscape.runtime.tiled.animation.TileAnimationLookup;
 import jdk.jfr.Recording;
 
 import java.io.File;
@@ -113,6 +111,8 @@ public final class AllocationReplay extends ApplicationAdapter {
         System.out.println(Gdx.gl.glGetString(GL20.GL_RENDERER) + " empty=" + empty + " positive=" + positive);
         MathUtils.random.setSeed(SEED);
         engine.setPreRenderSystemCustomizer(builder -> builder.with(new GoldLootSystem(engine)));
+        // A stopped trail can still fade while the next dash starts.
+        engine.setParticleReserve(MageEffects.TRAIL, 2);
         engine.loadProject(Gdx.files.internal("."));
         engine.resize(960, 540);
         camera.zoom = ForestBounds.CAMERA_ZOOM;
@@ -123,6 +123,9 @@ public final class AllocationReplay extends ApplicationAdapter {
     @Override public void render() {
         loads++;
         loading.update();
+        if (!declared && loading.phase() == SceneLoadPhase.RUNTIME) {
+            declareGroundAnimation();
+        }
         if (loading.isFailed()) {
             throw new IllegalStateException(loading.failure());
         }
@@ -142,6 +145,37 @@ public final class AllocationReplay extends ApplicationAdapter {
         Field f = owner.getClass().getDeclaredField(name);
         f.setAccessible(true);
         return f.get(owner);
+    }
+
+    private boolean declared;
+
+    // Step zero materializes the map. Declare playback before persistent geometry preparation.
+    private void declareGroundAnimation() {
+        com.artemis.World world = engine.getWorld();
+        IntBag ids = world.getAspectSubscriptionManager().get(
+            Aspect.all(TiledLayerComponent.class, PixscapeIdentityComponent.class)).getEntities();
+        for (int i = 0; i < ids.size(); i++) {
+            int id = ids.get(i);
+            if (!"Sol".equals(world.getMapper(PixscapeIdentityComponent.class).get(id).name)) {
+                continue;
+            }
+            TiledLayerComponent layer = world.getMapper(TiledLayerComponent.class).get(id);
+            if (layer.data == null) {
+                return;
+            }
+            declared = true;
+            if (layer.data.animatedChunkCount() == 0) {
+                TileAnimationDefData data = new TileAnimationDefData();
+                data.baseTileAssetId = layer.data.getTile(8, 8);
+                data.id = data.baseTileAssetId;
+                data.frameAssetIds = new int[]{data.baseTileAssetId, layer.data.getTile(9, 8)};
+                data.frameDurationsMs = new int[]{100, 100};
+                engine.getAnimatedTileRegistry().put(data);
+                world.getSystem(games.pixscape.runtime.system.TiledAnimationSystem.class).prepareLayer(layer);
+            }
+            return;
+        }
+        throw new AssertionError("Missing Sol layer");
     }
 
     private void prepare() throws Exception {
@@ -181,20 +215,6 @@ public final class AllocationReplay extends ApplicationAdapter {
         monsters.setLoot(loot);
         int ground = engine.api().entities().requireName("Sol").entityId();
         TiledLayerComponent layer = engine.getWorld().getMapper(TiledLayerComponent.class).get(ground);
-        // Murmures has a static ground atlas. Animate two existing cells in memory only.
-        if (layer.data.animatedChunkCount() == 0) {
-            TileAnimationDefData data = new TileAnimationDefData();
-            data.id = 1;
-            data.baseTileAssetId = layer.data.getTile(8, 8);
-            data.frameAssetIds = new int[]{data.baseTileAssetId, layer.data.getTile(9, 8)};
-            data.frameDurationsMs = new int[]{100, 100};
-            TileAnimationDef animation = new TileAnimationDef(data);
-            TileAnimationLookup lookup = id -> id == data.baseTileAssetId ? animation : null;
-            TiledAnimationSystem playback = engine.getWorld().getSystem(TiledAnimationSystem.class);
-            playback.setAnimatedTileLookup(lookup);
-            engine.getWorld().getSystem(RenderTiledSyncSystem.class).setAnimatedTileLookup(lookup);
-            playback.prepareLayer(layer);
-        }
         chunk = layer.data.animatedChunkAt(0);
         cell = chunk.animatedLocalIndices.first();
         System.out.println("READY loads=" + loads + " animated=" + chunk.animatedLocalIndices.size);
@@ -267,7 +287,9 @@ public final class AllocationReplay extends ApplicationAdapter {
         Object availability = field(engine.getWorld().getSystem(RenderParticleSyncSystem.class), "particleAvailability");
         Field constructions = availability.getClass().getDeclaredField("effectConstructionCount");
         constructions.setAccessible(true);
-        System.out.println("Prepared effects=" + constructions.getInt(availability));
+        int preparedEffects = constructions.getInt(availability);
+        int preparedRevision = lit ? engine.getFrameQueue().lighting.staticCasterRevision : 0;
+        System.out.println("Prepared effects=" + preparedEffects);
         AssetRefComponent asset = engine.getWorld().getMapper(AssetRefComponent.class).get(mage.actor().entityId());
         Recording recording = null;
         if (Boolean.getBoolean("profile")) {
@@ -317,6 +339,9 @@ public final class AllocationReplay extends ApplicationAdapter {
             row[18] = removed;
             row[19] = callbackBytes;
             row[20] = detail ? d - worldEnd : 0;
+            if (row[16] != preparedEffects || row[13] != preparedRevision) {
+                throw new AssertionError("Unexpected effect construction or static index rebuild at " + i);
+            }
             if (engine.isLightingEnabled() != lit || engine.isForwardLighting() != forward
                 || engine.getRenderStats().forwardLighting != forward || lit && (row[12] == 0
                 || engine.getFrameQueue().lighting.lights.size != 1 || engine.getFrameQueue().lighting.lights.first().quality == 0)) {
