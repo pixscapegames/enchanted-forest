@@ -5,15 +5,15 @@ import com.badlogic.gdx.math.Vector2;
 import games.pixscape.runtime.api.AnimationRef;
 import games.pixscape.runtime.api.EntityRef;
 import games.pixscape.runtime.api.ParticleRef;
-import games.pixscape.runtime.api.TransformFacade;
+import games.pixscape.runtime.api.ParticleSource;
+import games.pixscape.runtime.api.ParticlesAPI;
 import games.pixscape.runtime.component.DimensionsComponent;
-import games.pixscape.runtime.component.ParticleOverridesComponent;
 import games.pixscape.runtime.engine.PixscapeEngine;
 import games.pixscape.runtime.system.RenderParticleSyncSystem;
 import games.pixscape.runtime.particle.ParticleEffect;
 import games.pixscape.runtime.particle.ParticleEmitter;
 import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.utils.Array;
+import com.badlogic.gdx.utils.LongArray;
 
 /** Anchors and effect lifecycle; never selects the mage's animation. */
 final class MageEffects {
@@ -40,13 +40,16 @@ final class MageEffects {
     private final MagePose transform;
     private final DimensionsComponent dimensions;
     private final ParticleEffect spellDefinition = new ParticleEffect();
-    private final Array<ParticleRef> spells = new Array<>();
+    private final LongArray spells = new LongArray(1);
+    private final ParticleSource trails, projectiles;
+    private final ParticleSource.Initializer leftSpell = effect -> orientSpell(effect, true);
+    private final ParticleSource.Initializer rightSpell = effect -> orientSpell(effect, false);
     int totalEmissions;
     private final int mageLayer, air, ground, vortexAsset;
     private final Vector2 point = new Vector2();
     private AnimationRef vortex;
-    private ParticleRef stars, waves, trail;
-    private TransformFacade trailTransform;
+    private ParticleRef stars, waves;
+    private long trail;
     interface SpellListener { void emitted(float x, float y, boolean left, float ageWithinUpdate); }
     private SpellListener spellListener;
     void setSpellListener(SpellListener listener) { spellListener = listener; }
@@ -64,12 +67,14 @@ final class MageEffects {
         if (!(ground < mageLayer && mageLayer < air))
             throw new IllegalStateException("Required layer order: ground effects < mage < air");
         vortexAsset = engine.api().animations().definition(VORTEX).assetId();
-        RenderParticleSyncSystem particles = engine.getWorld().getSystem(RenderParticleSyncSystem.class);
-        particles.requirePrepared(engine.getCurrentSceneAtlasTag(), SPELL_EFFECT);
+        RenderParticleSyncSystem sync = engine.getWorld().getSystem(RenderParticleSyncSystem.class);
+        ParticlesAPI particles = engine.api().particles();
+        projectiles = particles.createSource(SPELL_EFFECT).layer(air);
         spellDefinition.loadEmitters(Gdx.files.internal(PixscapeEngine.RUNTIME_DIR_NAME + "/effects/" + SPELL_EFFECT));
-        particles.requirePrepared(engine.getCurrentSceneAtlasTag(), STARS);
-        particles.requirePrepared(engine.getCurrentSceneAtlasTag(), WAVES);
-        particles.requirePrepared(engine.getCurrentSceneAtlasTag(), TRAIL);
+        sync.requirePrepared(engine.getCurrentSceneAtlasTag(), STARS);
+        sync.requirePrepared(engine.getCurrentSceneAtlasTag(), WAVES);
+        trails = particles.createSource(TRAIL).layer(ground).order(0)
+                .ignoreAmbientLighting(true).size(TRAIL_SIZE).loop(true);
     }
 
     void followWalk(float dx, float dy, float walkDistance) {
@@ -83,25 +88,16 @@ final class MageEffects {
         float back = TRAIL_BEHIND / (float) Math.sqrt(distance2);
         point.set(transform.groundX() - dx * back, transform.groundY() + TRAIL_HEIGHT - dy * back);
         engine.api().layers().convertPoint(mageLayer, ground, point);
-        if (trail != null && trail.entity().exists()) {
-            trailTransform.setPosition(point.x, point.y);
-            return;
+        if (trails.isActive(trail)) {
+            trails.setPosition(trail, point.x, point.y);
+        } else {
+            trail = trails.play(point.x, point.y);
         }
-        trail = engine.api().particles().spawn(TRAIL, point.x, point.y);
-        // Bind the lazy facade while creating the source, before its first moving frame.
-        trailTransform = trail.transform();
-        trail.entity().renderOrder().set(ground, 0);
-        trail.particles().setIgnoreAmbientLighting(true);
-        // Keep the small sparks legible at the gameplay zoom without changing the pooled emitters.
-        engine.api().ecs().mapper(ParticleOverridesComponent.class).create(trail.entityId()).sizeMul = TRAIL_SIZE;
-        trail.loop(true).play();
     }
 
     void finishTrail() {
-        if (trail == null) return;
-        if (trail.entity().exists()) trail.complete();
-        trail = null;
-        trailTransform = null;
+        trails.complete(trail);
+        trail = 0;
     }
 
     private void setHandPoint(boolean left, float artX, float artY) {
@@ -121,9 +117,7 @@ final class MageEffects {
 
     void emit(boolean left, float ageWithinUpdate) {
         setHandPoint(left, HAND_X, HAND_Y);
-        ParticleRef spell = engine.api().particles().oneshot(SPELL_EFFECT, point.x, point.y);
-        spell.entity().renderOrder().set(air, 0);
-        orientSpell(spell.particles().prepareEffect(), left);
+        long spell = projectiles.oneshot(point.x, point.y, left ? leftSpell : rightSpell);
         spells.add(spell);
         totalEmissions++;
         if (spellListener != null) spellListener.emitted(point.x, point.y, left, ageWithinUpdate);
@@ -197,11 +191,15 @@ final class MageEffects {
     boolean hasVortex() { return vortex != null && vortex.entity().exists(); }
     void update() {
         for (int i = spells.size - 1; i >= 0; i--) {
-            if (!spells.get(i).entity().exists()) spells.removeIndex(i);
+            if (!projectiles.isActive(spells.get(i))) {
+                spells.removeIndex(i);
+            }
         }
     }
     int activeSpellCount() { return spells.size; }
-    ParticleRef spell(int index) { return spells.get(index); }
+    int spellEntityId(int index) {
+        return projectiles.entityId(spells.get(index));
+    }
     int vortexEntityId() { return vortex == null ? -1 : vortex.entityId(); }
     void stopVortex() {
         if (vortex != null) vortex.remove();
@@ -209,12 +207,13 @@ final class MageEffects {
     }
     void dispose() {
         spellListener = null;
-        if (trail != null && trail.entity().exists()) trail.remove();
-        trail = null;
-        trailTransform = null;
+        trails.remove(trail);
+        trail = 0;
         stopVortex();
         stopIncantation();
-        for (ParticleRef spell : spells) spell.remove();
+        for (int i = 0; i < spells.size; i++) {
+            projectiles.remove(spells.get(i));
+        }
         spells.clear();
         spellDefinition.dispose();
     }

@@ -40,8 +40,8 @@ public class EnchantedForestGame extends ApplicationAdapter {
         engine.setPreRenderSystemCustomizer(builder -> builder.with(new GoldLootSystem(engine)));
         FileHandle project = Gdx.files.internal(PixscapeEngine.RUNTIME_DIR_NAME + "/project.json");
         // A stopped trail can still fade while the next dash starts.
-        engine.setParticleReserve(MageEffects.TRAIL, 2);
-        engine.setVfxReserve(4096);
+        engine.prepareParticlePool(MageEffects.TRAIL, 2)
+                .setVfxReserve(4096);
         engine.loadProject(project.parent().parent());
         resize(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
         // Allow browser asset requests to complete between frames.

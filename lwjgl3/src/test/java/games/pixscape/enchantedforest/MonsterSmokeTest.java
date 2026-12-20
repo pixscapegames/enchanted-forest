@@ -227,7 +227,11 @@ public final class MonsterSmokeTest extends ApplicationAdapter {
 
             monster.dispose();
             monster = new MonsterController(engine, mageController, follow.bounds);
-            monster.dispose(); step(0, 0, 10);
+            checkFlightReuse();
+            monster.emitted(0, 0, false, 0);
+            monster.dispose();
+            monster.dispose();
+            step(0, 0, 10);
             check(monster.spawnCount == 0 && monster.activeShots() == 0, "disposal cancels pending spawn and projectiles");
             expectHud(0, 80); // Combat alone never awards points.
             for (int i = 0; i < 10; i++) {
@@ -320,6 +324,42 @@ public final class MonsterSmokeTest extends ApplicationAdapter {
         Pixmap p = ScreenUtils.getFrameBufferPixmap(0, 0, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
         PixmapIO.writePNG(Gdx.files.local("../validation/local/" + name + ".png"), p, -1, true); p.dispose();
     }
+    private void checkFlightReuse() {
+        try {
+            java.lang.reflect.Field field = MonsterController.class.getDeclaredField("shots");
+            field.setAccessible(true);
+            com.badlogic.gdx.utils.Array<?> active = (com.badlogic.gdx.utils.Array<?>) field.get(monster);
+            java.util.Set<Object> original = new java.util.HashSet<>();
+            Object storage = null;
+            long previous = 0;
+            for (int burst = 0; burst < 2; burst++) {
+                for (int i = 0; i < 12; i++) {
+                    monster.emitted(i, -5000, (i & 1) != 0, .03f);
+                }
+                check(active.size == 12, "independent flights beyond reserve");
+                if (burst == 0) {
+                    storage = active.items;
+                } else {
+                    check(storage == active.items, "second burst retains active storage");
+                }
+                monster.update(.01f);
+                for (int i = 0; i < active.size; i++) {
+                    Object flight = active.get(i);
+                    check(burst == 0 ? original.add(flight) : original.remove(flight), "unique loan per flight");
+                    java.lang.reflect.Field member = flight.getClass().getDeclaredField("jet");
+                    member.setAccessible(true);
+                    SpellJet jet = (SpellJet) member.get(flight);
+                    check(jet.id == ++previous && jet.x == i && jet.age == .03f && jet.previousAge == 0,
+                        "shot order and initial advance");
+                }
+                monster.update(1f);
+                check(active.size == 0, "whole burst expires without impact");
+            }
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
+    }
+
     private void check(boolean value, String message) { assertions++; if (!value) throw new AssertionError(message); }
     @Override public void dispose() {
         if (monster != null) monster.dispose();

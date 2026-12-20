@@ -6,12 +6,15 @@ package games.pixscape.enchantedforest;
  */
 final class SpellJet {
     static final float HALF_WIDTH = 32; // Deliberately simple 64-pixel gameplay band.
-    final long id;
-    final float x, y, sign, speed, life, emissionSeconds, endSpeed, halfLength;
+    long id;
+    float x, y, sign, speed, life, emissionSeconds, endSpeed, halfLength;
     float age, previousAge;
     boolean consumed;
-    SpellJet(long id, float x, float y, boolean left, float speed, float life, float emissionSeconds,
+    void reset(long id, float x, float y, boolean left, float speed, float life, float emissionSeconds,
              float endSpeed, float halfLength) {
+        age = 0;
+        previousAge = 0;
+        consumed = false;
         this.id = id; this.x = x; this.y = y; sign = left ? -1 : 1;
         this.speed = speed; this.life = life; this.emissionSeconds = emissionSeconds;
         this.endSpeed = endSpeed; this.halfLength = halfLength;

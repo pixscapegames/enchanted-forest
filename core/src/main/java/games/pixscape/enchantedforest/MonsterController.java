@@ -7,6 +7,7 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Array;
+import com.badlogic.gdx.utils.Pool;
 import games.pixscape.runtime.animation.AnimationDef;
 import games.pixscape.runtime.api.*;
 import games.pixscape.runtime.component.GameObjectComponent;
@@ -50,7 +51,13 @@ final class MonsterController implements MageEffects.SpellListener, MonsterSpawn
     private QuadDeformFacade visualQuad;
     private final float[] bodyBox = new float[4];
     private int appliedRevision = -1;
-    private final Array<Flight> shots = new Array<>();
+    private final Array<Flight> shots = new Array<>(1);
+    private final Pool<Flight> flights = new Pool<Flight>(1) {
+        @Override
+        protected Flight newObject() {
+            return new Flight();
+        }
+    };
     private long nextShotId;
     private float rotationHitCooldown;
     private float speed, life, emission, endSpeed, halfLength;
@@ -66,6 +73,8 @@ final class MonsterController implements MageEffects.SpellListener, MonsterSpawn
     }
     MonsterController(PixscapeEngine engine, MageController mageController, ForestBounds background,
             MonsterGroup group, float size, int preferredSide, MonsterKind kind) {
+        // Each listener sweeps its own jet, even when one cast reaches the entire group.
+        flights.fill(1);
         this.group = group; this.size = size; this.preferredSide = preferredSide;
         this.kind = kind; attacks = new AnimationDef[kind.attackCount];
         this.mageController = mageController;
@@ -176,7 +185,9 @@ final class MonsterController implements MageEffects.SpellListener, MonsterSpawn
                     acceptedHits++;
                 }
             }
-            if (shot.jet.expired() || shot.jet.consumed) shots.removeIndex(i);
+            if (shot.jet.expired() || shot.jet.consumed) {
+                flights.free(shots.removeIndex(i));
+            }
         }
         int strike = mageController.staffImpactDirection();
         if (strike != 0 && wasTouchable && brain.touchable()) strikeWithStaff(strike);
@@ -310,8 +321,11 @@ final class MonsterController implements MageEffects.SpellListener, MonsterSpawn
     }
     @Override public void emitted(float x, float y, boolean left, float ageWithinUpdate) {
         if (disposed) return;
-        shots.add(new Flight(new SpellJet(++nextShotId, x, y, left, speed, life, emission, endSpeed,
-            halfLength), ageWithinUpdate));
+        Flight flight = flights.obtain();
+        flight.jet.reset(++nextShotId, x, y, left, speed, life, emission, endSpeed, halfLength);
+        flight.first = true;
+        flight.initialAge = ageWithinUpdate;
+        shots.add(flight);
     }
     EntityRef visual() { return visual; }
     GameObjectInstance instance() { return instance; }
@@ -321,14 +335,14 @@ final class MonsterController implements MageEffects.SpellListener, MonsterSpawn
         if (disposed) return;
         disposed = true; brain.cancel();
         if (group == null) mageEffects.setSpellListener(null);
+        flights.freeAll(shots);
         shots.clear();
         if (instance != null) instance.despawn();
         instance = null; visual = null; tilt = null; visualQuad = null;
     }
     private static final class Flight {
-        final SpellJet jet;
-        final float initialAge;
-        boolean first = true;
-        Flight(SpellJet jet, float initialAge) { this.jet = jet; this.initialAge = initialAge; }
+        final SpellJet jet = new SpellJet();
+        float initialAge;
+        boolean first;
     }
 }

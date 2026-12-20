@@ -91,7 +91,7 @@ public final class MageActionsSmokeTest extends ApplicationAdapter {
 
             controller.transform().setPosition(x, y);
             cast(RIGHT, "mage-spell-right");
-            ParticleRef right = controller.effects().spell(0);
+            EntityRef right = engine.api().entities().requireEntityId(controller.effects().spellEntityId(0));
             float rightX = right.transform().x(), rightY = right.transform().y();
             int count = controller.effects().totalEmissions;
             step(LEFT, SPELL, .1f);
@@ -104,9 +104,9 @@ public final class MageActionsSmokeTest extends ApplicationAdapter {
             check(controller.effects().totalEmissions == count, "held Space cannot repeat after completion");
             step(0, 0, 1);
             step(0, 0, 0);
-            check(controller.effects().activeSpellCount() == 0 && !right.entity().exists(), "completed particles automatically removed");
+            check(controller.effects().activeSpellCount() == 0 && !right.exists(), "completed particles automatically removed");
             cast(LEFT, "mage-spell-left");
-            ParticleRef left = controller.effects().spell(0);
+            EntityRef left = engine.api().entities().requireEntityId(controller.effects().spellEntityId(0));
             near(left.transform().x() + rightX, 2 * controller.transform().x(), "mirrored spell origins");
             check(Math.abs(left.transform().y() - rightY) < .2f, "left hand height matches right");
             ParticleEmitterComponent lc = engine.getWorld().getMapper(ParticleEmitterComponent.class).get(left.entityId());
@@ -114,7 +114,7 @@ public final class MageActionsSmokeTest extends ApplicationAdapter {
             ParticleEffect nativeLeft = left.particles().prepareEffect();
             near(nativeLeft.findEmitter("Eclairs_cyan").getAngle().getHighMin(), 169, "left cyan emitter points left");
             controller.effects().emit(false, 0);
-            ParticleRef simultaneousRight = controller.effects().spell(controller.effects().activeSpellCount() - 1);
+            EntityRef simultaneousRight = engine.api().entities().requireEntityId(controller.effects().spellEntityId(controller.effects().activeSpellCount() - 1));
             ParticleEffect nativeRight = simultaneousRight.particles().prepareEffect();
             check(nativeLeft != nativeRight, "simultaneous shots own separate native instances");
             near(nativeRight.findEmitter("Eclairs_cyan").getAngle().getHighMin(), -11, "right cyan emitter preserves authored direction");
@@ -135,7 +135,7 @@ public final class MageActionsSmokeTest extends ApplicationAdapter {
             for (int i = 0; i < 6; i++) {
                 boolean toLeft = i % 2 == 0;
                 controller.effects().emit(toLeft, 0);
-                ParticleRef shot = controller.effects().spell(controller.effects().activeSpellCount() - 1);
+                EntityRef shot = engine.api().entities().requireEntityId(controller.effects().spellEntityId(controller.effects().activeSpellCount() - 1));
                 ParticleEffect nativeShot = shot.particles().prepareEffect();
                 reused |= nativeShot == previousPooled;
                 near(nativeShot.findEmitter("Eclairs_cyan").getAngle().getLowMin(), toLeft ? 180 : 0,
@@ -284,8 +284,8 @@ public final class MageActionsSmokeTest extends ApplicationAdapter {
         check(mage.animation().frame() == MageEffects.RELEASE_FRAME, "release frame visible at marker");
         near(controller.transform().x(), x, "spell freezes X");
         near(controller.transform().y(), y, "spell freezes Y");
-        ParticleRef effect = controller.effects().spell(controller.effects().activeSpellCount() - 1);
-        check(effect.entity().renderOrder().layerIndex() > mage.renderOrder().layerIndex(), "spell in air above mage");
+        EntityRef effect = engine.api().entities().requireEntityId(controller.effects().spellEntityId(controller.effects().activeSpellCount() - 1));
+        check(effect.renderOrder().layerIndex() > mage.renderOrder().layerIndex(), "spell in air above mage");
         near(effect.transform().x() - x, side == LEFT ? -43 : 43, "spell X at fingertip flash");
         near(effect.transform().y() - y, 23, "spell Y at fingertip flash");
         snapshot(screenshot);
@@ -293,7 +293,7 @@ public final class MageActionsSmokeTest extends ApplicationAdapter {
         assertTravel(effect, side == LEFT);
     }
 
-    private void assertTravel(ParticleRef effect, boolean left) {
+    private void assertTravel(EntityRef effect, boolean left) {
         VfxRenderState vfx = engine.getVfxState();
         boolean outward = false;
         for (int i = 0; i < vfx.activeCount; i++) {

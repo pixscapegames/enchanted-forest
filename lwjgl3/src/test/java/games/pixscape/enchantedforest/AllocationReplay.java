@@ -112,7 +112,7 @@ public final class AllocationReplay extends ApplicationAdapter {
         MathUtils.random.setSeed(SEED);
         engine.setPreRenderSystemCustomizer(builder -> builder.with(new GoldLootSystem(engine)));
         // A stopped trail can still fade while the next dash starts.
-        engine.setParticleReserve(MageEffects.TRAIL, 2);
+        engine.prepareParticlePool(MageEffects.TRAIL, 2);
         engine.loadProject(Gdx.files.internal("."));
         engine.resize(960, 540);
         camera.zoom = ForestBounds.CAMERA_ZOOM;

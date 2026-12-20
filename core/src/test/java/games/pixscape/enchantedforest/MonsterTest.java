@@ -275,6 +275,17 @@ public final class MonsterTest {
             check(!miss.hit(target - 20, 400, target + 20, 500), "vertical body miss");
             check(miss.expired(), "expired jet retired");
         }
+        SpellJet reused = jet(false);
+        reused.advance(.5f);
+        reused.advance(.1f);
+        check(reused.hit(-100, 50, 2000, 110), "first incarnation consumed");
+        reused.reset(2, 50, 60, true, 250, .4f, .1f, .25f, 10);
+        check(reused.id == 2 && reused.x == 50 && reused.y == 60 && reused.sign == -1
+            && reused.speed == 250 && reused.life == .4f && reused.emissionSeconds == .1f
+            && reused.endSpeed == .25f && reused.halfLength == 10 && !reused.consumed
+            && reused.previousAge == 0 && reused.age == 0, "fresh swept envelope after reuse");
+        reused.advance(2);
+        check(reused.hit(-10, 55, 0, 65), "last sweep still hits after a large delta");
         SpellJet slow = jet(false), fast = jet(false);
         for (int i = 0; i < 30; i++) slow.advance(.01f);
         fast.advance(.3f);
@@ -304,7 +315,11 @@ public final class MonsterTest {
         System.out.println("HURT travel: " + distance + " px");
         return distance;
     }
-    private static SpellJet jet(boolean left) { return new SpellJet(1, 0, 100, left, 3312.5f, .485f, .18f, .12f, 105); }
+    private static SpellJet jet(boolean left) {
+        SpellJet jet = new SpellJet();
+        jet.reset(1, 0, 100, left, 3312.5f, .485f, .18f, .12f, 105);
+        return jet;
+    }
     private static void near(float a, float b, String message) { check(Math.abs(a - b) < .002f, message); }
     private static void check(boolean value, String message) { assertions++; if (!value) throw new AssertionError(message); }
 }
