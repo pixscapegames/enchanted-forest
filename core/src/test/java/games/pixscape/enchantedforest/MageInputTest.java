@@ -103,9 +103,9 @@ public final class MageInputTest {
         MageIntent sample = input.read(touch, true);
         check(sample.buttons == (ROTATION | STAFF | SPELL), "keyboard and touch combine");
         actions.update(1, sample.buttons);
-        check(actions.started == SPELL && actions.emit, "touch spell takes priority over Enter and B");
+        check(actions.started == Action.SPELL && actions.emit, "touch spell takes priority over Enter and B");
         actions.update(1, input.read(touch, true).buttons);
-        check(actions.started == 0 && sample.buttons == (ROTATION | STAFF), "held losers never retrigger");
+        check(actions.started == Action.NONE && sample.buttons == (ROTATION | STAFF), "held losers never retrigger");
         keys[Keys.ENTER] = false;
         check(input.read(touch, true).buttons == STAFF, "B alone");
         actions.update(0, sample.buttons);
@@ -113,7 +113,7 @@ public final class MageInputTest {
         tap();
         tap();
         actions.update(0, input.read(touch, true).buttons);
-        check(actions.started == ROTATION, "fresh Enter takes priority over double tap");
+        check(actions.started == Action.ROTATION, "fresh Enter takes priority over double tap");
         keys[Keys.ENTER] = keys[Keys.B] = false;
         check(input.read(touch, false).buttons == 0, "no stale action");
     }
@@ -132,6 +132,15 @@ public final class MageInputTest {
         keys[Keys.SPACE] = false;
         now += 300_000_000L;
         check(input.read(touch, true).buttons == 0, "busy tap never queued");
+        touch.touchDown(0, 0, 0, 0);
+        input.read(touch, false);
+        touch.touchUp(0, 0, 0, 0);
+        now += 300_000_000L;
+        check(input.read(touch, true).buttons == 0, "a tap begun while busy cannot finish after recovery");
+        tap();
+        tap();
+        check(input.read(touch, false).buttons == 0 && input.read(touch, true).buttons == 0,
+            "a rejected double tap cannot turn into a delayed chant");
 
         MageLocomotion motion = new MageLocomotion(.4f, .7f);
         MageActions actions = new MageActions(1, .5f, 1, .5f);
@@ -140,20 +149,20 @@ public final class MageInputTest {
         keys[Keys.RIGHT] = keys[Keys.LEFT] = keys[Keys.B] = keys[Keys.SPACE] = true;
         motion.update(input.read(touch, true), .1f);
         actions.update(0, sample.buttons);
-        check(motion.dx == 0 && actions.started == 0, "focus return suppresses held input");
+        check(motion.dx == 0 && actions.started == Action.NONE, "focus return suppresses held input");
         keys[Keys.LEFT] = keys[Keys.SPACE] = false;
         motion.update(input.read(touch, true), .1f);
         actions.update(0, sample.buttons);
         keys[Keys.SPACE] = true;
         actions.update(0, input.read(touch, true).buttons);
-        check(motion.dx == 0 && actions.started == 0, "partial release cannot rearm");
+        check(motion.dx == 0 && actions.started == Action.NONE, "partial release cannot rearm");
         keys[Keys.RIGHT] = keys[Keys.B] = keys[Keys.SPACE] = false;
         motion.update(input.read(touch, true), .1f);
         actions.update(0, sample.buttons);
         keys[Keys.RIGHT] = keys[Keys.SPACE] = true;
         motion.update(input.read(touch, true), .1f);
         actions.update(0, sample.buttons);
-        check(motion.dx == 1 && actions.started == SPELL, "fresh presses after full release");
+        check(motion.dx == 1 && actions.started == Action.SPELL, "fresh presses after full release");
     }
 
     private void tap() {

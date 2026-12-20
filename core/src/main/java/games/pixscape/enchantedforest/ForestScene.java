@@ -58,8 +58,8 @@ final class ForestScene implements GameScene {
 
     @Override public void update(float seconds, boolean inputEnabled) {
         if (inputEnabled) {
-            MageIntent intent = input.read(touch, mage.canStartAction());
-            mage.update(seconds, intent);
+            // Discard pending taps while busy, but keep sampling held keys and steering.
+            mage.update(seconds, input.read(touch, mage.canStartAction()));
         }
         camera.follow();
         elves.update(seconds);

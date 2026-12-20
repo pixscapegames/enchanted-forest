@@ -185,6 +185,7 @@ public final class MageActionsSmokeTest extends ApplicationAdapter {
                 "arrows resume after hurt without queuing held spell");
             step(0, 0, 0); step(0, ROTATION, .1f);
             check(controller.receiveHit(-1, 0), "impact interrupts vortex");
+            check(!controller.rotationContactActive(), "a hit immediately cancels rotation contact");
             step(0, 0, .1f); expect("mage_hurt");
             check(!controller.effects().hasVortex() && !mage.sprite().flipX(), "vortex removed, opposite hurt facing correct");
             step(0, 0, .6f);
@@ -196,6 +197,7 @@ public final class MageActionsSmokeTest extends ApplicationAdapter {
             step(0, 0, 0);
             check(!vortex.exists(), "cancellation removes vortex");
             checkActionFacing();
+            checkInterruptionsAndRecovery();
             step(0, ROTATION, 0);
             vortex = engine.api().entities().requireEntityId(controller.effects().vortexEntityId());
             mage.remove();
@@ -292,6 +294,46 @@ public final class MageActionsSmokeTest extends ApplicationAdapter {
         step(RIGHT | LEFT, STAFF, 1);
         check(controller.staffImpactDirection() == -1, "opposite directions preserve the last staff side");
         step(0, 0, 0);
+    }
+
+    private void checkInterruptionsAndRecovery() {
+        step(RIGHT, 0, .05f);
+        step(UP, 0, .03f);
+        expect("mage_rot_up");
+        float x = controller.transform().x(), y = controller.transform().y();
+        step(LEFT, STAFF, 0);
+        step(UP, 0, .1f);
+        step(UP, SPELL, 1);
+        expect("mage_walk_up");
+        check(controller.transform().x() == x && controller.transform().y() == y,
+            "the end of a strike restores walking without moving or resuming the pivot");
+        check(controller.staffImpactDirection() == -1, "skipped staff marker uses the locked direction");
+        step(UP, SPELL, .01f);
+        check(controller.transform().y() > y && controller.canStartAction(),
+            "movement resumes on the next step without a queued spell");
+
+        step(0, 0, 0);
+        step(LEFT, STAFF, .01f);
+        check(controller.receiveHit(1, 0), "hit interrupts wind-up");
+        step(0, 0, 1);
+        check(controller.staffImpactDirection() == 0, "interrupted wind-up cannot hit");
+        step(0, 0, 0);
+        float fps = engine.api().animations().definition("mage_baton").fps() * AnimationSpeed.MAGE;
+        step(RIGHT, STAFF, STAFF_CONTACT_FRAME / fps);
+        check(mage.animation().frame() == STAFF_CONTACT_FRAME, "staff displays its contact frame");
+        check(controller.receiveHit(-1, 0) && controller.staffImpactDirection() == 1,
+            "all enemies can read a published strike even after a hit");
+        step(0, 0, 1);
+        check(controller.staffImpactDirection() == 0, "a published strike expires on the next step");
+
+        step(0, 0, 0);
+        int shots = controller.effects().totalEmissions;
+        step(0, SPELL, releaseTime());
+        check(controller.receiveHit(1, 0) && controller.effects().activeSpellCount() == 1,
+            "interrupting the recovery leaves an emitted spell alive");
+        step(0, 0, 1);
+        step(0, 0, 0);
+        check(controller.effects().totalEmissions == shots + 1, "recovery cannot re-emit the spell");
     }
 
     private void checkSpellCalibration() {
