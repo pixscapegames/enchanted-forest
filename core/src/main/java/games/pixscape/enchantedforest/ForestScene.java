@@ -44,8 +44,8 @@ final class ForestScene implements GameScene {
     }
 
     void populate(long flightSeed, Random spawns) {
-        mage = new MageController(engine, progress);
         ForestBounds terrain = ForestBounds.fromGround(engine);
+        mage = new MageController(engine, progress, terrain);
         camera = new ForestCamera(terrain, engine.getCamera(), mage.transform());
         flyingCreatures = FlyingCreatureController.createAll(engine, terrain, flightSeed);
         monsters = new MonsterGroup(engine, mage, terrain, spawns);

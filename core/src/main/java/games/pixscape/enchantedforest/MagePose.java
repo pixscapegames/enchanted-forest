@@ -7,12 +7,13 @@ import games.pixscape.runtime.api.TransformFacade;
 /** World pose of the animated member. Only its Game Object moves during play. */
 final class MagePose {
     private final TransformFacade root, member;
-    private final Vector2 offset, footOffset;
-    private final boolean rootContact;
+    private final Vector2 offset, ownerOffset, footOffset;
+    private final ForestBounds footLimits;
+    private final Vector2 feet = new Vector2();
     final int layer;
     final float footRadius;
 
-    MagePose(EntityRef actor) {
+    MagePose(EntityRef actor, ForestBounds terrain) {
         layer = actor.renderOrder().layerIndex();
         EntityRef parent = actor.parent();
         if (parent == null || parent.parent() != null)
@@ -29,21 +30,38 @@ final class MagePose {
         }
         // World-pixel offsets rotate with the owner, independently of image scale.
         boolean inherited = owner.entityId() == parent.entityId();
+        ownerOffset = inherited ? new Vector2() : offset;
         footOffset = new Vector2(owner.spatial().footprintOffsetX(), owner.spatial().footprintOffsetY())
             .rotateRad(inherited ? root.rotationRad() : rotationRad());
         footRadius = owner.spatial().footprintRadius();
-        rootContact = inherited;
+        // Leave one world-coordinate ULP for rounding between feet, member and root.
+        float precision = Math.ulp(Math.max(terrain.maxX - terrain.minX, terrain.maxY - terrain.minY));
+        footLimits = terrain.insetCircle(footRadius + precision);
+        placeRoot(root.x(), root.y());
     }
 
     float x() { return root.x() + offset.x; }
     float y() { return root.y() + offset.y; }
-    float groundX() { return (rootContact ? root.x() : x()) + footOffset.x; }
-    float groundY() { return (rootContact ? root.y() : y()) + footOffset.y; }
+    float groundX() { return groundX(root.x()); }
+    float groundY() { return groundY(root.y()); }
     float rotationRad() { return root.rotationRad() + member.rotationRad(); }
     float originX() { return member.originX(); }
     float originY() { return member.originY(); }
     float scaleX() { return root.scaleX() * member.scaleX(); }
     float scaleY() { return root.scaleY() * member.scaleY(); }
-    void moveBy(float dx, float dy) { root.moveBy(dx, dy); }
-    void setPosition(float x, float y) { root.setPosition(x - offset.x, y - offset.y); }
+
+    void moveBy(float dx, float dy) { placeRoot(root.x() + dx, root.y() + dy); }
+    void setPosition(float x, float y) { placeRoot(x - offset.x, y - offset.y); }
+
+    private void placeRoot(float x, float y) {
+        float targetX = groundX(x), targetY = groundY(y);
+        footLimits.clamp(targetX, targetY, feet);
+        // Only convert blocked axes back to root space. Keep free motion bit-exact.
+        if (feet.x != targetX) x = feet.x - footOffset.x - ownerOffset.x;
+        if (feet.y != targetY) y = feet.y - footOffset.y - ownerOffset.y;
+        if (x != root.x() || y != root.y()) root.setPosition(x, y);
+    }
+
+    private float groundX(float rootX) { return rootX + ownerOffset.x + footOffset.x; }
+    private float groundY(float rootY) { return rootY + ownerOffset.y + footOffset.y; }
 }

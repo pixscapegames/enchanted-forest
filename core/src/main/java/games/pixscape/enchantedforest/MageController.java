@@ -34,15 +34,15 @@ final class MageController {
     private float walkDistance;
 
     MageController(PixscapeEngine engine) {
-        this(engine, new GameProgress());
+        this(engine, new GameProgress(), ForestBounds.fromGround(engine));
     }
 
-    MageController(PixscapeEngine engine, GameProgress progress) {
+    MageController(PixscapeEngine engine, GameProgress progress, ForestBounds terrain) {
         this.progress = progress;
         mage = engine.api().entities().requireName("mage");
         animation = mage.animation();
         sprite = mage.sprite();
-        transform = new MagePose(mage);
+        transform = new MagePose(mage, terrain);
         if (!animation.exists() || !sprite.exists()) {
             throw new IllegalStateException("Entity 'mage' must be an animated sprite");
         }
@@ -194,7 +194,7 @@ final class MageController {
     boolean isHurt() { return hit.active; }
     boolean rotationContactActive() { return actions.rotationStep > 0 && !hit.active; }
     void syncEffects() {
-        // The camera has now constrained the same step used for swept rotation contact.
+        // Use the actual step, including any slide along the terrain boundary.
         if (walkDistance > 0 && mage.exists()) {
             effects.followWalk(transform.x() - rotationStartX, transform.y() - rotationStartY, walkDistance);
             walkDistance = 0;

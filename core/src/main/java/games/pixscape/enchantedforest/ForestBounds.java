@@ -37,7 +37,7 @@ final class ForestBounds {
     // Relative to the center, the two pairs of sloping edges are at
     // y + slope*x = +/-halfU and y - slope*x = +/-halfV. Each tile adds one tileHeight.
     private ForestBounds(float cx, float cy, float slope, float halfU, float halfV) {
-        if (!(halfU > 0 && halfV > 0)) throw new IllegalStateException("Forest area is too small");
+        if (!(halfU >= 0 && halfV >= 0)) throw new IllegalStateException("Invalid forest bounds");
         this.cx = cx;
         this.cy = cy;
         this.slope = slope;
@@ -68,10 +68,11 @@ final class ForestBounds {
     }
 
     ForestBounds inset(float halfWidth, float halfHeight) {
-        if (slope == 0) return new ForestBounds(minX + halfWidth, minY + halfHeight, maxX - halfWidth, maxY - halfHeight);
-        // The farthest viewport corner contributes both offsets along each grid axis.
-        float margin = halfHeight + slope * halfWidth;
-        return new ForestBounds(cx, cy, slope, halfU - margin, halfV - margin);
+        // A projected corner contributes both offsets along each grid axis.
+        float marginU = slope == 0 ? halfWidth : halfHeight + slope * halfWidth;
+        float marginV = slope == 0 ? halfHeight : marginU;
+        // Center the view on any axis it completely covers.
+        return new ForestBounds(cx, cy, slope, Math.max(0, halfU - marginU), Math.max(0, halfV - marginV));
     }
 
     ForestBounds insetCircle(float radius) {

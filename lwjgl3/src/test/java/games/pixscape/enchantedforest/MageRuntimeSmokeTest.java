@@ -150,20 +150,21 @@ public final class MageRuntimeSmokeTest extends ApplicationAdapter {
         Vector2 member = mage.transform().localToWorld(0, 0, new Vector2());
         Vector2 local = new Vector2(target).sub(member).rotateRad(.3f);
         mage.spatial().setFootprint(local.x, local.y, 17);
-        MagePose own = new MagePose(mage);
+        ForestBounds terrain = ForestBounds.fromGround(engine);
+        MagePose own = new MagePose(mage, terrain);
         System.out.println("Member origin=" + member + " local=" + local + " target=" + target
             + " contact=(" + own.groundX() + "," + own.groundY() + ") angle=" + own.rotationRad());
         check(Math.abs(own.groundX() - target.x) < .001f && Math.abs(own.groundY() - target.y) < .001f,
             "equivalent rotated member footprint");
         mage.spatial().removeFootprint();
         try {
-            new MagePose(mage);
+            new MagePose(mage, terrain);
             throw new AssertionError("Missing contact accepted");
         } catch (IllegalStateException expected) {
             check(expected.getMessage().contains("footprint"), "missing footprint diagnostic");
         }
         root.spatial().setFootprint(6, -21, 17);
-        MagePose pose = new MagePose(mage);
+        MagePose pose = new MagePose(mage, terrain);
         check(Math.abs(own.groundX() - pose.groundX()) < .001f && Math.abs(own.groundY() - pose.groundY()) < .001f,
             "switching owner preserves the same ground point");
         check(!mage.spatial().hasOwnFootprint() && pose.footRadius == 17, "inherited radius");
@@ -179,6 +180,9 @@ public final class MageRuntimeSmokeTest extends ApplicationAdapter {
         engine.update(0);
         engine.render();
         checkGround(pose, root, foot);
+        pose.moveBy(-1000, -1000);
+        near(pose.groundX(), terrain.minX + pose.footRadius, "inherited left limit");
+        near(pose.groundY(), terrain.minY + pose.footRadius, "inherited bottom limit");
     }
 
     private void checkGround(MagePose pose, EntityRef root, Vector2 foot) {
@@ -198,38 +202,129 @@ public final class MageRuntimeSmokeTest extends ApplicationAdapter {
         TiledLayerFacade layer = engine.api().tiled().requireEntityId(ground).layer();
         float startX = layer.tileToWorldX(0, 0);
         float startY = layer.tileToWorldY(0, 0);
+        float endX = startX + layer.width() * layer.tileWidth();
+        float endY = startY + layer.height() * layer.tileHeight();
+        float midX = (startX + endX) / 2, midY = (startY + endY) / 2;
+        MagePose pose = controller.transform();
         for (int[] size : new int[][]{{1280, 720}, {2560, 1080}, {720, 1280}, {10000, 200}, {200, 10000}}) {
             camera.viewportWidth = size[0];
             camera.viewportHeight = size[1];
+            pose.setPosition(midX, midY);
             follow.resize();
+            check(pose.x() == midX && pose.y() == midY && camera.position.x == midX && camera.position.y == midY,
+                "resize at center");
+            float hw = camera.viewportWidth * camera.zoom / 2;
+            float hh = camera.viewportHeight * camera.zoom / 2;
             for (int keys : new int[]{LEFT, RIGHT, UP, DOWN, LEFT | DOWN, RIGHT | DOWN, RIGHT | UP, LEFT | UP}) {
+                controller.update(0, 0);
+                pose.setPosition(midX, midY);
                 controller.update(1000, keys);
+                float x = pose.x(), y = pose.y();
+                float fx = pose.groundX(), fy = pose.groundY(), r = pose.footRadius;
+                check(fx >= startX + r && fx <= endX - r && fy >= startY + r && fy <= endY - r,
+                    "entire footprint inside Sol before follow");
+                if ((keys & LEFT) != 0) near(fx, startX + r, "left foot limit");
+                if ((keys & RIGHT) != 0) near(fx, endX - r, "right foot limit");
+                if ((keys & UP) != 0) near(fy, endY - r, "upper foot limit");
+                if ((keys & DOWN) != 0) near(fy, startY + r, "lower foot limit");
                 follow.follow();
-                check(camera.position.x == controller.transform().x() && camera.position.y == controller.transform().y(),
-                    "camera follows bounded mage exactly");
-                float halfWidth = camera.viewportWidth * camera.zoom / 2;
-                float halfHeight = camera.viewportHeight * camera.zoom / 2;
+                check(pose.x() == x && pose.y() == y, "follow cannot move the mage");
+                near(camera.position.x, Math.max(startX + hw, Math.min(endX - hw, x)), "camera X");
+                near(camera.position.y, Math.max(startY + hh, Math.min(endY - hh, y)), "camera Y");
                 for (int i : new int[]{-1, 1}) for (int j : new int[]{-1, 1}) {
-                    float x = (camera.position.x + i * halfWidth - startX) / layer.tileWidth();
-                    float y = (camera.position.y + j * halfHeight - startY) / layer.tileHeight();
-                    check(x >= -.0001f && x <= layer.width() + .0001f
-                        && y >= -.0001f && y <= layer.height() + .0001f, "corner inside loaded tile grid");
+                    float tileX = (camera.position.x + i * hw - startX) / layer.tileWidth();
+                    float tileY = (camera.position.y + j * hh - startY) / layer.tileHeight();
+                    check(tileX >= -.0001f && tileX <= layer.width() + .0001f
+                        && tileY >= -.0001f && tileY <= layer.height() + .0001f, "corner inside loaded tile grid");
                 }
                 if (size[0] == 1280) checkRenderedCorners();
             }
         }
+
+        // The last walk ended at the upper left corner.
+        float x = pose.x(), y = pose.y();
         camera.viewportWidth = 1280;
         camera.viewportHeight = 720;
         follow.resize();
-        float x = follow.bounds.maxX - camera.viewportWidth * camera.zoom / 2;
-        float y = (follow.bounds.minY + follow.bounds.maxY) / 2;
-        controller.transform().setPosition(x, y);
-        controller = new MageController(engine);
-        controller.update(.25f, RIGHT | UP);
+        check(pose.x() == x && pose.y() == y, "resize in a corner leaves the mage alone");
+        for (float zoom : new float[]{.65f, 2, 8, 12, 1}) {
+            camera.zoom = zoom;
+            follow.follow();
+            check(pose.x() == x && pose.y() == y, "zoom cannot move the mage");
+            near(camera.position.x, Math.min(midX, startX + 640 * zoom), "left or centered");
+            near(camera.position.y, Math.max(midY, endY - 360 * zoom), "top or centered");
+        }
+        camera.viewportWidth = 960;
         follow.follow();
-        check(Math.abs(controller.transform().x() - x) < .001f && controller.transform().y() > y,
-            "mage slides along the right edge");
+        near(camera.position.x, startX + 480, "viewport change without resize callback");
+        camera.viewportWidth = 1280;
+        follow.resize();
+        for (int fps : new int[]{30, 60, 120, 144}) checkEdgeMotion(follow, midY, fps);
         checkRenderedCorners();
+    }
+
+    private void checkEdgeMotion(ForestCamera follow, float y, int fps) {
+        MagePose pose = controller.transform();
+        float dt = 1f / fps;
+        float right = follow.bounds.maxX - camera.viewportWidth * camera.zoom / 2;
+        controller.update(0, 0);
+        pose.setPosition(right - 2, y);
+        controller.update(dt, RIGHT);
+        follow.follow();
+        near(camera.position.x, right, "camera stops at its limit");
+        check(pose.x() > camera.position.x, "mage continues past the camera limit");
+
+        pose.setPosition(follow.bounds.maxX, y);
+        float edge = pose.x();
+        for (int i = 0; i < fps; i++) {
+            controller.update(dt, RIGHT);
+            follow.follow();
+            check(pose.x() == edge && pose.y() == y && camera.position.y == y, "no drift under pressure");
+        }
+        for (int i = 0; i < fps; i++) {
+            controller.update(dt, UP);
+            follow.follow();
+            check(pose.x() == edge && pose.y() == camera.position.y, "pivot and walk slide along the edge");
+        }
+        // EF3c.2 integrates the quarter turn, then travels straight for the residual time.
+        float travel = pose.y() - y;
+        check(Math.abs(travel - (320 + 320 / Math.PI)) < .04, "vertical travel at " + fps + " FPS");
+        System.out.println("Edge pivot " + fps + " FPS: " + travel);
+        controller.update(0, 0);
+        controller.update(.1f, RIGHT | UP);
+        check(pose.x() == edge && pose.y() > y + travel, "diagonal retains its free component");
+        float before = pose.y();
+        controller.update(.1f, RIGHT | DOWN, MageActions.ROTATION);
+        follow.follow();
+        controller.syncEffects();
+        check(pose.x() == edge && pose.y() < before && controller.effects().hasVortex(), "rotation slides");
+        check(controller.receiveHit(1, 1), "hit near edge");
+        before = pose.y();
+        controller.update(1, 0);
+        check(pose.x() == edge && pose.y() > before, "recoil slides");
+        controller.update(0, 0); // Release the action lock after hurt.
+        before = pose.y();
+        controller.update(.1f, LEFT, MageActions.STAFF);
+        engine.update(.1f);
+        engine.render();
+        expect("mage_baton", !engine.api().animations().definition("mage_baton").defaultClipInfo().flipX());
+        check(pose.x() == edge && pose.y() == before, "staff pose preserves footprint");
+        controller.update(1, 0);
+        controller.update(0, 0);
+        follow.follow();
+        for (int i = 0; i < fps * 2; i++) {
+            float previous = camera.position.x;
+            controller.update(dt, LEFT);
+            follow.follow();
+            near(camera.position.x, Math.min(right, pose.x()), "continuous return to center");
+            check(camera.position.x <= previous && previous - camera.position.x <= MageController.MOVE_SPEED * dt + .001f,
+                "no jump when tracking resumes");
+        }
+        check(camera.position.x == pose.x() && pose.x() < right, "tracking resumed");
+    }
+
+    private void near(float actual, float expected, String message) {
+        check(Math.abs(actual - expected) < .002f, message + " expected " + expected + " got " + actual);
     }
 
     private void checkRenderedCorners() {

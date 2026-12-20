@@ -88,7 +88,7 @@ public final class SceneLifecycleSmokeTest extends EnchantedForestGame {
 
     private void collectRewards() {
         GoldLootSystem loot = engine.system(GoldLootSystem.class);
-        MagePose mage = new MagePose(engine.api().entities().requireName("mage"));
+        MagePose mage = new MagePose(engine.api().entities().requireName("mage"), ForestBounds.fromGround(engine));
         Vector2 feet = new Vector2(mage.groundX(), mage.groundY());
         loot.giveElfGift(LootKind.DIAMOND, feet, feet, feet, .03f);
         loot.drop(feet.x, feet.y);
@@ -133,12 +133,16 @@ public final class SceneLifecycleSmokeTest extends EnchantedForestGame {
         setInputFocused(true);
         check(gesture.pollAction(Long.MAX_VALUE, true) == 0, "focus loss clears a pending tap");
         scenes.frame(0, true); // Release after focus returns.
-        MagePose pose = new MagePose(engine.api().entities().requireName("mage"));
+        MagePose pose = new MagePose(engine.api().entities().requireName("mage"), ForestBounds.fromGround(engine));
+        pose.setPosition(180, pose.y());
+        scenes.frame(0, true);
+        float cameraX = engine.getCamera().position.x;
         float startX = pose.x();
         input.touchDown(480, 270, 0, Input.Buttons.LEFT);
         input.touchDragged(600, 270, 0);
         scenes.frame(.01f, true);
-        check(pose.x() > startX, "scene forwards steering to the mage");
+        check(pose.x() > startX && pose.x() < cameraX && engine.getCamera().position.x == cameraX,
+            "touch steers the off-center mage while the camera stays at the edge");
         pause();
         resume();
         float stoppedX = pose.x();

@@ -7,6 +7,7 @@ public final class ForestBoundsTest {
     private static int assertions;
 
     public static void main(String[] args) {
+        checkSmallGround();
         ForestBounds map = ForestBounds.isometric(128, 0, 50, 50, 256, 128);
         close(map.zoomFor(1280, 720), 1f / .7f, "Studio 70 percent magnification");
         close(map.zoomFor(1920, 1080), 1f / .7f, "resize retains Studio magnification");
@@ -52,6 +53,25 @@ public final class ForestBoundsTest {
             check(!centers.contains(x, y + (u == 1 ? -1 : 1)), "corner reaches an edge");
         }
         System.out.println("Forest camera bounds: " + assertions + " assertions passed");
+    }
+
+    private static void checkSmallGround() {
+        ForestBounds ground = new ForestBounds(-80, 20, 120, 120);
+        Vector2 center = new Vector2();
+        ground.inset(150, 15).clamp(200, 200, center);
+        check(center.epsilonEquals(20, 105, .001f), "wide view still follows vertically");
+        ground.inset(25, 50).clamp(-100, 200, center);
+        check(center.epsilonEquals(-55, 70, .001f), "exact height still follows horizontally");
+        ground.inset(150, 90).clamp(-100, -100, center);
+        check(center.epsilonEquals(20, 70, .001f), "oversized view stays centered");
+
+        ForestBounds diamond = ForestBounds.isometric(50, -20, 4, 4, 100, 50);
+        diamond.inset(200, 150).clamp(900, 600, center);
+        check(center.epsilonEquals(50, 80, .001f), "collapsed diamond stays centered");
+        ForestBounds feet = diamond.insetCircle(10);
+        feet.clamp(150, 160, center);
+        close((center.x - 50) * .5f + center.y - 80, 100 - 10 * (float) Math.sqrt(1.25),
+            "circular footprint respects the sloping edge");
     }
 
     private static void close(float actual, float expected, String message) {

@@ -160,7 +160,14 @@ public final class MageTrailSmokeTest extends ApplicationAdapter {
 
     private void limits() {
         float right = follow.bounds.maxX - camera.viewportWidth * camera.zoom / 2;
-        mage.transform().setPosition(right - 2, camera.position.y);
+        MagePose pose = mage.transform();
+        pose.setPosition(right - 2, camera.position.y);
+        walk();
+        frames(RIGHT, 3);
+        check(pose.x() > camera.position.x && Math.abs(camera.position.x - right) < .001f,
+            "trail continues past the camera limit");
+        anchor(active(), 1, 0);
+        pose.moveBy(follow.bounds.maxX - pose.footRadius - 2 - pose.groundX(), 0);
         EntityRef source = walk();
         frames(RIGHT, 3);
         check(count(true) == 0 && !source.particles().isLooping(), "blocked walk stops");

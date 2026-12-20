@@ -3,7 +3,7 @@ package games.pixscape.enchantedforest;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.math.Vector2;
 
-/** Keeps the mage centered while constraining the whole view to the ground layer. */
+/** Follows the mage's visual anchor as far as the ground layer allows. */
 final class ForestCamera {
     private final OrthographicCamera camera;
     private final MagePose mage;
@@ -22,21 +22,20 @@ final class ForestCamera {
     void resize() {
         if (camera.viewportWidth <= 0 || camera.viewportHeight <= 0) return;
         camera.zoom = bounds.zoomFor(camera.viewportWidth, camera.viewportHeight);
+        follow();
+    }
+
+    void follow() {
         float width = camera.viewportWidth * camera.zoom;
         float height = camera.viewportHeight * camera.zoom;
+        if (width <= 0 || height <= 0) return;
         if (width != visibleWidth || height != visibleHeight) {
             centers = bounds.inset(width * .5f, height * .5f);
             visibleWidth = width;
             visibleHeight = height;
         }
-        follow();
-    }
-
-    void follow() {
-        if (centers == null) return;
         centers.clamp(mage.x(), mage.y(), center);
-        if (center.x != mage.x() || center.y != mage.y()) mage.setPosition(center.x, center.y);
-        camera.position.set(mage.x(), mage.y(), 0);
+        camera.position.set(center.x, center.y, 0);
         camera.update();
     }
 }
