@@ -3,6 +3,7 @@ package games.pixscape.enchantedforest;
 /** Resolves facing, travel direction and animation without moving the world entity. */
 final class MageLocomotion {
     static final int RIGHT = 1, LEFT = 2, UP = 4, DOWN = 8;
+    static final float PIXELS_PER_CLIP_SECOND = 240f;
 
     enum Clip {
         IDLE("mage_idle"), WALK("mage_right"), WALK_UP("mage_walk_up"),
@@ -16,6 +17,7 @@ final class MageLocomotion {
     // Facing selects the pose. During a pivot the unit travel vector follows a curve.
     int facing = RIGHT;
     float dx, dy;
+    float moveX, moveY; // Integrated displacement in world pixels for this step.
     State state = State.IDLE;
     Clip clip = Clip.IDLE;
     boolean flip, reverse;
@@ -57,6 +59,7 @@ final class MageLocomotion {
             advancePivot(intent, animationSeconds);
         } else {
             walk(intent, target);
+            moveStraight(animationSeconds);
         }
     }
 
@@ -74,7 +77,7 @@ final class MageLocomotion {
     private static boolean horizontal(int direction) { return direction == LEFT || direction == RIGHT; }
 
     private void stop(int direction) {
-        dx = dy = 0;
+        dx = dy = moveX = moveY = 0;
         Clip idle = direction == UP ? Clip.IDLE_UP : direction == DOWN ? Clip.IDLE_DOWN : Clip.IDLE;
         setPose(State.IDLE, direction, idle);
     }
@@ -84,6 +87,11 @@ final class MageLocomotion {
         dy = intent.y * intent.scale;
         Clip stride = direction == UP ? Clip.WALK_UP : direction == DOWN ? Clip.WALK_DOWN : Clip.WALK;
         setPose(State.WALK, direction, stride);
+    }
+
+    private void moveStraight(float animationSeconds) {
+        moveX = dx * PIXELS_PER_CLIP_SECOND * animationSeconds;
+        moveY = dy * PIXELS_PER_CLIP_SECOND * animationSeconds;
     }
 
     private void setPose(State next, int direction, Clip nextClip) {
@@ -109,20 +117,38 @@ final class MageLocomotion {
     }
 
     private void advancePivot(MageIntent intent, float animationSeconds) {
+        // Releasing one axis can change the path without changing the visual target.
+        if (arcDirections != intent.activeDirections) planPivotArc(intent);
         float duration = clip == Clip.ROT_UP ? upDuration : downDuration;
+        float arcSeconds = Math.min(animationSeconds, duration - pivotTime);
+        double halfTurn = 0.5 * segmentArc * arcSeconds / (duration - segmentStartTime);
         float endTime = pivotTime + animationSeconds;
         if (endTime >= duration) {
             walk(intent, facing);
-            return;
+        } else {
+            pivotTime = endTime;
+            float progress = (pivotTime - segmentStartTime) / (duration - segmentStartTime);
+            float heading = segmentStartAngle + segmentArc * progress;
+            dx = (float) Math.cos(heading);
+            dy = (float) Math.sin(heading);
         }
 
-        // Releasing one axis can change the path without changing the visual target.
-        if (arcDirections != intent.activeDirections) planPivotArc(intent);
-        pivotTime = endTime;
-        float progress = (pivotTime - segmentStartTime) / (duration - segmentStartTime);
-        float heading = segmentStartAngle + segmentArc * progress;
-        dx = (float) Math.cos(heading);
-        dy = (float) Math.sin(heading);
+        if (halfTurn == 0) {
+            moveStraight(animationSeconds);
+            return;
+        }
+        integrateTurn(halfTurn, arcSeconds, animationSeconds - arcSeconds);
+    }
+
+    private void integrateTurn(double halfTurn, float arcSeconds, float straightSeconds) {
+        // The chord points halfway through the turn. Rotate the final tangent back
+        // by half the sweep and add any remaining straight travel along that tangent.
+        double sine = Math.sin(halfTurn);
+        double chord = PIXELS_PER_CLIP_SECOND * (double) arcSeconds * (sine / halfTurn);
+        double along = chord * Math.cos(halfTurn) + PIXELS_PER_CLIP_SECOND * straightSeconds;
+        double across = chord * sine;
+        moveX = (float) (dx * along + dy * across);
+        moveY = (float) (dy * along - dx * across);
     }
 
     private void planPivotArc(MageIntent intent) {

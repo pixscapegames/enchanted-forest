@@ -97,8 +97,16 @@ public final class MageRuntimeSmokeTest extends ApplicationAdapter {
                     float turnDx = controller.transform().x() - x, turnDy = controller.transform().y() - y;
                     check(turnDx * (horizontal == RIGHT ? 1 : -1) > 0
                         && turnDy * (vertical == UP ? 1 : -1) > 0, "reverse pivot follows a curved diagonal");
-                    check(Math.abs(Math.sqrt(turnDx * turnDx + turnDy * turnDy)
-                        - MageController.MOVE_SPEED * .2f) < .001, "pivot retains world movement speed");
+                    // The speed determines the length of the arc, not its chord.
+                    String pivotClip = vertical == UP ? "mage_rot_up" : "mage_rot_down";
+                    double duration = engine.api().animations().definition(pivotClip).defaultClipInfo().duration()
+                        / AnimationSpeed.MAGE;
+                    double omega = Math.PI / (2 * duration);
+                    double turnRadius = MageController.MOVE_SPEED / omega;
+                    check(Math.abs(Math.abs(turnDx) - turnRadius * (1 - Math.cos(.2 * omega))) < .001,
+                        "horizontal displacement follows the circular arc");
+                    check(Math.abs(Math.abs(turnDy) - turnRadius * Math.sin(.2 * omega)) < .001,
+                        "vertical displacement follows the circular arc");
                     for (int i = 0; i < 80; i++) step(horizontal, 1f / 60);
                     expect("mage_right", horizontal == LEFT);
                     check(mage.animation().isPlaying() && mage.animation().isLooping(), "walk loops after reverse");

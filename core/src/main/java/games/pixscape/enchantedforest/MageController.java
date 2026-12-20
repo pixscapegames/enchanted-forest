@@ -10,7 +10,7 @@ import games.pixscape.runtime.engine.PixscapeEngine;
 /** Applies player intent to the authored mage, its animations and effects. */
 final class MageController {
     // World units (Pixscape pixels) per second; the authored mage is about 128 x 170 units.
-    static final float MOVE_SPEED = 240f * AnimationSpeed.MAGE;
+    static final float MOVE_SPEED = MageLocomotion.PIXELS_PER_CLIP_SECOND * AnimationSpeed.MAGE;
     static final int MAX_HEALTH = 10;
     private int health = MAX_HEALTH;
     final GameProgress progress;
@@ -143,9 +143,9 @@ final class MageController {
         motion.update(intent, worldSeconds * AnimationSpeed.MAGE);
         rememberHorizontal();
         if (motion.state != MageLocomotion.State.IDLE) {
-            // Use the end-of-step heading for the whole step. Keep the float product order.
+            // The trail checks distance against the path length, even on a curved step.
             walkDistance = MOVE_SPEED * worldSeconds;
-            transform.moveBy(motion.dx * MOVE_SPEED * worldSeconds, motion.dy * MOVE_SPEED * worldSeconds);
+            transform.moveBy(motion.moveX, motion.moveY);
         }
         applyAnimation();
     }
