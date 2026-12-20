@@ -254,7 +254,7 @@ public final class MageRuntimeSmokeTest extends ApplicationAdapter {
         }
         for (int i = 0; i < 240; i++) {
             for (int n = 0; n < 4; n++) {
-                hovering[n] = flying[n].flight.hovering && flying[n].flight.hoverRemaining > .25f;
+                hovering[n] = flying[n].flight.hovering && flying[n].flight.phaseRemaining > .25f;
                 previousTime[n] = creatures[n].animation().stateTime();
                 previousX[n] = creatures[n].transform().x();
                 previousY[n] = creatures[n].transform().y();
