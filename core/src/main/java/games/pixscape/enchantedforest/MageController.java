@@ -42,7 +42,7 @@ final class MageController {
         motion = new MageLocomotion(animations.duration(Clip.ROT_UP), animations.duration(Clip.ROT_DOWN));
         actions = animations.createActions();
         hit = new MageHit(animations.hurtDuration());
-        effects = new MageEffects(engine, mage, transform);
+        effects = new MageEffects(engine.api(), mage, transform);
         animations.showLocomotion(motion);
     }
 
@@ -70,7 +70,7 @@ final class MageController {
 
         rotationStartX = transform.x();
         rotationStartY = transform.y();
-        effects.update();
+        effects.removeFinishedSpells();
 
         if (hit.active) {
             updateHurt(seconds, intent);
@@ -99,6 +99,7 @@ final class MageController {
             float distance = MOVE_SPEED * actions.rotationStep * intent.scale;
             transform.moveBy(intent.x * distance, intent.y * distance);
         }
+        // Shots leave the hand immediately. Only attached effects follow the next camera move.
         if (actions.emit) effects.emit(motion.facing == LEFT, actions.emissionAge);
         // Keep the published contact even if another enemy interrupts this step.
         if (actions.staffImpact) staffImpactDirection = motion.facing == LEFT ? -1 : 1;
@@ -109,7 +110,6 @@ final class MageController {
             return;
         }
         animations.showAction(actions.current(), (float) actions.elapsed);
-        syncEffects();
     }
 
     private void startAction(Action action, MageIntent intent) {
@@ -119,7 +119,7 @@ final class MageController {
         motion.beginAction(facing);
         animations.startAction(action, facing == LEFT);
         if (action == Action.ROTATION) effects.startVortex();
-        if (action == Action.INCANTATION) effects.startIncantation(facing == LEFT);
+        if (action == Action.INCANTATION) effects.startIncantation();
     }
 
     private void resumeLocomotion(MageIntent intent) {
@@ -174,6 +174,7 @@ final class MageController {
         effects.stopIncantation();
     }
 
+    /** Place attached effects once, after camera follow and before the World advances. */
     void syncEffects() {
         if (walkDistance > 0 && mage.exists()) {
             effects.followWalk(transform.x() - rotationStartX, transform.y() - rotationStartY, walkDistance);

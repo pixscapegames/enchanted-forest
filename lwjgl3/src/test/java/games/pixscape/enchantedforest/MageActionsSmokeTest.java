@@ -7,6 +7,7 @@ import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.PixmapIO;
+import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.ScreenUtils;
 import games.pixscape.runtime.api.AnimationClipInfo;
 import games.pixscape.runtime.api.AnimationDefinition;
@@ -198,6 +199,7 @@ public final class MageActionsSmokeTest extends ApplicationAdapter {
             check(!vortex.exists(), "cancellation removes vortex");
             checkActionFacing();
             checkInterruptionsAndRecovery();
+            checkAttachedEffectsAtEdge();
             step(0, ROTATION, 0);
             vortex = engine.api().entities().requireEntityId(controller.effects().vortexEntityId());
             mage.remove();
@@ -250,7 +252,8 @@ public final class MageActionsSmokeTest extends ApplicationAdapter {
                 near(controller.transform().y(), chantY, "incantation preserves Y");
                 float starsX = stars.transform().x(), starsY = stars.transform().y();
                 float waveX = waves.transform().x(), waveY = waves.transform().y();
-                controller.transform().moveBy(30, 15); step(0, INCANTATION, 0); controller.syncEffects();
+                controller.transform().moveBy(30, 15);
+                step(0, INCANTATION, 0);
                 near(stars.transform().x(), starsX + 30, "stars follow external movement X");
                 near(stars.transform().y(), starsY + 15, "stars follow external movement Y");
                 near(waves.transform().x(), waveX + 30, "waves follow mage X");
@@ -334,6 +337,50 @@ public final class MageActionsSmokeTest extends ApplicationAdapter {
         step(0, 0, 1);
         step(0, 0, 0);
         check(controller.effects().totalEmissions == shots + 1, "recovery cannot re-emit the spell");
+    }
+
+    private void checkAttachedEffectsAtEdge() {
+        ForestBounds terrain = ForestBounds.fromGround(engine);
+        MagePose pose = controller.transform();
+        MageEffects effects = controller.effects();
+        ForestCamera camera = new ForestCamera(terrain, engine.getCamera(), pose);
+        pose.setPosition(terrain.maxX, terrain.minY);
+        Vector2 expected = new Vector2();
+        EntityRef previous = null;
+        for (int i = 0; i < 6; i++) {
+            // Release and restart before the previous deletion has been published.
+            controller.update(0, 0, 0);
+            controller.update(i % 2 == 0 ? .25f : 0, RIGHT | DOWN, ROTATION);
+            camera.follow();
+            controller.syncEffects();
+            engine.update(0);
+            engine.render();
+            check(pose.x() > engine.getCamera().position.x, "mage remains off center");
+            check(previous == null || !previous.exists(), "an old vortex cannot follow a new spin");
+            EntityRef vortex = engine.api().entities().requireEntityId(effects.vortexEntityId());
+            expected.set(pose.groundX(), pose.groundY() - 16);
+            engine.api().layers().convertPoint(pose.layer, effects.groundLayer(), expected);
+            near(vortex.transform().x(), expected.x, "clamped vortex X on its first frame");
+            near(vortex.transform().y(), expected.y, "clamped vortex Y on its first frame");
+            near(vortex.animation().stateTime(), mage.animation().stateTime(), "fresh spin clock");
+            controller.cancelAction();
+            check(!effects.hasVortex(), "cancel detaches the vortex immediately");
+            previous = vortex;
+        }
+        step(RIGHT, 0, 0);
+        step(0, INCANTATION, .25f);
+        EntityRef waves = engine.api().entities().requireEntityId(effects.wavesEntityId());
+        near(waves.transform().x(), expected.x, "waves share the vortex ground anchor");
+        near(waves.transform().y(), expected.y, "waves use the final foot position");
+        EntityRef stars = engine.api().entities().requireEntityId(effects.starsEntityId());
+        check(mage.animation().frame() == 5, "first step can skip the initial hand pose");
+        expected.set(pose.x() + 30, pose.y() + 21);
+        engine.api().layers().convertPoint(pose.layer, effects.spellLayer(), expected);
+        near(stars.transform().x(), expected.x, "stars start at the displayed hand X");
+        near(stars.transform().y(), expected.y, "stars start at the displayed hand Y");
+        controller.cancelAction();
+        step(0, 0, 0);
+        check(!previous.exists() && !stars.exists() && !waves.exists(), "no residual attached effects");
     }
 
     private void checkSpellCalibration() {
@@ -467,6 +514,7 @@ public final class MageActionsSmokeTest extends ApplicationAdapter {
 
     private void step(int keys, int buttons, float dt) {
         controller.update(dt, keys, buttons);
+        controller.syncEffects();
         ScreenUtils.clear(.035f, .065f, .055f, 1);
         engine.update(dt);
         engine.render();

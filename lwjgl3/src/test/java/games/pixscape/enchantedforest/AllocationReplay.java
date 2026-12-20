@@ -270,7 +270,8 @@ public final class AllocationReplay extends ApplicationAdapter {
         for (int i = 0; i < windows.length * cycles; i++) {
             boolean left = (i & 1) != 0;
             long a = bytes();
-            effects.startIncantation(left);
+            effects.startIncantation();
+            effects.updateIncantation(left, 0, 16);
             long b = bytes();
             engine.update(DT);
             engine.render();
@@ -319,7 +320,7 @@ public final class AllocationReplay extends ApplicationAdapter {
                 engine.render();
                 engine.update(1f);
                 engine.render();
-                effects.update();
+                effects.removeFinishedSpells();
                 if (effects.activeSpellCount() != 0) throw new AssertionError("Projectile did not expire");
             }
             for (int i = 0; i < windows.length; i++) {

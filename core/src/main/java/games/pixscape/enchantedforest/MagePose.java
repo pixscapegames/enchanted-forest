@@ -1,5 +1,6 @@
 package games.pixscape.enchantedforest;
 
+import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
 import games.pixscape.runtime.api.EntityRef;
 import games.pixscape.runtime.api.TransformFacade;
@@ -49,6 +50,15 @@ final class MagePose {
     float originY() { return member.originY(); }
     float scaleX() { return root.scaleX() * member.scaleX(); }
     float scaleY() { return root.scaleY() * member.scaleY(); }
+
+    /** Use this step's root position, even before the member's world transform is published. */
+    void imageToWorld(float imageX, float imageY, Vector2 out) {
+        float dx = (imageX - originX()) * scaleX();
+        float dy = (imageY - originY()) * scaleY();
+        float angle = rotationRad();
+        float cos = MathUtils.cos(angle), sin = MathUtils.sin(angle);
+        out.set(x() + dx * cos - dy * sin, y() + dx * sin + dy * cos);
+    }
 
     void moveBy(float dx, float dy) { placeRoot(root.x() + dx, root.y() + dy); }
     void setPosition(float x, float y) { placeRoot(x - offset.x, y - offset.y); }
