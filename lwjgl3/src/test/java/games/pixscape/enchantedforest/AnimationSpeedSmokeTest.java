@@ -80,7 +80,7 @@ public final class AnimationSpeedSmokeTest extends ApplicationAdapter {
         x = flying.flight.x;
         float y = flying.flight.y;
         flying.update(.1f / AnimationSpeed.FLYING_CREATURES);
-        near((float) Math.hypot(flying.flight.x - x, flying.flight.y - y), .1f * flying.flight.speed, "flight speed");
+        near((float) Math.hypot(flying.flight.x - x, flying.flight.y - y), .1f * flying.flight.speed(), "flight speed");
         mage.dispose();
         checkElfDance();
         System.out.println("Animation speed checks passed for mage " + rate + ", monsters "

@@ -15,6 +15,7 @@ import games.pixscape.runtime.component.AABBComponent;
 import games.pixscape.runtime.engine.PixscapeEngine;
 import games.pixscape.runtime.loading.SceneLoadHandle;
 
+import static games.pixscape.enchantedforest.CreatureFlight.Phase.HOVER;
 import static games.pixscape.enchantedforest.MageLocomotion.*;
 
 /** Real GL/scene/animation integration check; no new test dependency. */
@@ -254,7 +255,7 @@ public final class MageRuntimeSmokeTest extends ApplicationAdapter {
         }
         for (int i = 0; i < 240; i++) {
             for (int n = 0; n < 4; n++) {
-                hovering[n] = flying[n].flight.hovering && flying[n].flight.phaseRemaining > .25f;
+                hovering[n] = flying[n].flight.phase == HOVER && flying[n].flight.phaseRemaining > .25f;
                 previousTime[n] = creatures[n].animation().stateTime();
                 previousX[n] = creatures[n].transform().x();
                 previousY[n] = creatures[n].transform().y();
@@ -271,7 +272,7 @@ public final class MageRuntimeSmokeTest extends ApplicationAdapter {
                 check(Math.abs(creature.transform().rotationRad()) <= CreatureFlight.MAX_TILT, "creature tilt capped");
                 double headingChange = flying[n].flight.headingRad - previousHeading[n];
                 check(Math.abs(Math.atan2(Math.sin(headingChange), Math.cos(headingChange)))
-                    <= CreatureFlight.TURN_RATE * .25f + .001f, "runtime heading turns gradually");
+                    <= FlightPath.TURN_RATE * .25f + .001f, "runtime heading turns gradually");
                 check(Math.abs(creature.transform().rotationRad() - previousTilt[n])
                     <= CreatureFlight.TILT_RATE * .25f + .001f, "runtime sprite inclination turns gradually");
                 check(creature.transform().scaleX() == scales[n], "each authored scale preserved");
@@ -287,7 +288,7 @@ public final class MageRuntimeSmokeTest extends ApplicationAdapter {
                 }
                 sawLeft[n] |= creature.sprite().flipX();
                 sawRight[n] |= !creature.sprite().flipX();
-                independentPauses |= flying[n].flight.hovering != flying[0].flight.hovering;
+                independentPauses |= (flying[n].flight.phase == HOVER) != (flying[0].flight.phase == HOVER);
                 if (i == 0) {
                     for (int other = 0; other < n; other++) {
                         float dx = creature.transform().x() - previousX[n];

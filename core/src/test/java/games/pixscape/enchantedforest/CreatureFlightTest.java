@@ -2,10 +2,12 @@ package games.pixscape.enchantedforest;
 
 import java.util.Random;
 
+import static games.pixscape.enchantedforest.CreatureFlight.Phase.*;
+
 /** Deterministic flight checks without a renderer or a testing framework. */
 public final class CreatureFlightTest {
     private static int assertions;
-    private static final float MAX_SPEED = CreatureFlight.BASE_SPEED * (1 + CreatureFlight.SPEED_VARIATION);
+    private static final float MAX_SPEED = FlightPath.BASE_SPEED * (1 + FlightPath.SPEED_VARIATION);
     // Float poses round at both ends of a step. Allow two ulps per axis and for bank.
     private static final double POSITION_EPSILON = 4 * Math.ulp(1800f);
     private static final double TILT_EPSILON = 2 * Math.ulp(CreatureFlight.MAX_TILT);
@@ -13,6 +15,7 @@ public final class CreatureFlightTest {
 
     public static void main(String[] args) {
         checkPhaseBoundaries();
+        checkRandomDrawOrder();
         checkBoundaryStarts();
         checkNarrowTerrain();
         ForestBounds area = new ForestBounds(-1800, -1800, 1800, 800);
@@ -21,45 +24,45 @@ public final class CreatureFlightTest {
         for (int seed = 0; seed < 6; seed++) {
             CreatureFlight f = new CreatureFlight(area, seed % 2 == 0 ? area.minX : area.maxX,
                 seed % 3 == 0 ? area.minY : area.maxY, new Random(seed));
-            float previousSpeed = f.speed;
+            float previousSpeed = f.speed();
             for (int i = 0; i < 2000; i++) {
                 float x = f.x, y = f.y, rotation = f.rotationRad, heading = f.headingRad;
                 int legs = f.completedLegs;
-                boolean hovering = f.hovering, turning = f.turning;
+                CreatureFlight.Phase previousPhase = f.phase;
                 double hoverTime = f.phaseRemaining;
                 f.update(.1f);
                 check(f.x >= area.minX - .001f && f.x <= area.maxX + .001f
                     && f.y >= area.minY - .001f && f.y <= area.maxY + .001f, "position inside background");
                 check(Math.abs(f.rotationRad) <= CreatureFlight.MAX_TILT, "tilt at most 30 degrees");
-                check(Math.abs(angleDifference(f.headingRad, heading)) <= CreatureFlight.TURN_RATE * .1f + .0001f,
+                check(Math.abs(angleDifference(f.headingRad, heading)) <= FlightPath.TURN_RATE * .1f + .0001f,
                     "heading changes gradually, including around corners and hover boundaries");
                 check(Math.abs(f.rotationRad - rotation) <= CreatureFlight.TILT_RATE * .1f + .0001f,
                     "sprite bank never snaps, including when its horizontal flip changes");
-                check(f.speed >= CreatureFlight.BASE_SPEED * (1 - CreatureFlight.SPEED_VARIATION)
-                    && f.speed <= CreatureFlight.BASE_SPEED * (1 + CreatureFlight.SPEED_VARIATION) + .001f,
+                check(f.speed() >= FlightPath.BASE_SPEED * (1 - FlightPath.SPEED_VARIATION)
+                    && f.speed() <= MAX_SPEED + .001f,
                     "slight speed variation only");
                 if (f.completedLegs != legs) {
-                    check(f.lastLegDistance > 0 && f.lastLegDistance <= CreatureFlight.MAX_LEG_DISTANCE,
+                    check(f.lastLegDistance > 0 && f.lastLegDistance <= FlightPath.MAX_LEG_DISTANCE,
                         "positive bounded travel between turns");
-                } else if (!hovering && !f.hovering && !turning && !f.turning) {
+                } else if (previousPhase == STRAIGHT && f.phase == STRAIGHT) {
                     check(Math.abs(angleDifference(f.headingRad, heading)) < .0001f, "heading stays fixed on straight portions");
                 }
-                if (!f.hovering && Math.abs(Math.cos(f.headingRad)) > .0001) {
+                if (f.phase != HOVER && Math.abs(Math.cos(f.headingRad)) > .0001) {
                     check(f.flip == (Math.cos(f.headingRad) < 0), "flip follows actual instantaneous flight direction");
                 }
-                if (turning && f.turning) {
+                if (previousPhase == TURN && f.phase == TURN) {
                     double cross = Math.cos(heading) * (f.y - y) - Math.sin(heading) * (f.x - x);
                     sawCurvedTravel |= Math.abs(cross) > .01;
                 }
-                if (hovering && hoverTime > .1f) check(f.x == x && f.y == y, "hover is stationary");
-                if (f.hovering) {
+                if (previousPhase == HOVER && hoverTime > .1f) check(f.x == x && f.y == y, "hover is stationary");
+                if (f.phase == HOVER) {
                     sawHover = true;
                     check(f.phaseDuration >= 2 && f.phaseDuration <= 3, "hover lasts 2 to 3 seconds");
                 }
                 sawLeft |= f.flip;
                 sawRight |= !f.flip;
-                sawSpeedChange |= f.speed != previousSpeed;
-                previousSpeed = f.speed;
+                sawSpeedChange |= f.speed() != previousSpeed;
+                previousSpeed = f.speed();
             }
             float x = f.x, y = f.y;
             double hoverTime = f.phaseRemaining;
@@ -84,13 +87,13 @@ public final class CreatureFlightTest {
             @Override public float nextFloat() { return .5f; }
         };
         CreatureFlight turn = new CreatureFlight(area, 480, 0, east);
-        check(turn.x == 480 && turn.y == 0 && turn.headingRad == 0 && turn.turning,
+        check(turn.x == 480 && turn.y == 0 && turn.headingRad == 0 && turn.phase == TURN,
             "redirect a blocked departure without moving the spawn or flipping the heading");
         for (int i = 0; i < 256; i++) {
             checkStep(turn, 1f / 128);
             check(area.contains(turn.x, turn.y), "the entire outward semicircle fits");
         }
-        check(!turn.turning && Math.cos(turn.headingRad) < 0, "return west along the tangent");
+        check(turn.phase == STRAIGHT && Math.cos(turn.headingRad) < 0, "return west along the tangent");
         for (int x = -1; x <= 1; x++) {
             for (int y = -1; y <= 1; y++) {
                 // Force the first heading outward, including diagonals at every corner.
@@ -135,9 +138,9 @@ public final class CreatureFlightTest {
         CountingRandom random = new CountingRandom();
         CreatureFlight tight = new CreatureFlight(small, 0, 250, random);
         tight.update(240);
-        check(random.headings == tight.completedLegs + (tight.hovering ? 0 : 1),
+        check(random.headings == tight.completedLegs + (tight.phase == HOVER ? 0 : 1),
             "one heading draw per plan, even when every leg needs adjusting");
-        double span = 250 - 2 * MAX_SPEED / CreatureFlight.TURN_RATE;
+        double span = 250 - 2 * MAX_SPEED / FlightPath.TURN_RATE;
         check(tight.lastLegDistance > 0 && tight.lastLegDistance <= Math.hypot(span, span),
             "a short leg fits within the available diagonal");
         simulate(small, 0, 250, new Random(19));
@@ -158,8 +161,8 @@ public final class CreatureFlightTest {
         check(area.contains(f.x, f.y), "safe takeoff");
         boolean sawTurn = false;
         for (int i = 0; i < 24000; i++) {
-            float previousX = f.x, previousY = f.y, speed = f.speed;
-            boolean moving = !f.hovering && f.phaseRemaining > 1f / 60;
+            float previousX = f.x, previousY = f.y, speed = f.speed();
+            boolean moving = f.phase != HOVER && f.phaseRemaining > 1f / 60;
             checkStep(f, 1f / 60);
             check(area.contains(f.x, f.y), "entire curve and tangent stay inside the terrain");
             if (moving) {
@@ -167,7 +170,7 @@ public final class CreatureFlightTest {
                 // At 90 degrees/s the arc exceeds its chord by less than .0001 px here.
                 check(Math.abs(distance - speed / 60) <= POSITION_EPSILON + .0001, "no stalls or speed jumps");
             }
-            sawTurn |= f.turning;
+            sawTurn |= f.phase == TURN;
         }
         check(sawTurn && f.completedLegs > 30, "continued travel across many turns and hovers");
     }
@@ -203,7 +206,7 @@ public final class CreatureFlightTest {
         flight.update(dt);
         check(Math.hypot(flight.x - x, flight.y - y) <= MAX_SPEED * dt + POSITION_EPSILON,
             "finite, continuous movement");
-        check(Math.abs(angleDifference(flight.headingRad, heading)) <= CreatureFlight.TURN_RATE * dt + HEADING_EPSILON,
+        check(Math.abs(angleDifference(flight.headingRad, heading)) <= FlightPath.TURN_RATE * dt + HEADING_EPSILON,
             "heading rate at a phase boundary");
         check(Math.abs(flight.rotationRad - tilt) <= CreatureFlight.TILT_RATE * dt + TILT_EPSILON,
             "bank rate at a phase boundary");
@@ -216,13 +219,13 @@ public final class CreatureFlightTest {
         check(Math.hypot(a.x - b.x, a.y - b.y) <= POSITION_EPSILON, "position " + sample);
         check(Math.abs(angleDifference(a.headingRad, b.headingRad)) <= HEADING_EPSILON, "heading " + sample);
         check(Math.abs(a.rotationRad - b.rotationRad) <= TILT_EPSILON, "bank " + sample);
-        check(a.flip == b.flip && a.turning == b.turning && a.hovering == b.hovering, "phase and facing " + sample);
+        check(a.flip == b.flip && a.phase == b.phase, "phase and facing " + sample);
         check(a.completedLegs == b.completedLegs && a.lastLegDistance == b.lastLegDistance
-            && a.speed == b.speed && a.phaseDuration == b.phaseDuration, "route decisions " + sample);
+            && a.speed() == b.speed() && a.phaseDuration == b.phaseDuration, "route decisions " + sample);
         // Double subtraction across dozens of boundaries can drift by a few ulps per phase.
         check(Math.abs(a.phaseRemaining - b.phaseRemaining) < 1e-10, "phase time " + sample);
-        if (!a.hovering) {
-            check(Math.abs(a.phaseRemaining * a.speed - b.phaseRemaining * b.speed) < 2e-8,
+        if (a.phase != HOVER) {
+            check(Math.abs(a.phaseRemaining * a.speed() - b.phaseRemaining * b.speed()) < 2e-8,
                 "remaining arc or segment length " + sample);
         }
     }
@@ -241,7 +244,7 @@ public final class CreatureFlightTest {
             double peak = Math.copySign(CreatureFlight.MAX_TILT, turn);
             check(Math.abs(diagonal.rotationRad - peak) <= TILT_EPSILON, "full bank on the first diagonal");
             diagonal.update(1 + 2.1875f);
-            check(diagonal.hovering && Math.abs(diagonal.rotationRad + peak) <= TILT_EPSILON,
+            check(diagonal.phase == HOVER && Math.abs(diagonal.rotationRad + peak) <= TILT_EPSILON,
                 "hover starts at the bank reached on the second diagonal");
             diagonal.update(.125f);
             check(Math.abs(Math.abs(diagonal.rotationRad) - (CreatureFlight.MAX_TILT - CreatureFlight.TILT_RATE * .125))
@@ -266,20 +269,48 @@ public final class CreatureFlightTest {
                     first = false;
                     return .5;
                 }
-                return .5 + turnSeconds * CreatureFlight.TURN_RATE / (2 * Math.PI);
+                return .5 + turnSeconds * FlightPath.TURN_RATE / (2 * Math.PI);
             }
         };
         return new CreatureFlight(new ForestBounds(-5000, -5000, 5000, 5000), 0, 0, script);
     }
 
+    private static void checkRandomDrawOrder() {
+        // Two eastbound legs at 160 px/s, followed by a 2.5-second hover.
+        StringBuilder draws = new StringBuilder();
+        Random random = new Random(0) {
+            @Override public int nextInt(int bound) {
+                check(bound == 3, "two to four legs between hovers");
+                draws.append("count ");
+                return 0;
+            }
+            @Override public float nextFloat() {
+                draws.append("float ");
+                return .5f;
+            }
+            @Override public double nextDouble() {
+                draws.append("angle ");
+                return .5;
+            }
+        };
+        CreatureFlight flight = new CreatureFlight(new ForestBounds(-2000, -2000, 2000, 2000), 0, 0, random);
+        String leg = "float angle float ";
+        check(draws.toString().equals("count " + leg), "takeoff draws speed, angle and distance once");
+        flight.update(7);
+        String hover = "count " + leg + leg + "float count ";
+        check(flight.phase == HOVER && draws.toString().equals(hover), "hover duration before next leg count");
+        flight.update(2);
+        check(flight.phase == STRAIGHT && draws.toString().equals(hover + leg), "plan only after the hover");
+    }
+
     private static void checkPhaseBoundaries() {
         CreatureFlight f = scriptedFlight(0);
         f.update(2.1875f);
-        check(f.completedLegs == 1 && !f.turning && f.x == 350, "zero turn starts the next leg immediately");
+        check(f.completedLegs == 1 && f.phase == STRAIGHT && f.x == 350, "zero turn starts the next leg immediately");
         f.update(2.1875f);
-        check(f.hovering && f.phaseRemaining == 2.5, "exact start of hover");
+        check(f.phase == HOVER && f.phaseRemaining == 2.5, "exact start of hover");
         f.update(0);
-        check(f.hovering && f.phaseRemaining == 2.5 && f.x == 700, "zero delta during hover");
+        check(f.phase == HOVER && f.phaseRemaining == 2.5 && f.x == 700, "zero delta during hover");
 
         // The last frame compensates for the rounding of 1/60. The sum is exactly 2.5.
         float frame = 1f / 60;
@@ -287,16 +318,16 @@ public final class CreatureFlightTest {
         float last = (float) (2.5 - 149.0 * frame);
         check(149.0 * frame + last == 2.5, "exact duration");
         f.update(last);
-        check(!f.hovering, "hover must finish exactly on time");
+        check(f.phase != HOVER, "hover must finish exactly on time");
         check(f.phaseRemaining == 2.1875, "next leg keeps its entire duration");
         f.update(.125f);
         check(f.x == 720, "all time after hover goes to the next leg");
 
         f = scriptedFlight(.5);
         f.update(2.1875f);
-        check(f.turning && f.x == 350, "turn begins at the exact end of a leg");
+        check(f.phase == TURN && f.x == 350, "turn begins at the exact end of a leg");
         f.update(.5f);
-        check(!f.turning && !f.hovering, "leg begins at the exact end of the turn");
+        check(f.phase == STRAIGHT, "leg begins at the exact end of the turn");
         float x = f.x, y = f.y;
         f = scriptedFlight(.5);
         f.update(2.1875f + .5f - 1f / 256);
