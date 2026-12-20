@@ -46,10 +46,10 @@ public final class GoldLootSmokeTest extends ApplicationAdapter {
     @Override public void create() {
         camera = new OrthographicCamera(1280, 720); camera.update();
         engine = new PixscapeEngine().setWorldCamera(camera);
-        engine.setPreRenderSystemCustomizer(builder -> builder.with(new GoldLootSystem(engine)));
+        GoldLootSystem.configureWorld(engine);
         engine.loadProject(Gdx.files.internal("."));
         engine.resize(1280, 720);
-        loading = engine.beginLoadScene(EnchantedForestGame.SCENE);
+        loading = engine.beginLoadScene(ForestScene.NAME);
     }
     @Override public void render() {
         loading.update();
@@ -57,9 +57,9 @@ public final class GoldLootSmokeTest extends ApplicationAdapter {
         if (!loading.isReady()) { return; }
         try {
             mage = new MageController(engine);
-            new ForestCamera(engine, camera, mage.transform()).follow();
+            new ForestCamera(ForestBounds.fromGround(engine), camera, mage.transform()).follow();
             hud = new GameHud(engine, mage);
-            loot = engine.getWorld().getSystem(GoldLootSystem.class); loot.bind(mage);
+            loot = engine.system(GoldLootSystem.class); loot.bind(mage);
             MonsterController.removePreviews(engine);
             step(0);
             checkTotals(0, 0);
@@ -138,7 +138,7 @@ public final class GoldLootSmokeTest extends ApplicationAdapter {
             ParticleEffect live = copyOf(loot.piles.peek());
             score = mage.score();
             mage.dispose();
-            engine.loadScene(EnchantedForestGame.SCENE);
+            engine.loadScene(ForestScene.NAME);
             loot.updateLoot(10);
             checkTotalsAfterClose(score, live);
             mage = null;

@@ -17,27 +17,24 @@ final class FlyingCreatureController {
     private final SpriteFacade sprite;
     final CreatureFlight flight;
 
-    static FlyingCreatureController[] createAll(PixscapeEngine engine, ForestBounds background) {
-        return createAll(engine, background, new Random().nextLong());
-    }
-
     static FlyingCreatureController[] createAll(PixscapeEngine engine, ForestBounds background, long seed) {
         FlyingCreatureController[] controllers = new FlyingCreatureController[ENTITY_NAMES.length];
+        AnimationDefinition animation = ForestAnimations.require(engine, "flying_creature");
         for (int i = 0; i < controllers.length; i++) {
             // Separate, distinct seeds even when all controllers are created in the same millisecond.
-            controllers[i] = new FlyingCreatureController(engine, background, ENTITY_NAMES[i], new Random(seed + i));
+            controllers[i] = new FlyingCreatureController(engine, background, ENTITY_NAMES[i], animation, new Random(seed + i));
         }
         return controllers;
     }
 
-    private FlyingCreatureController(PixscapeEngine engine, ForestBounds background, String entityName, Random random) {
+    private FlyingCreatureController(PixscapeEngine engine, ForestBounds background, String entityName,
+                                     AnimationDefinition animation, Random random) {
         EntityRef creature = engine.api().entities().requireName(entityName);
         transform = creature.transform();
         sprite = creature.sprite();
         if (!sprite.exists() || !creature.animation().exists()) {
             throw new IllegalStateException("Entity '" + entityName + "' must be an animated sprite");
         }
-        AnimationDefinition animation = EnchantedForestGame.requireAnimation(engine, "flying_creature");
         creature.animation().play(animation.assetId(), animation.currentClip()).setLoop(true)
             .setFps(animation.fps() * AnimationSpeed.FLYING_CREATURES);
 

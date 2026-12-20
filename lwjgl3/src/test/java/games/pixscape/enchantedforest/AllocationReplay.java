@@ -55,13 +55,9 @@ public final class AllocationReplay extends ApplicationAdapter {
     private int inserted, removed;
     private final Runnable afterWorld = () -> worldEnd = bytes();
     private SceneLoadHandle loading;
+    private final ForestScene forest = new ForestScene(engine, new GameProgress());
     private MageController mage;
-    private ForestCamera follow;
-    private FlyingCreatureController[] creatures;
     private MonsterGroup monsters;
-    private ElfAppearanceController elves;
-    private GoldLootSystem loot;
-    private GameHud hud;
     private TileChunk chunk;
     private int cell, loads;
     private ThreadMXBean bean;
@@ -121,13 +117,11 @@ public final class AllocationReplay extends ApplicationAdapter {
         }
         System.out.println(Gdx.gl.glGetString(GL20.GL_RENDERER) + " empty=" + empty + " positive=" + positive);
         MathUtils.random.setSeed(SEED);
-        engine.setPreRenderSystemCustomizer(builder -> builder.with(new GoldLootSystem(engine)));
         EnchantedForestGame.configureReserves(engine);
         engine.loadProject(Gdx.files.internal("."));
         engine.resize(960, 540);
-        camera.zoom = ForestBounds.CAMERA_ZOOM;
-        camera.update();
-        loading = engine.beginLoadScene(EnchantedForestGame.SCENE);
+        forest.beforeLoad();
+        loading = engine.beginLoadScene(forest.name());
     }
 
     @Override public void render() {
@@ -190,22 +184,20 @@ public final class AllocationReplay extends ApplicationAdapter {
 
     private void prepare() throws Exception {
         engine.setLightingEnabled(lit);
-        mage = new MageController(engine);
-        follow = new ForestCamera(engine, camera, mage.transform());
-        creatures = FlyingCreatureController.createAll(engine, follow.bounds, SEED);
-        monsters = new MonsterGroup(engine, mage, follow.bounds, new Random(SEED));
+        if (detail) {
+            int groundLayer = engine.api().layers().requireIndex("ground effects");
+            engine.api().render().world(groundLayer, batch -> callbackStart = bytes());
+            engine.api().render().afterHud(batch -> callbackStart = bytes());
+        }
+        forest.populate(SEED, new Random(SEED));
+        mage = (MageController) field(forest, "mage");
+        monsters = (MonsterGroup) field(forest, "monsters");
         int index = 0;
         for (MonsterController monster : monsters.monsters) {
             monster.brain.attackRandom.setSeed(SEED + index++);
             ((Random) field(field(monster, "spawnSearch"), "random")).setSeed(SEED + index++);
         }
-        hud = new GameHud(engine, mage);
-        loot = engine.getWorld().getSystem(GoldLootSystem.class);
-        if (detail) {
-            engine.api().render().world(mage.effects().groundLayer(), batch -> callbackStart = bytes());
-            engine.api().render().afterHud(batch -> callbackStart = bytes());
-        }
-        loot.bind(mage);
+        ((Random) field(field(field(forest, "elves"), "dance"), "random")).setSeed(SEED);
         if (detail) {
             engine.api().render().world(mage.effects().spellLayer(), batch -> callbackBytes += bytes() - callbackStart);
             engine.api().render().afterHud(batch -> callbackBytes += bytes() - callbackStart);
@@ -220,9 +212,6 @@ public final class AllocationReplay extends ApplicationAdapter {
                     }
                 });
         }
-        elves = new ElfAppearanceController(engine, mage, loot);
-        ((Random) field(field(elves, "dance"), "random")).setSeed(SEED);
-        monsters.setLoot(loot);
         int ground = engine.api().entities().requireName("Sol").entityId();
         TiledLayerComponent layer = engine.getWorld().getMapper(TiledLayerComponent.class).get(ground);
         chunk = layer.data.animatedChunkAt(0);
@@ -235,17 +224,8 @@ public final class AllocationReplay extends ApplicationAdapter {
             : phase < 160 ? MageLocomotion.UP : phase < 200 ? MageLocomotion.DOWN : 0;
         int action = phase == 15 ? MageActions.SPELL : phase == 120 ? MageActions.STAFF : 0;
         mage.update(DT, moving ? keys : 0, moving ? action : 0);
-        follow.follow();
-        elves.update(DT);
-        mage.syncEffects();
-        if (moving) {
-            monsters.update(DT);
-        }
-        loot.updateLoot(DT);
-        hud.update();
-        for (FlyingCreatureController creature : creatures) {
-            creature.update(DT);
-        }
+        // The recorded input already advanced the mage. Skip live input only.
+        forest.update(DT, false);
     }
 
     private void checkLoot() {
@@ -385,6 +365,8 @@ public final class AllocationReplay extends ApplicationAdapter {
             checkLoot();
             return;
         }
+        // The original idle route excludes enemy spawns.
+        if (!moving) monsters.dispose();
         int n = 1 + warm + frames;
         long[][] rows = new long[n][21];
         Object availability = field(engine.getWorld().getSystem(RenderParticleSyncSystem.class), "particleAvailability");
@@ -478,9 +460,7 @@ public final class AllocationReplay extends ApplicationAdapter {
     }
 
     @Override public void dispose() {
-        if (monsters != null) monsters.dispose();
-        if (loot != null) loot.cancel();
-        if (mage != null) mage.dispose();
+        forest.exit();
         engine.dispose();
     }
 }

@@ -76,7 +76,8 @@ final class MonsterController implements MageEffects.SpellListener, MonsterSpawn
         mage = mageController.actor();
         mageEffects = mageController.effects();
         magePose = mageController.transform();
-        actorLayer = mage.renderOrder().layerIndex(); airLayer = mageEffects.spellLayer();
+        actorLayer = magePose.layer;
+        airLayer = mageEffects.spellLayer();
         if (!engine.api().layers().isSpatial(actorLayer)) {
             throw new IllegalStateException("Mage layer must be the scene's Spatial actor layer");
         }
@@ -126,7 +127,7 @@ final class MonsterController implements MageEffects.SpellListener, MonsterSpawn
         clips[state.ordinal()] = requireAnimation(name);
     }
     private AnimationDefinition requireAnimation(String name) {
-        AnimationDefinition def = EnchantedForestGame.requireAnimation(engine, name);
+        AnimationDefinition def = ForestAnimations.require(engine, name);
         if (!member.hasAnimation(def.assetId()))
             throw new IllegalStateException(kind.member + " does not own " + name);
         return def;

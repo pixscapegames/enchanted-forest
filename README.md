@@ -6,6 +6,8 @@ A small game built with **Pixscape Runtime** and **LibGDX**. Explore an enchante
 
 The project demonstrates animations, particles, camera tracking, spatial depth sorting and a HUD for health and points.
 
+Start with [the scene guide](SCENES.md) to follow one frame, see what survives a return trip and add another destination.
+
 ## Android touch controls
 
 | Gesture | Action |

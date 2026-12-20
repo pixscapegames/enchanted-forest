@@ -1,154 +1,123 @@
 package games.pixscape.enchantedforest;
 
-import com.badlogic.gdx.Application.ApplicationType;
 import com.badlogic.gdx.ApplicationAdapter;
 import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.InputMultiplexer;
-import com.badlogic.gdx.InputProcessor;
+import com.badlogic.gdx.Input;
 import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.graphics.OrthographicCamera;
+import com.badlogic.gdx.graphics.g2d.BitmapFont;
+import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.utils.GdxRuntimeException;
 import com.badlogic.gdx.utils.ScreenUtils;
-import games.pixscape.runtime.api.AnimationDefinition;
 import games.pixscape.runtime.engine.PixscapeEngine;
 import games.pixscape.runtime.loading.SceneLoadHandle;
 
-/** {@link com.badlogic.gdx.ApplicationListener} implementation shared by all platforms. */
-public class EnchantedForestGame extends ApplicationAdapter {
-    static final String SCENE = "Murmures";
-    private PixscapeEngine engine;
-    private OrthographicCamera camera;
-    private SceneLoadHandle loading;
-    private boolean ready;
-    private MageController mage;
-    private MageTouchInput touch;
-    private InputMultiplexer androidInput;
-    private InputProcessor previousInput;
-    private ForestCamera forestCamera;
-    private FlyingCreatureController[] flyingCreatures;
-    private ElfAppearanceController elves;
-    private MonsterGroup monster;
-    private GameHud hud;
-    private GoldLootSystem loot;
+/** Application lifetime shared by the desktop, browser and Android launchers. */
+public class EnchantedForestGame extends ApplicationAdapter implements SceneDirector.Host {
+    final SceneDirector scenes = new SceneDirector(this);
+    private final GameProgress progress = new GameProgress();
+    PixscapeEngine engine;
     private boolean paused;
     private boolean inputFocused = true;
+    private Throwable reportedFailure;
+    private SpriteBatch errorBatch;
+    private BitmapFont errorFont;
 
-    static AnimationDefinition requireAnimation(PixscapeEngine engine, String asset) {
-        AnimationDefinition def;
-        try {
-            def = engine.api().animations().definition(asset);
-        } catch (IllegalArgumentException missing) {
-            throw new IllegalStateException("Missing animation: " + asset, missing);
-        }
-        if (!(def.fps() > 0) || def.defaultClipInfo() == null) {
-            throw new IllegalStateException("Invalid animation clip: " + asset + "/" + def.currentClip());
-        }
-        return def;
-    }
-
-    static void configureReserves(PixscapeEngine engine) {
-        // A stopped trail can still fade while the next dash starts.
-        engine.prepareParticlePool(MageEffects.TRAIL, 2).setVfxReserve(4096);
-    }
-
-    @Override
-    public void create() {
+    @Override public void create() {
         if (Gdx.gl30 == null) throw new GdxRuntimeException("Pixscape requires GL30 / WebGL2.");
-        camera = new OrthographicCamera();
-        engine = new PixscapeEngine().setWorldCamera(camera);
-        engine.setPreRenderSystemCustomizer(builder -> builder.with(new GoldLootSystem(engine)));
-        FileHandle project = Gdx.files.internal(PixscapeEngine.RUNTIME_DIR_NAME + "/project.json");
+        engine = new PixscapeEngine();
         configureReserves(engine);
+        FileHandle project = Gdx.files.internal(PixscapeEngine.RUNTIME_DIR_NAME + "/project.json");
         engine.loadProject(project.parent().parent());
         resize(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
-        // Allow browser asset requests to complete between frames.
-        loading = engine.beginLoadScene(SCENE);
+        requestForest();
         Gdx.app.log("EnchantedForest", "GL: " + Gdx.gl.glGetString(com.badlogic.gdx.graphics.GL20.GL_VERSION));
     }
 
-    @Override
-    public void render() {
-        ScreenUtils.clear(0.035f, 0.065f, 0.055f, 1f);
-        boolean activatedThisFrame = false;
-        if (!ready) {
-            loading.update();
-            if (loading.isFailed()) throw new GdxRuntimeException("Could not load Pixscape scene " + SCENE, loading.failure());
-            if (!loading.isReady()) return;
-            mage = new MageController(engine);
-            forestCamera = new ForestCamera(engine, camera, mage.transform());
-            flyingCreatures = FlyingCreatureController.createAll(engine, forestCamera.bounds);
-            monster = new MonsterGroup(engine, mage, forestCamera.bounds);
-            hud = new GameHud(engine, mage);
-            loot = engine.system(GoldLootSystem.class);
-            loot.bind(mage);
-            elves = new ElfAppearanceController(engine, mage, loot);
-            monster.setLoot(loot);
-            if (Gdx.app.getType() == ApplicationType.Android) {
-                touch = new MageTouchInput(Gdx.graphics.getDensity(), Gdx.input::getCurrentEventTime);
-                previousInput = Gdx.input.getInputProcessor();
-                androidInput = new InputMultiplexer();
-                if (previousInput != null) androidInput.addProcessor(previousInput);
-                androidInput.addProcessor(engine.getHudInputProcessor());
-                androidInput.addProcessor(touch);
-                Gdx.input.setInputProcessor(androidInput);
-            }
-            if (paused || !inputFocused) mage.suspend();
-            ready = true;
-            activatedThisFrame = true;
-            Gdx.app.log("EnchantedForest", "Pixscape scene " + SCENE + " READY");
+    static void configureReserves(PixscapeEngine engine) {
+        // Engine-wide. A stopped trail can still fade while the next dash starts.
+        engine.prepareParticlePool(MageEffects.TRAIL, 2).setVfxReserve(4096);
+    }
+
+    void requestForest() {
+        if (!scenes.request(new ForestScene(engine, progress))) {
+            throw new GdxRuntimeException("Missing initial scene " + ForestScene.NAME);
         }
-        // The frame that publishes READY still includes loading work, not active play time.
-        float delta = activatedThisFrame || paused || !inputFocused ? 0f : Gdx.graphics.getDeltaTime();
-        if (!paused && inputFocused) mage.update(delta, touch);
-        forestCamera.follow();
-        elves.update(delta);
-        mage.syncEffects();
-        monster.update(delta);
-        loot.updateLoot(delta);
-        hud.update();
-        for (FlyingCreatureController creature : flyingCreatures) creature.update(delta);
-        engine.update(delta);
+    }
+
+    @Override public void render() {
+        ScreenUtils.clear(0.035f, 0.065f, 0.055f, 1f);
+        boolean playing = !paused && inputFocused;
+        scenes.frame(Gdx.graphics.getDeltaTime(), playing);
+        if (scenes.failure() != null) showLoadError(scenes.failure(), playing);
+    }
+
+    @Override public boolean hasScene(String name) {
+        return engine.hasScene(name);
+    }
+
+    @Override public SceneLoadHandle begin(GameScene next, int width, int height) {
+        reportedFailure = null;
+        // These settings survive World replacement. Start every visit with its own view and hooks.
+        engine.setWorldCamera(new OrthographicCamera());
+        if (width > 0) engine.resize(width, height);
+        engine.setPreRenderSystemCustomizer(null);
+        engine.setPostRenderSystemCustomizer(null);
+        next.beforeLoad();
+        return engine.beginLoadScene(next.name());
+    }
+
+    @Override public void present(float seconds) {
+        engine.update(seconds);
         engine.render();
     }
 
-    /** Desktop/browser focus hook; never replaces the existing UI InputProcessor. */
-    public void setInputFocused(boolean focused) {
-        inputFocused = focused;
-        if (!focused && touch != null) touch.reset();
-        if (!focused && mage != null) mage.suspend();
+    private void showLoadError(Throwable failure, boolean playing) {
+        if (reportedFailure != failure) {
+            reportedFailure = failure;
+            Gdx.app.error("EnchantedForest", "Scene load failed", failure);
+        }
+        if (errorBatch == null) {
+            errorBatch = new SpriteBatch();
+            errorFont = new BitmapFont();
+            errorFont.getCache().setText("Scene load failed.\nPress R or tap to return to the forest.", 16, 56);
+        }
+        errorBatch.begin();
+        errorFont.getCache().draw(errorBatch);
+        errorBatch.end();
+        if (playing && (Gdx.input.isKeyJustPressed(Input.Keys.R) || Gdx.input.justTouched())) {
+            requestForest();
+        }
     }
 
-    @Override
-    public void pause() {
-        paused = true;
-        if (touch != null) touch.reset();
-        if (mage != null) mage.suspend();
-    }
-
-    @Override
-    public void resume() { paused = false; }
-
-    @Override
-    public void resize(int width, int height) {
+    @Override public void resize(int width, int height) {
         if (engine == null || width <= 0 || height <= 0) return;
         engine.resize(width, height);
-        if (forestCamera != null) {
-            forestCamera.resize();
-        } else {
-            camera.zoom = ForestBounds.CAMERA_ZOOM;
-            camera.update();
-        }
-        Gdx.app.log("EnchantedForest", "Resize " + width + "x" + height);
+        scenes.resize(width, height);
     }
 
-    @Override
-    public void dispose() {
-        if (androidInput != null && Gdx.input.getInputProcessor() == androidInput) {
-            Gdx.input.setInputProcessor(previousInput);
+    /** Desktop and browser focus changes leave the UI input processor in place. */
+    public void setInputFocused(boolean focused) {
+        inputFocused = focused;
+        if (!focused) scenes.suspend();
+    }
+
+    @Override public void pause() {
+        paused = true;
+        scenes.suspend();
+    }
+
+    @Override public void resume() { paused = false; }
+
+    @Override public void dispose() {
+        if (engine == null) return;
+        try {
+            scenes.close();
+        } finally {
+            if (errorFont != null) errorFont.dispose();
+            if (errorBatch != null) errorBatch.dispose();
+            engine.dispose();
+            engine = null;
         }
-        if (monster != null) monster.dispose();
-        if (loot != null) loot.cancel();
-        if (mage != null) mage.dispose();
-        if (engine != null) engine.dispose();
     }
 }

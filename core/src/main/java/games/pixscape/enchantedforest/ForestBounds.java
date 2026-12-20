@@ -2,6 +2,9 @@ package games.pixscape.enchantedforest;
 
 import com.badlogic.gdx.math.Intersector;
 import com.badlogic.gdx.math.Vector2;
+import games.pixscape.runtime.api.TiledLayerFacade;
+import games.pixscape.runtime.engine.PixscapeEngine;
+import games.pixscape.runtime.tiled.TiledProjection;
 
 /** World rectangle or projected isometric grid, with its axis-aligned envelope. */
 final class ForestBounds {
@@ -9,6 +12,16 @@ final class ForestBounds {
     final float minX, minY, maxX, maxY;
     private final float cx, cy, slope, halfU, halfV;
     private final float[] corners;
+
+    static ForestBounds fromGround(PixscapeEngine engine) {
+        int ground = engine.api().entities().requireName("Sol").entityId();
+        TiledLayerFacade layer = engine.api().tiled().requireEntityId(ground).layer();
+        if (layer.projection() != TiledProjection.ORTHO) {
+            throw new IllegalStateException("Expected an orthogonal forest ground layer");
+        }
+        float x = layer.tileToWorldX(0, 0), y = layer.tileToWorldY(0, 0);
+        return new ForestBounds(x, y, x + layer.width() * layer.tileWidth(), y + layer.height() * layer.tileHeight());
+    }
 
     ForestBounds(float minX, float minY, float maxX, float maxY) {
         this((minX + maxX) * .5f, (minY + maxY) * .5f, 0, (maxX - minX) * .5f, (maxY - minY) * .5f);

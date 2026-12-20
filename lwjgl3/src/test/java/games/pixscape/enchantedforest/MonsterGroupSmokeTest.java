@@ -46,9 +46,9 @@ public final class MonsterGroupSmokeTest extends ApplicationAdapter {
     @Override public void create() {
         camera = new OrthographicCamera(1280, 720); camera.update();
         engine = new PixscapeEngine().setWorldCamera(camera);
-        engine.setPreRenderSystemCustomizer(builder -> builder.with(new GoldLootSystem(engine)));
+        GoldLootSystem.configureWorld(engine);
         engine.loadProject(Gdx.files.internal("."));
-        loading = engine.beginLoadScene(EnchantedForestGame.SCENE);
+        loading = engine.beginLoadScene(ForestScene.NAME);
     }
     @Override public void render() {
         loading.update();
@@ -57,9 +57,9 @@ public final class MonsterGroupSmokeTest extends ApplicationAdapter {
         try {
             mageController = new MageController(engine);
             mage = engine.api().entities().requireName("mage");
-            follow = new ForestCamera(engine, camera, mageController.transform());
+            follow = new ForestCamera(ForestBounds.fromGround(engine), camera, mageController.transform());
             group = new MonsterGroup(engine, mageController, follow.bounds);
-            loot = engine.getWorld().getSystem(GoldLootSystem.class);
+            loot = engine.system(GoldLootSystem.class);
             loot.bind(mageController); group.setLoot(loot);
             step(0, 0, 0);
             check(count() == 0, "previews removed once before group starts");

@@ -23,37 +23,43 @@ public final class GoldLootSystem extends BaseSystem {
     final Array<GoldLootController> piles = new Array<GoldLootController>();
     private EntityRef mage;
     private MagePose pose;
-    private int actorLayer, groundLayer, airLayer;
+    private int groundLayer, airLayer;
     private final Vector2 ground = new Vector2(), target = new Vector2();
     private final Vector2 offset = new Vector2(), airOffset = new Vector2();
     private float oldX, oldY;
-    private boolean cancelled, elfGiftGiven;
+    private boolean cancelled;
+    private GameProgress progress;
     private Disposable worldDraw, airDraw, hudDraw;
     private GoldLootController.OnPoints creditGold, creditDiamonds;
 
-    GoldLootSystem(PixscapeEngine engine) {
+    static void configureWorld(PixscapeEngine engine) {
+        engine.setPreRenderSystemCustomizer(builder -> builder.with(new GoldLootSystem(engine)));
+    }
+
+    private GoldLootSystem(PixscapeEngine engine) {
         this.engine = engine;
     }
 
     void bind(MageController controller) {
         if (cancelled || mage != null) { throw new IllegalStateException("Loot already bound or retired"); }
-        creditGold = controller::collectGold;
-        creditDiamonds = controller::collectDiamonds;
+        progress = controller.progress;
+        creditGold = progress::collectGold;
+        creditDiamonds = progress::collectDiamonds;
         mage = controller.actor();
         pose = controller.transform();
-        actorLayer = mage.renderOrder().layerIndex();
         groundLayer = controller.effects().groundLayer();
         airLayer = controller.effects().spellLayer();
-        worldDraw = engine.api().render().world(groundLayer, batch -> drawWorld(batch, false));
         try {
+            worldDraw = engine.api().render().world(groundLayer, batch -> drawWorld(batch, false));
             airDraw = engine.api().render().world(airLayer, batch -> drawWorld(batch, true));
             hudDraw = engine.api().render().afterHud(this::drawHud);
+            readGround();
+            oldX = ground.x;
+            oldY = ground.y;
         } catch (RuntimeException | Error failure) {
-            if (airDraw != null) airDraw.dispose();
-            worldDraw.dispose();
+            cancel();
             throw failure;
         }
-        readGround(); oldX = ground.x; oldY = ground.y;
     }
 
     void drop(float x, float y) {
@@ -61,13 +67,13 @@ public final class GoldLootSystem extends BaseSystem {
         piles.add(new GoldLootController(engine.api(), x, y));
     }
 
-    boolean elfGiftGiven() { return elfGiftGiven; }
+    boolean elfGiftGiven() { return progress != null && progress.elfGiftGiven; }
 
     void giveElfGift(LootKind kind, Vector2 landing, Vector2 left, Vector2 right, float age) {
-        if (elfGiftGiven || cancelled || mage == null || !mage.exists() || world != engine.getWorld()) return;
+        if (cancelled || mage == null || progress.elfGiftGiven || !mage.exists() || world != engine.getWorld()) return;
         piles.add(new GoldLootController(engine.api(), kind, landing.x, landing.y, left, right, age));
-        // This system belongs to the game world, independently of controllers and live piles.
-        elfGiftGiven = true;
+        // Mark the gift on the throw. Leaving the scene cannot duplicate it.
+        progress.elfGiftGiven = true;
     }
 
     void updateLoot(float dt) {
@@ -113,7 +119,7 @@ public final class GoldLootSystem extends BaseSystem {
             if (stage == null) continue;
             target.set(label.getWidth() * .5f, label.getHeight() * .5f);
             label.localToStageCoordinates(target);
-            pile.drawHud(batch, actorLayer, stage.getViewport(), target);
+            pile.drawHud(batch, pose.layer, stage.getViewport(), target);
         }
     }
 
@@ -125,8 +131,8 @@ public final class GoldLootSystem extends BaseSystem {
     @Override protected void processSystem() {
         if (cancelled || mage == null || piles.size == 0 || world != engine.getWorld()) { return; }
         LayersAPI layers = engine.api().layers();
-        layers.offsetBetween(actorLayer, groundLayer, offset);
-        layers.offsetBetween(actorLayer, airLayer, airOffset);
+        layers.offsetBetween(pose.layer, groundLayer, offset);
+        layers.offsetBetween(pose.layer, airLayer, airOffset);
         for (GoldLootController pile : piles) {
             pile.positionForLayer(offset.x, offset.y, airOffset.x, airOffset.y);
         }

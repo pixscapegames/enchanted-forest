@@ -42,18 +42,18 @@ public final class ElfAppearanceSmokeTest extends ApplicationAdapter {
     @Override public void create() {
         camera = new OrthographicCamera(1280, 720);
         engine = new PixscapeEngine().setWorldCamera(camera);
-        engine.setPreRenderSystemCustomizer(builder -> builder.with(new GoldLootSystem(engine)));
+        GoldLootSystem.configureWorld(engine);
         engine.loadProject(Gdx.files.internal("."));
         newGame();
     }
 
     private void newGame() {
         if (mage != null) mage.dispose();
-        SceneLoadHandle load = engine.beginLoadScene(EnchantedForestGame.SCENE);
+        SceneLoadHandle load = engine.beginLoadScene(ForestScene.NAME);
         while (!load.isReady() && !load.isFailed()) load.update();
         if (load.isFailed()) throw new IllegalStateException("Murmures", load.failure());
         mage = new MageController(engine);
-        follow = new ForestCamera(engine, camera, mage.transform());
+        follow = new ForestCamera(ForestBounds.fromGround(engine), camera, mage.transform());
         EntityRef oak = engine.api().entities().requireName("vieux_chene");
         trunk.set(oak.transform().x(), oak.transform().y())
             .add(oak.spatial().footprintOffsetX(), oak.spatial().footprintOffsetY());
@@ -61,7 +61,7 @@ public final class ElfAppearanceSmokeTest extends ApplicationAdapter {
         duo = engine.api().entities().requireName("elfes");
         smoke = engine.api().entities().requireName("fumee_elfes_duo");
         emitter = engine.getWorld().getMapper(ParticleEmitterComponent.class).get(smoke.entityId());
-        loot = engine.getWorld().getSystem(GoldLootSystem.class);
+        loot = engine.system(GoldLootSystem.class);
         loot.bind(mage);
         hud = new GameHud(engine, mage);
         elves = new ElfAppearanceController(engine, mage, loot);

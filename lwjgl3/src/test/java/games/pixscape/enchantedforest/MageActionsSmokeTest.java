@@ -47,7 +47,7 @@ public final class MageActionsSmokeTest extends ApplicationAdapter {
         camera.update();
         engine = new PixscapeEngine().setWorldCamera(camera);
         engine.loadProject(Gdx.files.internal("."));
-        loading = engine.beginLoadScene(EnchantedForestGame.SCENE);
+        loading = engine.beginLoadScene(ForestScene.NAME);
     }
 
     @Override public void render() {
@@ -204,7 +204,7 @@ public final class MageActionsSmokeTest extends ApplicationAdapter {
             check(!vortex.exists(), "mage destruction removes vortex");
 
             controller.dispose();
-            loading = engine.beginLoadScene(EnchantedForestGame.SCENE);
+            loading = engine.beginLoadScene(ForestScene.NAME);
             while (!loading.isReady() && !loading.isFailed()) loading.update();
             if (loading.isFailed()) throw new IllegalStateException("Reload failed", loading.failure());
             setupMage();
@@ -337,7 +337,7 @@ public final class MageActionsSmokeTest extends ApplicationAdapter {
         MageController retired = controller;
         EntityRef oldStars = engine.api().entities().requireEntityId(retired.effects().starsEntityId());
         EntityRef oldWaves = engine.api().entities().requireEntityId(retired.effects().wavesEntityId());
-        engine.loadScene(EnchantedForestGame.SCENE);
+        engine.loadScene(ForestScene.NAME);
         setupMage();
         step(0, INCANTATION, .1f);
         EntityRef stars = engine.api().entities().requireEntityId(controller.effects().starsEntityId());

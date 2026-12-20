@@ -14,7 +14,8 @@ final class MageController {
     // World units (Pixscape pixels) per second; the authored mage is about 128 x 170 units.
     static final float MOVE_SPEED = 240f * AnimationSpeed.MAGE;
     static final int MAX_HEALTH = 10;
-    private int health = MAX_HEALTH, score, diamonds;
+    private int health = MAX_HEALTH;
+    final GameProgress progress;
 
     private final AnimationDefinition[] definitions = new AnimationDefinition[MageLocomotion.Clip.values().length];
     private final AnimationFacade animation;
@@ -34,6 +35,11 @@ final class MageController {
     private float walkDistance;
 
     MageController(PixscapeEngine engine) {
+        this(engine, new GameProgress());
+    }
+
+    MageController(PixscapeEngine engine, GameProgress progress) {
+        this.progress = progress;
         mage = engine.api().entities().requireName("mage");
         animation = mage.animation();
         sprite = mage.sprite();
@@ -184,10 +190,8 @@ final class MageController {
     MagePose transform() { return transform; }
     MageEffects effects() { return effects; }
     int health() { return health; }
-    int score() { return score; }
-    void collectGold(int points) { score += points; }
-    int diamonds() { return diamonds; }
-    void collectDiamonds(int amount) { diamonds += amount; }
+    int score() { return progress.gold; }
+    int diamonds() { return progress.diamonds; }
     float incantationStep() { return actions.incantationStep; }
     int staffImpactDirection() { return staffImpactDirection; }
     boolean isHurt() { return hit.active; }
@@ -248,7 +252,7 @@ final class MageController {
     }
 
     private AnimationDefinition requireClip(PixscapeEngine engine, String name) {
-        AnimationDefinition def = EnchantedForestGame.requireAnimation(engine, name);
+        AnimationDefinition def = ForestAnimations.require(engine, name);
         if (!animation.hasAnimation(def.assetId(), def.currentClip())) {
             throw new IllegalStateException("Mage animation unavailable: " + name + "/" + def.currentClip());
         }

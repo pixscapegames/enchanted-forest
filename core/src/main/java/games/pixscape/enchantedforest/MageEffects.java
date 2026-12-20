@@ -38,7 +38,7 @@ final class MageEffects {
     private final LongArray spells = new LongArray(1);
     private final ParticleSource trails, projectiles, starsSource, wavesSource;
     int totalEmissions;
-    private final int mageLayer, air, ground, vortexAsset;
+    private final int air, ground, vortexAsset;
     private final Vector2 point = new Vector2();
     private AnimationRef vortex;
     private long trail, stars, waves;
@@ -55,10 +55,9 @@ final class MageEffects {
         dimensions = mage.geometry();
         if (!(dimensions.width() > 0 && dimensions.height() > 0))
             throw new IllegalStateException("Invalid mage dimensions");
-        mageLayer = mage.renderOrder().layerIndex();
         ground = engine.api().layers().requireIndex("ground effects");
         air = engine.api().layers().requireIndex("air");
-        if (!(ground < mageLayer && mageLayer < air))
+        if (!(ground < transform.layer && transform.layer < air))
             throw new IllegalStateException("Required layer order: ground effects < mage < air");
         vortexAsset = engine.api().animations().definition(VORTEX).assetId();
         ParticlesAPI particles = engine.api().particles();
@@ -80,7 +79,7 @@ final class MageEffects {
         }
         float back = TRAIL_BEHIND / (float) Math.sqrt(distance2);
         point.set(transform.groundX() - dx * back, transform.groundY() + TRAIL_HEIGHT - dy * back);
-        engine.api().layers().convertPoint(mageLayer, ground, point);
+        engine.api().layers().convertPoint(transform.layer, ground, point);
         if (trails.isActive(trail)) {
             trails.setPosition(trail, point.x, point.y);
         } else {
@@ -100,12 +99,12 @@ final class MageEffects {
         float y = (imageY - transform.originY()) * transform.scaleY();
         float cos = MathUtils.cos(transform.rotationRad()), sin = MathUtils.sin(transform.rotationRad());
         point.set(transform.x() + x * cos - y * sin, transform.y() + x * sin + y * cos);
-        engine.api().layers().convertPoint(mageLayer, air, point);
+        engine.api().layers().convertPoint(transform.layer, air, point);
     }
 
     private void setGroundPoint() {
         point.set(transform.groundX() + GROUND_OFFSET_X, transform.groundY() + GROUND_OFFSET_Y);
-        engine.api().layers().convertPoint(mageLayer, ground, point);
+        engine.api().layers().convertPoint(transform.layer, ground, point);
     }
 
     void emit(boolean left, float ageWithinUpdate) {

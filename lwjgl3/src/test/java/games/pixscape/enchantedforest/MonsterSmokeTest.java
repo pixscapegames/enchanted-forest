@@ -48,7 +48,7 @@ public final class MonsterSmokeTest extends ApplicationAdapter {
         camera.update();
         engine = new PixscapeEngine().setWorldCamera(camera);
         engine.loadProject(Gdx.files.internal("."));
-        loading = engine.beginLoadScene(EnchantedForestGame.SCENE);
+        loading = engine.beginLoadScene(ForestScene.NAME);
     }
     @Override public void render() {
         loading.update();
@@ -66,7 +66,7 @@ public final class MonsterSmokeTest extends ApplicationAdapter {
             check(fill.r > .8f && fill.g < .2f && fill.b < .2f, "health fill is red");
             check(originalFill.equals(((SpriteDrawable) originalStyle.knobBefore).getSprite().getColor()),
                 "HUD tint leaves shared drawable unchanged");
-            follow = new ForestCamera(engine, camera, mageController.transform());
+            follow = new ForestCamera(ForestBounds.fromGround(engine), camera, mageController.transform());
             monster = new MonsterController(engine, mageController, follow.bounds);
             step(0, 0, 0);
             check(countMonsters() == 0, "authored preview roots removed before first rendered frame");

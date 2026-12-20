@@ -9,9 +9,11 @@ final class MagePose {
     private final TransformFacade root, member;
     private final Vector2 offset, footOffset;
     private final boolean rootContact;
+    final int layer;
     final float footRadius;
 
     MagePose(EntityRef actor) {
+        layer = actor.renderOrder().layerIndex();
         EntityRef parent = actor.parent();
         if (parent == null || parent.parent() != null)
             throw new IllegalStateException("Expected 'mage' inside a top-level Game Object");

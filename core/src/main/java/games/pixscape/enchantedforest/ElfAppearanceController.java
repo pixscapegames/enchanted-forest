@@ -22,7 +22,7 @@ final class ElfAppearanceController {
     private final MagePose mage;
     private final OrthographicCamera camera;
     private final LayersAPI layers;
-    private final int mageLayer, oakLayer, elfLayer;
+    private final int oakLayer, elfLayer;
     private final Vector2 feet = new Vector2(), trunk = new Vector2(), center = new Vector2();
     private final Vector2 branch = new Vector2();
     private final float radius, elfX, elfY, halfWidth, halfHeight;
@@ -45,7 +45,6 @@ final class ElfAppearanceController {
         EntityRef oak = engine.api().entities().requireName("vieux_chene");
         EntityRef elves = engine.api().entities().requireName("elfes");
         EntityRef puff = engine.api().entities().requireName("fumee_elfes_duo");
-        mageLayer = controller.actor().renderOrder().layerIndex();
         oakLayer = oak.renderOrder().layerIndex();
         elfLayer = elves.renderOrder().layerIndex();
 
@@ -91,7 +90,7 @@ final class ElfAppearanceController {
         float aheadX = center.x + (center.x - lastX) * lead;
         float aheadY = center.y + (center.y - lastY) * lead;
         feet.set(mage.groundX(), mage.groundY());
-        if (mageLayer != oakLayer) layers.convertPoint(mageLayer, oakLayer, feet);
+        if (mage.layer != oakLayer) layers.convertPoint(mage.layer, oakLayer, feet);
         float trunkDistance = feet.dst(trunk) - radius;
         // The pair is beyond the trunk's approach radius. Cover the occupied span
         // of the branch without increasing reach on the opposite side of the tree.
@@ -153,9 +152,9 @@ final class ElfAppearanceController {
         // The roots extend past the footprint. Land on the clear patch on the branch side.
         float side = branch.x < trunk.x ? -1 : 1;
         landing.set(trunk.x + side * (radius + 165f), trunk.y - 20f);
-        layers.convertPoint(oakLayer, mageLayer, landing);
-        layers.convertPoint(elfLayer, mageLayer, leftHand);
-        layers.convertPoint(elfLayer, mageLayer, rightHand);
+        layers.convertPoint(oakLayer, mage.layer, landing);
+        layers.convertPoint(elfLayer, mage.layer, leftHand);
+        layers.convertPoint(elfLayer, mage.layer, rightHand);
         loot.giveElfGift(LootKind.DIAMOND, landing, leftHand, rightHand, age);
     }
 

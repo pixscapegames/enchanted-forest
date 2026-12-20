@@ -28,7 +28,7 @@ public final class AnimationSpeedSmokeTest extends ApplicationAdapter {
     @Override public void create() {
         engine = new PixscapeEngine().setWorldCamera(new OrthographicCamera(1280, 720));
         engine.loadProject(Gdx.files.internal("."));
-        loading = engine.beginLoadScene(EnchantedForestGame.SCENE);
+        loading = engine.beginLoadScene(ForestScene.NAME);
     }
 
     @Override public void render() {
@@ -37,7 +37,7 @@ public final class AnimationSpeedSmokeTest extends ApplicationAdapter {
         if (!loading.isReady()) return;
         MageController mage = new MageController(engine);
         EntityRef actor = engine.api().entities().requireName("mage");
-        ForestCamera camera = new ForestCamera(engine, engine.getCamera(), mage.transform());
+        ForestCamera camera = new ForestCamera(ForestBounds.fromGround(engine), engine.getCamera(), mage.transform());
         float rate = AnimationSpeed.MAGE;
         float x = mage.transform().x();
         mage.update(.125f / rate, MageLocomotion.RIGHT);

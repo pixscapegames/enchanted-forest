@@ -40,7 +40,7 @@ public final class MageRuntimeSmokeTest extends ApplicationAdapter {
         camera.update();
         engine = new PixscapeEngine().setWorldCamera(camera);
         engine.loadProject(Gdx.files.internal("."));
-        loading = engine.beginLoadScene(EnchantedForestGame.SCENE);
+        loading = engine.beginLoadScene(ForestScene.NAME);
     }
 
     @Override public void render() {
@@ -50,7 +50,7 @@ public final class MageRuntimeSmokeTest extends ApplicationAdapter {
         try {
             controller = new MageController(engine);
             mage = engine.api().entities().requireName("mage");
-            ForestCamera initialCamera = new ForestCamera(engine, camera, controller.transform());
+            ForestCamera initialCamera = new ForestCamera(ForestBounds.fromGround(engine), camera, controller.transform());
             check(camera.position.x == controller.transform().x() && camera.position.y == controller.transform().y(),
                 "camera can follow immediately at scene READY, before the first render");
             step(0, 0);

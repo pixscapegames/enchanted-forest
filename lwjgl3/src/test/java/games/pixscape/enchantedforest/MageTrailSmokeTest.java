@@ -46,11 +46,11 @@ public final class MageTrailSmokeTest extends ApplicationAdapter {
     }
 
     private void load() {
-        SceneLoadHandle loading = engine.beginLoadScene(EnchantedForestGame.SCENE);
+        SceneLoadHandle loading = engine.beginLoadScene(ForestScene.NAME);
         while (!loading.isReady() && !loading.isFailed()) loading.update();
         if (loading.isFailed()) throw new IllegalStateException("Scene failed", loading.failure());
         mage = new MageController(engine);
-        follow = new ForestCamera(engine, camera, mage.transform());
+        follow = new ForestCamera(ForestBounds.fromGround(engine), camera, mage.transform());
         new GameHud(engine, mage);
         step(0, 0, DT);
         check(count(false) == 0, "no trail at rest");
