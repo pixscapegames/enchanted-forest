@@ -34,17 +34,25 @@ final class MonsterGroup implements MageEffects.SpellListener {
             int j = random.nextInt(i + 1), value = sides[i]; sides[i] = sides[j]; sides[j] = value;
             j = random.nextInt(i + 1); value = sizes[i]; sizes[i] = sizes[j]; sizes[j] = value;
         }
-        for (int i = 0; i < COUNT; i++)
-            monsters[i] = new MonsterController(engine, mage, background, this,
-                MIN_SIZE + (MAX_SIZE - MIN_SIZE) * sizes[i] / (COUNT - 1), sides[i],
-                i % 2 == 0 ? MonsterKind.MONSTER : MonsterKind.SPIDER);
+        PreparedMonster monster = new PreparedMonster(engine, MonsterKind.MONSTER);
+        PreparedMonster spider = new PreparedMonster(engine, MonsterKind.SPIDER);
+        for (int i = 0; i < COUNT; i++) {
+            float size = MIN_SIZE + (MAX_SIZE - MIN_SIZE) * sizes[i] / (COUNT - 1);
+            PreparedMonster type = i % 2 == 0 ? monster : spider;
+            monsters[i] = new MonsterController(engine, mage, background, this, size, sides[i], type);
+        }
         effects.setSpellListener(this);
     }
+
     void update(float dt) {
         if (disposed) return;
         if (!mage.exists()) { dispose(); return; }
         if (dt <= 0) return;
         for (int i = 0; i < spawned; i++) monsters[i].update(dt);
+        tryNextSpawn(dt);
+    }
+
+    private void tryNextSpawn(float dt) {
         if (spawned == COUNT) return;
         remaining -= dt;
         if (remaining <= 0) {
@@ -55,6 +63,7 @@ final class MonsterGroup implements MageEffects.SpellListener {
             } else remaining = MonsterBrain.RETRY_SECONDS;
         }
     }
+
     boolean canSpawn(MonsterController candidate, float x, float y) {
         for (int i = 0; i < spawned; i++) {
             MonsterController other = monsters[i];
@@ -71,7 +80,9 @@ final class MonsterGroup implements MageEffects.SpellListener {
     }
     void dispose() {
         if (disposed) return;
-        disposed = true; effects.setSpellListener(null);
-        for (MonsterController monster : monsters) if (monster != null) monster.dispose();
+        disposed = true;
+        effects.setSpellListener(null);
+        for (MonsterController monster : monsters) monster.dispose();
+        loot = null;
     }
 }

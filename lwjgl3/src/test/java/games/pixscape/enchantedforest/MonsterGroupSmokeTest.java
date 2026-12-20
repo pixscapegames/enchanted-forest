@@ -11,7 +11,10 @@ import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.PixmapIO;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.ScreenUtils;
+import games.pixscape.runtime.api.AnimationDefinition;
 import games.pixscape.runtime.api.EntityRef;
+import games.pixscape.runtime.api.GameObjectFactory;
+import games.pixscape.runtime.api.GameObjectInstance;
 import games.pixscape.runtime.api.GameObjectMemberInfo;
 import games.pixscape.runtime.api.MemberPlacement;
 import games.pixscape.runtime.component.AABBComponent;
@@ -20,6 +23,8 @@ import games.pixscape.runtime.component.GameObjectComponent;
 import games.pixscape.runtime.component.spatial.SpatialFootprintComponent;
 import games.pixscape.runtime.engine.PixscapeEngine;
 import games.pixscape.runtime.loading.SceneLoadHandle;
+
+import java.util.Random;
 
 import static games.pixscape.enchantedforest.MageActions.STAFF;
 import static games.pixscape.enchantedforest.MageLocomotion.*;
@@ -58,11 +63,12 @@ public final class MonsterGroupSmokeTest extends ApplicationAdapter {
             mageController = new MageController(engine);
             mage = engine.api().entities().requireName("mage");
             follow = new ForestCamera(ForestBounds.fromGround(engine), camera, mageController.transform());
-            group = new MonsterGroup(engine, mageController, follow.bounds);
+            group = seededGroup();
             loot = engine.system(GoldLootSystem.class);
             loot.bind(mageController); group.setLoot(loot);
             step(0, 0, 0);
             check(count() == 0, "previews removed once before group starts");
+            checkDefinitions();
             checkSpatialSizes();
             EntityRef[] roots = new EntityRef[MonsterGroup.COUNT];
             for (int i = 0; i < MonsterGroup.COUNT; i++) {
@@ -102,6 +108,7 @@ public final class MonsterGroupSmokeTest extends ApplicationAdapter {
                 check(Math.hypot(fx - actor.brain.x, fy - actor.brain.y) < .02f,
                     "scaled Spatial ground point matches movement and hit detection");
             }
+            checkRoster();
             snapshot("eight-enemies");
             step(0, 0, 20);
             check(group.spawned == 8 && count() == 8, "eight total enemies, no endless spawning");
@@ -168,12 +175,16 @@ public final class MonsterGroupSmokeTest extends ApplicationAdapter {
             step(0, MageActions.ROTATION, 1.01f);
             expect(group.monsters[1], "spider_dead");
             expect(group.monsters[2], "monster_disappears");
+            check(loot.piles.size == 0, "neither death nor disappearance starts with a reward");
             float deathTime = group.monsters[1].brain.elapsed;
             step(0, 0, 0);
             check(group.monsters[1].brain.elapsed == deathTime, "pause freezes spider death");
             stepMonsterClip(.66f); snapshot("spider-dead");
             expect(group.monsters[1], "spider_dead");
             stepMonsterClip(.66f); expect(group.monsters[1], "spider_dead");
+            check(loot.piles.size == 1 && group.monsters[2].brain.state == MonsterBrain.State.DONE,
+                "only the monster has completed its disappearance");
+            checkDrop(loot.piles.first(), group.monsters[2]);
             stepMonsterClip(.02f); expect(group.monsters[1], "spider_disappears");
             stepMonsterClip(.33f); snapshot("spider-disappears");
             check(roots[1].exists(), "spider remains for full disappearance");
@@ -182,8 +193,9 @@ public final class MonsterGroupSmokeTest extends ApplicationAdapter {
             check(loot.piles.size == 2, "monster and spider each leave one pile at disappearance, never at the lethal hit");
             check(loot.piles.first().kind == LootKind.GOLD && loot.piles.peek().kind == LootKind.GOLD,
                 "monster and spider drop only gold");
-            check(Math.abs(loot.piles.get(1).worldX - group.monsters[1].brain.x) < .01f,
-                "spider loot is anchored at its final ground position");
+            checkDrop(loot.piles.peek(), group.monsters[1]);
+            group.update(.01f);
+            check(group.spawned == 8 && loot.piles.size == 2, "completed slots never duplicate a reward");
             group.dispose(); step(0, 0, 10);
             check(loot.piles.size == 2, "disposal creates no loot and finished enemies cannot duplicate it");
             for (GoldLootController pile : loot.piles) {
@@ -208,9 +220,253 @@ public final class MonsterGroupSmokeTest extends ApplicationAdapter {
             group.update(5);
             engine.update(0); engine.render();
             check(group.spawned == 1 && count() == 0, "missing mage retires the group without another spawn");
+            checkRetryAndOrder();
             System.out.println("MonsterGroupSmokeTest: " + assertions + " assertions passed");
         } finally { Gdx.app.exit(); }
     }
+
+    private void checkDrop(GoldLootController pile, MonsterController actor) {
+        check(pile.worldX == actor.brain.x && pile.worldY == actor.brain.y, "gold belongs to " + actor.kind);
+    }
+
+    private MonsterGroup seededGroup() {
+        MonsterGroup result = new MonsterGroup(engine, mageController, follow.bounds, new Random(64117));
+        for (int i = 0; i < result.monsters.length; i++) {
+            MonsterController actor = result.monsters[i];
+            actor.brain.attackRandom.setSeed(64117 + 2 * i);
+            spawnRandom(actor).setSeed(64118 + 2 * i);
+        }
+        return result;
+    }
+
+    private static Random spawnRandom(MonsterController actor) {
+        return (Random) field(field(actor, "spawnSearch"), "random");
+    }
+
+    private static Object field(Object owner, String name) {
+        try {
+            java.lang.reflect.Field field = owner.getClass().getDeclaredField(name);
+            field.setAccessible(true);
+            return field.get(owner);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(name, e);
+        }
+    }
+
+    // Values captured after eight scheduled appearances with the EF4a seeds.
+    private void checkRoster() {
+        checkSlot(0, 0.95714283f, 3, 1560.6132f, 5239.148f, 9206555571820408902L, 8700128001594650919L);
+        checkSlot(1, 0.9285714f, 1, 1831.5658f, 5601.1147f, 5638355525037572716L, -6331332014169934296L);
+        checkSlot(2, 0.9f, 0, 1883.9146f, 5279.2725f, -4757814312888686439L, -2249736436106789881L);
+        checkSlot(3, 1.0142857f, 1, 1454.5472f, 5441.3765f, -6047975427650348980L, -2321477295951159382L);
+        checkSlot(4, 1.0428572f, 2, 1022.60767f, 5141.8076f, -4677579939927678716L, 1664021230046675486L);
+        checkSlot(5, 0.98571426f, 2, 1347.6691f, 5081.4434f, -7341833430528712224L, 1667326196480043742L);
+        checkSlot(6, 1.0714285f, 3, 1678.2161f, 5045.1113f, -2966135334760526807L, 2027567696630973606L);
+        checkSlot(7, 1.1f, 0, 2040.8379f, 5150.323f, 2353514451644468559L, 2030872667359309159L);
+    }
+
+    private void checkSlot(int index, float size, int sector, float x, float y, long siteDraw, long attackDraw) {
+        MonsterController actor = group.monsters[index];
+        check(actor.spawnCount == 1 && actor.size == size && (int) field(actor, "preferredSide") == sector,
+            "size, sector and count at slot " + index);
+        check(actor.spawnX == x && actor.spawnY == y, "original site at slot " + index);
+        check(spawnRandom(actor).nextLong() == siteDraw && actor.brain.attackRandom.nextLong() == attackDraw,
+            "independent random streams at slot " + index);
+    }
+
+    private void reloadForest() {
+        group.dispose();
+        loot.cancel();
+        mageController.dispose();
+        engine.loadScene(ForestScene.NAME);
+        mageController = new MageController(engine);
+        mage = mageController.actor();
+        mageController.transform().setPosition(4000, 4000);
+        follow = new ForestCamera(ForestBounds.fromGround(engine), camera, mageController.transform());
+        group = seededGroup();
+        loot = engine.system(GoldLootSystem.class);
+        loot.bind(mageController);
+        group.setLoot(loot);
+        publish();
+    }
+
+    private void publish() {
+        engine.update(0);
+        engine.render();
+    }
+
+    private void checkRetryAndOrder() {
+        reloadForest();
+        float width = camera.viewportWidth, height = camera.viewportHeight;
+        camera.viewportWidth = camera.viewportHeight = 100;
+        follow.resize();
+        group.update(20);
+        publish();
+        MonsterController a = group.monsters[0], b = group.monsters[1];
+        check(group.spawned == 0 && a.spawnCount == 0 && count() == 0, "no site in a tiny viewport");
+        camera.viewportWidth = width;
+        camera.viewportHeight = height;
+        follow.resize();
+        group.update(.99f);
+        check(group.spawned == 0, "retry waits a full second");
+        group.update(.02f);
+        publish();
+        check(group.spawned == 1 && count() == 1 && a.spawnCount == 1, "same candidate retries once");
+        group.update(20);
+        publish();
+        check(group.spawned == 2 && count() == 2 && b.spawnCount == 1, "a long step cannot burst-spawn");
+
+        checkOrder(a, b, false, false);
+        checkOrder(a, b, true, false);
+        checkOrder(a, b, false, true);
+        checkOrder(a, b, true, true);
+        checkRemovalAndReload(a, b);
+    }
+
+    private void checkOrder(MonsterController a, MonsterController b, boolean reverse, boolean spin) {
+        mageController.cancelAction();
+        mageController.transform().setPosition(4000, 4000);
+        mageController.update(0, RIGHT, 0);
+        int hp = mageController.health();
+        stageAttack(0, spin ? 4 - a.brain.attackRange : -100, 101, 8f / 12);
+        stageAttack(1, spin ? 65 : 100, 202, spin ? 0 : 1);
+        mageController.update(.01f, 0, spin ? MageActions.ROTATION : 0);
+        follow.follow();
+        mageController.syncEffects();
+        check(mageController.rotationContactActive() == spin, "rotation is active before the first hit");
+
+        // Only evaluation order changes. Each body keeps its own position, size and random stream.
+        if (reverse) {
+            group.monsters[0] = b;
+            group.monsters[1] = a;
+        }
+        try {
+            group.update(.01f);
+        } finally {
+            group.monsters[0] = a;
+            group.monsters[1] = b;
+        }
+        check(mageController.health() == hp - 1 && !mageController.rotationContactActive(),
+            "the first incoming hit interrupts rotation and locks further damage");
+        check(a.brain.health == 3 && b.brain.health == (spin && reverse ? 2 : 3),
+            "only a spider evaluated before the interrupter receives rotation damage");
+        check(a.brain.attackVariant == 1 && Math.abs(a.brain.attackDelay - .40185f) < .00001f
+            && b.brain.attackVariant == 0 && Math.abs(b.brain.attackDelay - .51379f) < .00001f,
+            "attack draws stay attached to their actors");
+        publish();
+        float start = mageController.transform().x();
+        mageController.update(.01f, 0, 0);
+        float recoil = mageController.transform().x() - start;
+        float expected = reverse && !spin ? -13.8843f : 13.8843f;
+        check(Math.abs(recoil - expected) < .001f, "first hit selects the mage's recoil direction");
+    }
+
+    private void stageAttack(int index, float offset, long seed, float duration) {
+        MonsterBrain brain = placeEnemy(index, offset, 0);
+        brain.state = MonsterBrain.State.CHASE;
+        brain.left = offset > 0;
+        brain.attackRandom.setSeed(seed);
+        if (duration == 0) return;
+        brain.update(.001f, mageController.transform().groundX(), mageController.transform().groundY(), follow.bounds);
+        check(brain.state == MonsterBrain.State.ATTACK, "in range before impact");
+        brain.elapsed = duration * .5f - .005f;
+    }
+
+    private void checkRemovalAndReload(MonsterController a, MonsterController b) {
+        PreparedMonster monster = a.prepared(), spider = b.prepared();
+        group.emitted(0, 0, false, 0);
+        check(a.activeShots() == 1 && b.activeShots() == 1, "one live jet per target");
+        GameObjectInstance old = b.instance();
+        EntityRef root = old.root(), child = b.visual();
+        int id = root.entityId();
+        old.despawn();
+        publish();
+        group.update(.01f);
+        check(!root.exists() && !child.exists() && b.instance() == null && b.visual() == null
+            && b.activeShots() == 0 && b.brain.state == MonsterBrain.State.DONE, "external removal releases the target");
+        check(group.spawned == 2 && loot.piles.size == 0, "retirement keeps the schedule and awards nothing");
+
+        GameObjectFactory factory = spider.factory;
+        boolean reused = false;
+        for (int attempt = 0; attempt < 32 && !reused; attempt++) {
+            GameObjectInstance next = factory.spawn(4000, 4000, mageController.transform().layer);
+            publish();
+            EntityRef member = next.requireMember(b.kind.member);
+            reused = next.root().entityId() == id || member.entityId() == id;
+            if (reused) {
+                old.despawn();
+                root.remove();
+                publish();
+                check(!root.exists() && next.exists() && member.exists(), "stale handles cannot retire a reused ID");
+            }
+            next.despawn();
+            publish();
+        }
+        check(reused, "exercise actual Artemis ID reuse");
+        EntityRef first = a.instance().root(), visual = a.visual();
+        check(a.activeShots() == 1, "the survivor still owns its jet");
+        reloadForest();
+        check(!first.exists() && !visual.exists() && a.instance() == null && a.activeShots() == 0,
+            "scene exit retires references and returns outstanding jets");
+        check(a.prepared() == null && b.prepared() == null, "retired actors release their prepared types");
+        check(group.spawned == 0 && count() == 0 && loot.piles.size == 0, "new forest has no old actors or rewards");
+        checkDefinitions();
+        checkNewVisit(monster, group.monsters[0].prepared());
+        checkNewVisit(spider, group.monsters[1].prepared());
+        checkInterruptedSpawn();
+        group.update(4);
+        publish();
+        check(group.spawned == 1 && group.monsters[0].spawnCount == 1 && group.monsters[0].visual().exists()
+            && count() == 1 && loot.piles.size == 0, "the failed slot can retry exactly once");
+    }
+
+    private void checkDefinitions() {
+        PreparedMonster monster = group.monsters[0].prepared(), spider = group.monsters[1].prepared();
+        check(monster.kind == MonsterKind.MONSTER && spider.kind == MonsterKind.SPIDER,
+            "each kind owns a separate definition");
+        for (int i = 0; i < group.monsters.length; i++) {
+            MonsterController actor = group.monsters[i];
+            check(actor.prepared() == (i % 2 == 0 ? monster : spider), "shared definition at slot " + i);
+            check(field(actor.brain, "attacks") == field(group.monsters[i % 2].brain, "attacks"),
+                "attack durations are read-only and shared by kind");
+        }
+    }
+
+    private void checkNewVisit(PreparedMonster old, PreparedMonster fresh) {
+        check(old != fresh && old.factory != fresh.factory && old.member != fresh.member,
+            "new visit resolves new World resources for " + old.kind);
+        try {
+            old.factory.nodeCount();
+            throw new AssertionError("retired factory still usable");
+        } catch (IllegalStateException expected) {
+            check(fresh.factory.nodeCount() > 0, "only the current factory is usable");
+        }
+    }
+
+    private void checkInterruptedSpawn() {
+        MonsterController actor = group.monsters[0];
+        int entities = engine.getWorld().getAspectSubscriptionManager().get(Aspect.all()).getEntities().size();
+        // Inject an unowned clip only in this test, after validation. The hierarchy is already
+        // spawned, scaled and bound when the Runtime rejects the first animation.
+        AnimationDefinition[] clips = (AnimationDefinition[]) field(actor.prepared(), "clips");
+        int index = MonsterBrain.State.APPEARING.ordinal();
+        AnimationDefinition original = clips[index];
+        clips[index] = group.monsters[1].prepared().clip(MonsterBrain.State.APPEARING, -1);
+        try {
+            group.update(4);
+            throw new AssertionError("expected the Runtime to reject a spider clip on the monster");
+        } catch (IllegalArgumentException expected) {
+            check(actor.instance() == null && actor.visual() == null, "failed binding releases the hierarchy");
+        } finally {
+            clips[index] = original;
+        }
+        publish();
+        check(engine.getWorld().getAspectSubscriptionManager().get(Aspect.all()).getEntities().size() == entities
+            && count() == 0, "no orphan root or member after a failed appearance");
+        check(group.spawned == 0 && actor.spawnCount == 0 && actor.brain.state == MonsterBrain.State.WAITING
+            && loot.piles.size == 0, "failed appearance leaves the same slot pending without reward");
+    }
+
     private void checkStaff() {
         mageController.cancelAction();
         step(0, 0, 0);
@@ -319,12 +575,13 @@ public final class MonsterGroupSmokeTest extends ApplicationAdapter {
     }
     private void checkSpatialSizes() {
         for (MonsterKind kind : new MonsterKind[]{MonsterKind.MONSTER, MonsterKind.SPIDER}) {
-            GameObjectMemberInfo member = engine.api().gameObjects().prepare(kind.asset).requireMemberInfo(kind.member);
+            PreparedMonster prepared = group.monsters[kind == MonsterKind.MONSTER ? 0 : 1].prepared();
+            GameObjectMemberInfo member = prepared.member;
             MemberPlacement prediction = new MemberPlacement();
             float baseRadius = 0, baseRange = 0;
             for (float size : new float[]{1f, .9f, 1.1f}) {
                 member.copyPlacement(size, prediction);
-                MonsterController actor = new MonsterController(engine, mageController, follow.bounds, group, size, 0, kind);
+                MonsterController actor = new MonsterController(engine, mageController, follow.bounds, group, size, 0, prepared);
                 try {
                     check(actor.spawnNow(), "size probe spawns on the actor layer");
                     engine.update(0);

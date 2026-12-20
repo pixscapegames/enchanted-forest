@@ -12,7 +12,7 @@ import games.pixscape.runtime.api.*;
 import games.pixscape.runtime.component.GameObjectComponent;
 import games.pixscape.runtime.engine.PixscapeEngine;
 
-/** Scene-owned monster and spell gameplay. No timers, delayed callbacks or global entity searches. */
+/** One scheduled actor, its live hierarchy and the spell contacts it receives. */
 final class MonsterController implements MageEffects.SpellListener, MonsterSpawn.SiteFilter {
     static final String ASSET = MonsterKind.MONSTER.asset, MEMBER = MonsterKind.MONSTER.member;
     static final float ROTATION_HIT_DELAY = .8f;
@@ -29,13 +29,10 @@ final class MonsterController implements MageEffects.SpellListener, MonsterSpawn
     private final MageController mageController;
     private final MageEffects mageEffects;
     private final MagePose magePose;
-    private final GameObjectFactory factory;
-    private final GameObjectMemberInfo member;
+    private PreparedMonster prepared;
     private final MonsterGeometry geometry;
     private final MonsterSpawn spawnSearch = new MonsterSpawn();
     private final ForestBounds groundLimits;
-    private final AnimationDefinition[] clips = new AnimationDefinition[MonsterBrain.State.values().length];
-    private final AnimationDefinition[] attacks;
     final MonsterBrain brain;
     private final int actorLayer, airLayer;
     private final Vector2 hitOffset = new Vector2();
@@ -60,17 +57,23 @@ final class MonsterController implements MageEffects.SpellListener, MonsterSpawn
     int spawnCount, acceptedHits, rotationHits;
 
     MonsterController(PixscapeEngine engine, MageController mageController, ForestBounds background) {
-        this(engine, mageController, background, MonsterKind.MONSTER);
+        this(engine, mageController, background, null, 1, 0, prepareSolo(engine));
     }
-    MonsterController(PixscapeEngine engine, MageController mageController, ForestBounds background, MonsterKind kind) {
-        this(engine, mageController, background, null, 1, 0, kind);
+
+    private static PreparedMonster prepareSolo(PixscapeEngine engine) {
+        removePreviews(engine);
+        return new PreparedMonster(engine, MonsterKind.MONSTER);
     }
+
     MonsterController(PixscapeEngine engine, MageController mageController, ForestBounds background,
-            MonsterGroup group, float size, int preferredSide, MonsterKind kind) {
+            MonsterGroup group, float size, int preferredSide, PreparedMonster prepared) {
         // Each listener sweeps its own jet, even when one cast reaches the entire group.
         flights.fill(1);
-        this.group = group; this.size = size; this.preferredSide = preferredSide;
-        this.kind = kind; attacks = new AnimationDefinition[kind.attackCount];
+        this.group = group;
+        this.size = size;
+        this.preferredSide = preferredSide;
+        this.prepared = prepared;
+        kind = prepared.kind;
         this.mageController = mageController;
         this.engine = engine;
         mage = mageController.actor();
@@ -81,29 +84,10 @@ final class MonsterController implements MageEffects.SpellListener, MonsterSpawn
         if (!engine.api().layers().isSpatial(actorLayer)) {
             throw new IllegalStateException("Mage layer must be the scene's Spatial actor layer");
         }
-        if (group == null) removePreviews(engine);
-        factory = engine.api().gameObjects().prepare(kind.asset);
-        member = factory.requireMemberInfo(kind.member);
         MemberPlacement placement = new MemberPlacement();
-        member.copyPlacement(size, placement);
+        prepared.member.copyPlacement(size, placement);
         geometry = new MonsterGeometry(placement, size);
-        resolve(MonsterBrain.State.APPEARING, kind.prefix + "_appears");
-        resolve(MonsterBrain.State.CHASE, kind.prefix + "_walk");
-        resolve(MonsterBrain.State.IDLE, kind.prefix + "_idle");
-        resolve(MonsterBrain.State.ANGER, kind.prefix + "_anger");
-        resolve(MonsterBrain.State.ATTACK, kind.prefix + "_attack");
-        attacks[0] = clips[MonsterBrain.State.ATTACK.ordinal()];
-        for (int i = 1; i < attacks.length; i++) attacks[i] = requireAnimation(kind.prefix + "_attack" + (i + 1));
-        resolve(MonsterBrain.State.HURT, kind.prefix + "_hurt");
-        if (kind.hasDeath) resolve(MonsterBrain.State.DEAD, kind.prefix + "_dead");
-        resolve(MonsterBrain.State.DISAPPEARING, kind.prefix + "_disappears");
-        float[] attackDurations = new float[attacks.length];
-        for (int i = 0; i < attacks.length; i++) attackDurations[i] = attacks[i].defaultClipInfo().duration();
-        brain = new MonsterBrain(duration(MonsterBrain.State.APPEARING), attackDurations,
-            duration(MonsterBrain.State.HURT), kind.hasDeath ? duration(MonsterBrain.State.DEAD) : 0,
-            duration(MonsterBrain.State.DISAPPEARING),
-            duration(MonsterBrain.State.IDLE), duration(MonsterBrain.State.ANGER),
-            geometry.reachRadius + magePose.footRadius + MonsterBrain.ATTACK_GAP);
+        brain = prepared.newBrain(geometry.reachRadius + magePose.footRadius + MonsterBrain.ATTACK_GAP);
         // Full image remains inside the clearing at any visual inclination.
         float extent = geometry.travelExtent;
         groundLimits = background.inset(extent, extent);
@@ -122,18 +106,6 @@ final class MonsterController implements MageEffects.SpellListener, MonsterSpawn
             if (MonsterKind.owns(world.getMapper(GameObjectComponent.class).get(id).sourceAssetId))
                 engine.api().entities().requireEntityId(id).remove();
         }
-    }
-    private void resolve(MonsterBrain.State state, String name) {
-        clips[state.ordinal()] = requireAnimation(name);
-    }
-    private AnimationDefinition requireAnimation(String name) {
-        AnimationDefinition def = ForestAnimations.require(engine, name);
-        if (!member.hasAnimation(def.assetId()))
-            throw new IllegalStateException(kind.member + " does not own " + name);
-        return def;
-    }
-    private float duration(MonsterBrain.State state) {
-        return clips[state.ordinal()].defaultClipInfo().duration();
     }
 
     void update(float dt) {
@@ -200,18 +172,17 @@ final class MonsterController implements MageEffects.SpellListener, MonsterSpawn
         if (brain.attackImpact && brain.touchable())
             mageController.receiveHit(targetX - brain.x, targetY - brain.y);
         if (brain.state == MonsterBrain.State.DONE) {
-            if (instance != null) {
-                if (group != null) { group.disappeared(brain.x, brain.y); }
-                instance.despawn();
-            }
-            instance = null; visual = null; tilt = null; visualQuad = null;
-            return;
-        }
-        if (instance != null) {
-            instance.root().transform().setPosition(brain.x - geometry.footX, brain.y - geometry.footY);
-            applyAnimation();
+            finishDisappearance();
+        } else if (instance != null) {
+            syncPoseAndAnimation();
         }
     }
+
+    private void syncPoseAndAnimation() {
+        instance.root().transform().setPosition(brain.x - geometry.footX, brain.y - geometry.footY);
+        applyAnimation();
+    }
+
     private void strikeWithStaff(int direction) {
         float dx = brain.x - targetX, dy = brain.y - targetY;
         // Check the ground lane independently of the tall sprite's torso.
@@ -244,28 +215,7 @@ final class MonsterController implements MageEffects.SpellListener, MonsterSpawn
             : Math.max(Math.min(width, height) * .18f, brain.attackRange + 40);
         if (minX < maxX && minY < maxY && spawnSearch.find(new ForestBounds(minX, minY, maxX, maxY),
                 targetX, targetY, minimum, preferredSide, this)) {
-            instance = factory.spawn(spawnSearch.x - geometry.footX, spawnSearch.y - geometry.footY, actorLayer);
-            TransformFacade rootTransform = instance.root().transform();
-            rootTransform.setScale(rootTransform.scaleX() * size, rootTransform.scaleY() * size);
-            visual = instance.requireMember(kind.member);
-            visualQuad = visual.quadDeform();
-            tilt = new MonsterTilt(geometry.width, geometry.height,
-                geometry.visualPivotX, geometry.visualPivotY,
-                geometry.scaleX, geometry.scaleY, new float[]{visualQuad.bottomLeftX(), visualQuad.bottomLeftY(),
-                    visualQuad.bottomRightX(), visualQuad.bottomRightY(), visualQuad.topRightX(), visualQuad.topRightY(),
-                    visualQuad.topLeftX(), visualQuad.topLeftY()});
-            EntityRef owner = visual.spatial().resolvedOwner();
-            if (owner == null) {
-                visual.spatial().addFootprint().setFootprint(geometry.footprintX, geometry.footprintY, geometry.radius);
-            } else if (size != 1) {
-                SpatialEntityFacade footprint = owner.spatial();
-                footprint.setFootprint(footprint.footprintOffsetX() * size,
-                    footprint.footprintOffsetY() * size, footprint.footprintRadius() * size);
-            }
-            spawnX = spawnSearch.x; spawnY = spawnSearch.y;
-            brain.spawn(spawnSearch.x, spawnSearch.y, targetX);
-            spawnCount++;
-            applyAnimation();
+            appear(spawnSearch.x, spawnSearch.y);
         } else {
             brain.deferSpawn();
             if (!spawnWarning) {
@@ -274,6 +224,43 @@ final class MonsterController implements MageEffects.SpellListener, MonsterSpawn
             }
         }
     }
+
+    private void appear(float x, float y) {
+        instance = prepared.factory.spawn(x - geometry.footX, y - geometry.footY, actorLayer);
+        try {
+            bindVisualAndFootprint();
+            brain.spawn(x, y, targetX);
+            applyAnimation();
+        } catch (RuntimeException | Error failure) {
+            releaseInstance();
+            brain.abortSpawn();
+            throw failure;
+        }
+        spawnX = x;
+        spawnY = y;
+        spawnCount++;
+    }
+
+    private void bindVisualAndFootprint() {
+        TransformFacade rootTransform = instance.root().transform();
+        rootTransform.setScale(rootTransform.scaleX() * size, rootTransform.scaleY() * size);
+        visual = instance.requireMember(kind.member);
+        visualQuad = visual.quadDeform();
+        tilt = new MonsterTilt(geometry.width, geometry.height,
+            geometry.visualPivotX, geometry.visualPivotY,
+            geometry.scaleX, geometry.scaleY, new float[]{visualQuad.bottomLeftX(), visualQuad.bottomLeftY(),
+                visualQuad.bottomRightX(), visualQuad.bottomRightY(), visualQuad.topRightX(), visualQuad.topRightY(),
+                visualQuad.topLeftX(), visualQuad.topLeftY()});
+        EntityRef owner = visual.spatial().resolvedOwner();
+        if (owner == null) {
+            visual.spatial().addFootprint().setFootprint(geometry.footprintX, geometry.footprintY, geometry.radius);
+        } else if (size != 1) {
+            SpatialEntityFacade footprint = owner.spatial();
+            footprint.setFootprint(footprint.footprintOffsetX() * size,
+                footprint.footprintOffsetY() * size, footprint.footprintRadius() * size);
+        }
+    }
+
     boolean spawnNow() {
         if (disposed || brain.state != MonsterBrain.State.WAITING) return false;
         readTarget(); trySpawn();
@@ -284,14 +271,13 @@ final class MonsterController implements MageEffects.SpellListener, MonsterSpawn
     }
     float groundRadius() { return geometry.reachRadius; }
     private void applyAnimation() {
-        AnimationDefinition d = brain.state == MonsterBrain.State.ATTACK
-            ? attacks[brain.attackVariant] : clips[brain.state.ordinal()];
+        AnimationDefinition d = prepared.clip(brain.state, brain.attackVariant);
         boolean looping = brain.state == MonsterBrain.State.CHASE || brain.state == MonsterBrain.State.IDLE;
         if (appliedRevision != brain.revision) {
             visual.animation().play(d.assetId(), d.currentClip()).setLoop(looping).pause();
             appliedRevision = brain.revision;
         }
-        float time = looping ? brain.elapsed : Math.min(brain.elapsed, d.defaultClipInfo().duration() - .0001f);
+        float time = looping ? brain.elapsed : Math.min(brain.elapsed, prepared.duration(brain.state, brain.attackVariant) - .0001f);
         visual.animation().setStateTime(time);
         // User-confirmed convention: the source images face LEFT, so flip when travelling RIGHT.
         visual.sprite().setFlip(!brain.left, false);
@@ -306,19 +292,38 @@ final class MonsterController implements MageEffects.SpellListener, MonsterSpawn
         flight.initialAge = ageWithinUpdate;
         shots.add(flight);
     }
+    PreparedMonster prepared() { return prepared; }
     EntityRef visual() { return visual; }
     GameObjectInstance instance() { return instance; }
     int activeShots() { return shots.size; }
     float tiltDegrees() { return tilt == null ? 0 : tilt.degrees; }
+
+    private void finishDisappearance() {
+        if (instance == null) return;
+        if (group != null) group.disappeared(brain.x, brain.y);
+        releaseInstance();
+    }
+
+    private void releaseInstance() {
+        if (instance != null) instance.despawn();
+        instance = null;
+        visual = null;
+        tilt = null;
+        visualQuad = null;
+        appliedRevision = -1;
+    }
+
     void dispose() {
         if (disposed) return;
-        disposed = true; brain.cancel();
+        disposed = true;
+        brain.cancel();
         if (group == null) mageEffects.setSpellListener(null);
         flights.freeAll(shots);
         shots.clear();
-        if (instance != null) instance.despawn();
-        instance = null; visual = null; tilt = null; visualQuad = null;
+        releaseInstance();
+        prepared = null;
     }
+
     private static final class Flight {
         final SpellJet jet = new SpellJet();
         float initialAge;

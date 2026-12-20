@@ -34,8 +34,8 @@ final class MonsterBrain {
         this(appears, new float[]{attack, attack2}, hurt, 0, disappears, idle, anger, attackRange);
     }
     MonsterBrain(float appears, float[] attacks, float hurt, float death, float disappears, float idle, float anger, float attackRange) {
-        this.attacks = new float[attacks.length];
-        System.arraycopy(attacks, 0, this.attacks, 0, attacks.length);
+        // The prepared type owns this read-only array. Only the variant and clock are per actor.
+        this.attacks = attacks;
         this.appears = appears; this.hurt = hurt; this.death = death; this.disappears = disappears;
         this.idle = idle; this.anger = anger;
         this.attackRange = attackRange;
@@ -47,6 +47,16 @@ final class MonsterBrain {
         left = side < 0;
         enter(State.APPEARING);
     }
+
+    /** Undo the initial pose if binding a newly spawned hierarchy failed. */
+    void abortSpawn() {
+        if (state != State.APPEARING) return;
+        x = y = 0;
+        side = 1;
+        left = false;
+        enter(State.WAITING);
+    }
+
     boolean spawnDue() { return state == State.WAITING && wait >= SPAWN_DELAY && retry <= 0; }
     void deferSpawn() { retry = RETRY_SECONDS; }
     boolean touchable() { return state == State.CHASE || state == State.ATTACK || state == State.IDLE || state == State.ANGER; }
