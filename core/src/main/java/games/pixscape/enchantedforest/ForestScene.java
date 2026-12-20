@@ -13,6 +13,7 @@ final class ForestScene implements GameScene {
     static final String NAME = "Murmures";
     private final PixscapeEngine engine;
     private final GameProgress progress;
+    private final MageInput input = new MageInput();
     private MageController mage;
     private ForestCamera camera;
     private FlyingCreatureController[] flyingCreatures;
@@ -56,7 +57,10 @@ final class ForestScene implements GameScene {
     }
 
     @Override public void update(float seconds, boolean inputEnabled) {
-        if (inputEnabled) mage.update(seconds, touch);
+        if (inputEnabled) {
+            MageIntent intent = input.read(touch, mage.canStartAction());
+            mage.update(seconds, intent);
+        }
         camera.follow();
         elves.update(seconds);
         mage.syncEffects();
@@ -89,6 +93,10 @@ final class ForestScene implements GameScene {
         if (androidInput != null && Gdx.input.getInputProcessor() == androidInput) {
             Gdx.input.setInputProcessor(previousInput);
         }
+        if (touch != null) touch.reset();
+        touch = null;
+        androidInput = null;
+        previousInput = null;
         if (monsters != null) monsters.dispose();
         if (loot != null) loot.cancel();
         if (mage != null) mage.dispose();

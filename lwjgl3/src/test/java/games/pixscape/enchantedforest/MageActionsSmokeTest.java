@@ -195,6 +195,7 @@ public final class MageActionsSmokeTest extends ApplicationAdapter {
             controller.cancelAction();
             step(0, 0, 0);
             check(!vortex.exists(), "cancellation removes vortex");
+            checkActionFacing();
             step(0, ROTATION, 0);
             vortex = engine.api().entities().requireEntityId(controller.effects().vortexEntityId());
             mage.remove();
@@ -274,6 +275,23 @@ public final class MageActionsSmokeTest extends ApplicationAdapter {
             checkIncantationLifetime();
             System.out.println("MageActionsSmokeTest: " + assertions + " assertions passed");
         } finally { Gdx.app.exit(); }
+    }
+
+    private void checkActionFacing() {
+        MageIntent intent = new MageIntent();
+        controller.update(0, intent.set(RIGHT, 0));
+        check(controller.canStartAction(), "free to cast");
+        controller.update(0, intent.set(LEFT, SPELL));
+        check(!controller.canStartAction() && !mage.sprite().flipX(), "simultaneous Left does not redirect a spell");
+        controller.cancelAction();
+        step(0, 0, 0);
+        step(RIGHT, 0, 0);
+        step(LEFT, STAFF, 1);
+        check(controller.staffImpactDirection() == -1, "staff takes the new horizontal direction immediately");
+        step(0, 0, 0);
+        step(RIGHT | LEFT, STAFF, 1);
+        check(controller.staffImpactDirection() == -1, "opposite directions preserve the last staff side");
+        step(0, 0, 0);
     }
 
     private void checkSpellCalibration() {

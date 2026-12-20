@@ -1,7 +1,5 @@
 package games.pixscape.enchantedforest;
 
-import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.Input;
 import games.pixscape.runtime.api.AnimationClipInfo;
 import games.pixscape.runtime.api.AnimationDefinition;
 import games.pixscape.runtime.api.AnimationFacade;
@@ -9,7 +7,7 @@ import games.pixscape.runtime.api.EntityRef;
 import games.pixscape.runtime.api.SpriteFacade;
 import games.pixscape.runtime.engine.PixscapeEngine;
 
-/** Binds the locomotion model once to the authored mage and its existing animations. */
+/** Applies player intent to the authored mage, its animations and effects. */
 final class MageController {
     // World units (Pixscape pixels) per second; the authored mage is about 128 x 170 units.
     static final float MOVE_SPEED = 240f * AnimationSpeed.MAGE;
@@ -22,6 +20,7 @@ final class MageController {
     private final SpriteFacade sprite;
     private final MagePose transform;
     private final MageLocomotion motion;
+    private final MageIntent replayIntent = new MageIntent();
     private final EntityRef mage;
     private final MageActions actions;
     private final MageEffects effects;
@@ -74,28 +73,20 @@ final class MageController {
         applyAnimation();
     }
 
-    void update(float delta, MageTouchInput touch) {
-        int keys = (Gdx.input.isKeyPressed(Input.Keys.RIGHT) ? MageLocomotion.RIGHT : 0)
-            | (Gdx.input.isKeyPressed(Input.Keys.LEFT) ? MageLocomotion.LEFT : 0)
-            | (Gdx.input.isKeyPressed(Input.Keys.UP) ? MageLocomotion.UP : 0)
-            | (Gdx.input.isKeyPressed(Input.Keys.DOWN) ? MageLocomotion.DOWN : 0);
-        int buttons = (Gdx.input.isKeyPressed(Input.Keys.SPACE) ? MageActions.SPELL : 0)
-            | (Gdx.input.isKeyPressed(Input.Keys.ENTER) ? MageActions.ROTATION : 0)
-            | (Gdx.input.isKeyPressed(Input.Keys.BACKSPACE) ? MageActions.INCANTATION : 0)
-            | (Gdx.input.isKeyPressed(Input.Keys.B) ? MageActions.STAFF : 0);
-        if (touch != null) {
-            keys |= touch.pollDirection();
-            buttons |= touch.pollAction(System.nanoTime(), !hit.active && actions.action == 0);
-        }
-        update(delta, keys, buttons);
+    boolean canStartAction() {
+        return !hit.active && actions.action == 0;
     }
 
-    /** Also used by the desktop integration check to supply deterministic input. */
-    void update(float delta, int keys) {
-        update(delta, keys, 0);
+    /** Recorded masks use the same decoder as live input. */
+    void update(float delta, int directions) {
+        update(delta, directions, 0);
     }
 
-    void update(float delta, int keys, int buttons) {
+    void update(float delta, int directions, int buttons) {
+        update(delta, replayIntent.set(directions, buttons));
+    }
+
+    void update(float delta, MageIntent intent) {
         walkDistance = 0;
         staffImpactDirection = 0;
         if (!mage.exists()) { dispose(); return; }
@@ -104,45 +95,23 @@ final class MageController {
         if (hit.active) {
             // Inputs during hurt are observed for locomotion, but never queue another spell.
             actions.cancel();
-            motion.observeDuringAction(keys);
+            motion.observeDuringAction(intent);
             hit.update(delta * AnimationSpeed.MAGE);
             transform.moveBy(hit.dx, hit.dy);
             if (hit.active) animation.setStateTime(hit.elapsed);
             else {
-                motion.finishAction(keys);
-                rememberHorizontal();
-                applyAnimation();
+                finishAction(intent);
             }
             return;
         }
         boolean wasActing = actions.action != 0;
-        actions.update(delta, buttons);
-        if (actions.started != 0) {
-            boolean striking = actions.started == MageActions.STAFF;
-            if (striking) {
-                int horizontal = keys & (MageLocomotion.LEFT | MageLocomotion.RIGHT);
-                if (horizontal == MageLocomotion.LEFT || horizontal == MageLocomotion.RIGHT)
-                    lastHorizontal = horizontal;
-            }
-            int facing = actions.started == MageActions.ROTATION ? motion.facing : lastHorizontal;
-            motion.beginAction(facing);
-            actionFlip = facing == MageLocomotion.LEFT;
-            AnimationDefinition def = striking ? staff : actions.started == MageActions.SPELL ? spell
-                : actions.started == MageActions.ROTATION ? rotation : incantation;
-            animation.play(def.assetId(), def.currentClip()).setLoop(!striking && actions.started != MageActions.SPELL).pause();
-            // mage_baton faces right in source pixels. Runtime already mirrors the clip itself.
-            sprite.setFlip(actionFlip ^ (striking && def.defaultClipInfo().flipX()), false);
-            appliedRevision = -1;
-            if (actions.started == MageActions.ROTATION) effects.startVortex();
-            if (actions.started == MageActions.INCANTATION) effects.startIncantation(actionFlip);
-        }
+        actions.update(delta, intent.buttons);
+        if (actions.started != 0) startAction(intent);
         if (wasActing || actions.started != 0) {
-            motion.observeDuringAction(keys);
+            motion.observeDuringAction(intent);
             if (actions.rotationStep > 0) {
-                int dx = ((keys & MageLocomotion.RIGHT) != 0 ? 1 : 0) - ((keys & MageLocomotion.LEFT) != 0 ? 1 : 0);
-                int dy = ((keys & MageLocomotion.UP) != 0 ? 1 : 0) - ((keys & MageLocomotion.DOWN) != 0 ? 1 : 0);
-                float distance = MOVE_SPEED * actions.rotationStep * (dx != 0 && dy != 0 ? .70710678f : 1);
-                transform.moveBy(dx * distance, dy * distance);
+                float distance = MOVE_SPEED * actions.rotationStep * intent.scale;
+                transform.moveBy(intent.x * distance, intent.y * distance);
             }
             if (actions.emit) effects.emit(actionFlip, actions.emissionAge);
             // Publish for the whole group, even if a later enemy hurts the mage in this tick.
@@ -150,9 +119,7 @@ final class MageController {
             if (actions.ended != 0) {
                 effects.stopVortex();
                 effects.stopIncantation();
-                motion.finishAction(keys);
-                rememberHorizontal();
-                applyAnimation();
+                finishAction(intent);
             } else {
                 float time = actions.action == MageActions.ROTATION
                     ? MageActions.rotationTime((float) actions.elapsed) : (float) actions.elapsed;
@@ -169,12 +136,37 @@ final class MageController {
             }
             return;
         }
-        motion.update(keys, delta * AnimationSpeed.MAGE);
+        motion.update(intent, delta * AnimationSpeed.MAGE);
         rememberHorizontal();
         if (motion.dx != 0 || motion.dy != 0) {
             walkDistance = MOVE_SPEED * delta;
             transform.moveBy(motion.dx * MOVE_SPEED * delta, motion.dy * MOVE_SPEED * delta);
         }
+        applyAnimation();
+    }
+
+    private void startAction(MageIntent intent) {
+        boolean striking = actions.started == MageActions.STAFF;
+        // Only the staff can change horizontal aim on the same step as the press.
+        if (striking && intent.x != 0) {
+            lastHorizontal = intent.x < 0 ? MageLocomotion.LEFT : MageLocomotion.RIGHT;
+        }
+        int facing = actions.started == MageActions.ROTATION ? motion.facing : lastHorizontal;
+        motion.beginAction(facing);
+        actionFlip = facing == MageLocomotion.LEFT;
+        AnimationDefinition def = striking ? staff : actions.started == MageActions.SPELL ? spell
+            : actions.started == MageActions.ROTATION ? rotation : incantation;
+        animation.play(def.assetId(), def.currentClip()).setLoop(!striking && actions.started != MageActions.SPELL).pause();
+        // mage_baton faces right in source pixels. Runtime already mirrors the clip itself.
+        sprite.setFlip(actionFlip ^ (striking && def.defaultClipInfo().flipX()), false);
+        appliedRevision = -1;
+        if (actions.started == MageActions.ROTATION) effects.startVortex();
+        if (actions.started == MageActions.INCANTATION) effects.startIncantation(actionFlip);
+    }
+
+    private void finishAction(MageIntent intent) {
+        motion.finishAction(intent);
+        rememberHorizontal();
         applyAnimation();
     }
 

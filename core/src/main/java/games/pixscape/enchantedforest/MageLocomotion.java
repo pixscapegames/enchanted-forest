@@ -3,7 +3,6 @@ package games.pixscape.enchantedforest;
 /** Input and locomotion state only: no renderer, asset lookups or per-frame allocations. */
 final class MageLocomotion {
     static final int RIGHT = 1, LEFT = 2, UP = 4, DOWN = 8;
-    private static final float DIAGONAL = (float) (1.0 / Math.sqrt(2.0));
 
     enum Clip {
         IDLE("mage_idle"), WALK("mage_right"), WALK_UP("mage_walk_up"),
@@ -15,10 +14,9 @@ final class MageLocomotion {
     enum State { IDLE, WALK, PIVOT }
 
     private final float upDuration, downDuration;
-    private int previousKeys;
+    private int previousDirections;
     private boolean waitForRelease;
     private int observedDirection = RIGHT;
-    private boolean observedMoving;
     private float turnStartAngle, turnStartTime, turnTargetX, turnTargetY;
     int facing = RIGHT;
     int pivotSource = RIGHT, pivotTarget = RIGHT;
@@ -38,7 +36,7 @@ final class MageLocomotion {
 
     void suspend() {
         waitForRelease = true;
-        previousKeys = 0;
+        previousDirections = 0;
         dx = dy = 0;
         normal(false, facing);
     }
@@ -50,44 +48,32 @@ final class MageLocomotion {
         waitForRelease = false;
     }
 
-    void observeDuringAction(int keys) {
-        int x = ((keys & RIGHT) != 0 ? 1 : 0) - ((keys & LEFT) != 0 ? 1 : 0);
-        int y = ((keys & UP) != 0 ? 1 : 0) - ((keys & DOWN) != 0 ? 1 : 0);
-        int active = (x > 0 ? RIGHT : x < 0 ? LEFT : 0) | (y > 0 ? UP : y < 0 ? DOWN : 0);
-        int pressed = keys & ~previousKeys & active;
-        observedMoving = active != 0;
-        if (active != 0) observedDirection = chooseDirection(pressed != 0 ? pressed : active, observedDirection);
-        previousKeys = keys;
+    void observeDuringAction(MageIntent intent) {
+        observedDirection = readDirection(intent, observedDirection);
     }
 
-    void finishAction(int keys) {
+    void finishAction(MageIntent intent) {
         // Resolve current input immediately, without restoring an interrupted pivot.
-        if (observedMoving) normal(false, observedDirection);
-        update(keys, 0);
+        if (intent.activeDirections != 0) normal(false, observedDirection);
+        update(intent, 0);
     }
 
-    void update(int keys, float delta) {
+    void update(MageIntent intent, float delta) {
         float previousDx = dx, previousDy = dy;
         float previousPivotTime = pivotTime;
         dx = dy = 0;
         if (waitForRelease) {
-            if (keys == 0) waitForRelease = false;
-            previousKeys = 0;
+            if (intent.heldDirections == 0) waitForRelease = false;
+            previousDirections = 0;
             return;
         }
-        int x = ((keys & RIGHT) != 0 ? 1 : 0) - ((keys & LEFT) != 0 ? 1 : 0);
-        int y = ((keys & UP) != 0 ? 1 : 0) - ((keys & DOWN) != 0 ? 1 : 0);
-        int active = (x > 0 ? RIGHT : x < 0 ? LEFT : 0) | (y > 0 ? UP : y < 0 ? DOWN : 0);
-        int pressed = keys & ~previousKeys & active;
-        previousKeys = keys;
-        if (active == 0) {
+        int target = readDirection(intent, facing);
+        if (intent.activeDirections == 0) {
             normal(false, facing);
             return;
         }
-        float factor = x != 0 && y != 0 ? DIAGONAL : 1f;
-        dx = x * factor;
-        dy = y * factor; // OrthographicCamera's unchanged default is Y-up.
-        int target = chooseDirection(pressed != 0 ? pressed : active, facing);
+        dx = intent.x * intent.scale;
+        dy = intent.y * intent.scale;
         if (state == State.PIVOT) {
             if (target != pivotTarget) {
                 normal(true, target); // Cancel the old transition, with no deferred callback.
@@ -141,8 +127,12 @@ final class MageLocomotion {
 
     private static float angle(float x, float y) { return (float) Math.atan2(y, x); }
 
-    private static int chooseDirection(int candidates, int current) {
-        if ((candidates & current) != 0) return current;
+    private int readDirection(MageIntent intent, int current) {
+        // Releasing an opposite direction must not turn a held input into a new press.
+        int pressed = intent.activeDirections & ~previousDirections;
+        previousDirections = intent.heldDirections;
+        int candidates = pressed != 0 ? pressed : intent.activeDirections;
+        if (candidates == 0 || (candidates & current) != 0) return current;
         if ((candidates & UP) != 0) return UP;
         if ((candidates & DOWN) != 0) return DOWN;
         return (candidates & RIGHT) != 0 ? RIGHT : LEFT;

@@ -42,6 +42,12 @@ tasks.register('mageActionsTest', JavaExec) {
   mainClass = 'games.pixscape.enchantedforest.MageActionsTest'
 }
 
+tasks.register('mageInputTest', JavaExec) {
+  dependsOn testClasses
+  classpath = sourceSets.test.runtimeClasspath
+  mainClass = 'games.pixscape.enchantedforest.MageInputTest'
+}
+
 tasks.register('mageTouchInputTest', JavaExec) {
   dependsOn testClasses
   classpath = sourceSets.test.runtimeClasspath
@@ -62,7 +68,8 @@ tasks.register('sceneDirectorTest', JavaExec) {
 
 // Core tests are standalone main classes. Run them for both test and check.
 tasks.named('test') {
-  dependsOn locomotionTest, cameraBoundsTest, creatureFlightTest, mageActionsTest, mageTouchInputTest, monsterTest, sceneDirectorTest, 'checkLayerAccess'
+  dependsOn locomotionTest, cameraBoundsTest, creatureFlightTest, mageActionsTest, mageInputTest, mageTouchInputTest,
+      monsterTest, sceneDirectorTest, 'checkLayerAccess'
   failOnNoDiscoveredTests = false
 }
 

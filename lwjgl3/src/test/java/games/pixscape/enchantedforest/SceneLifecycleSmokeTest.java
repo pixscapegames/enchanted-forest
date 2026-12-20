@@ -9,6 +9,9 @@ import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.scenes.scene2d.InputEvent;
+import com.badlogic.gdx.scenes.scene2d.InputListener;
+import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.sun.management.ThreadMXBean;
 import games.pixscape.runtime.api.EntityRef;
 import games.pixscape.runtime.loading.SceneLoadHandle;
@@ -100,15 +103,28 @@ public final class SceneLifecycleSmokeTest extends EnchantedForestGame {
         check("20".contentEquals(engine.getActiveHud().label("label-2").getText()), "diamonds retained");
     }
 
-    private void checkGesture() {
+    private MageTouchInput checkGesture() {
         // Exercise the same touch wiring on Desktop without emulating an Android backend.
         ((ForestScene) visit).attachTouchInput();
         InputMultiplexer input = (InputMultiplexer) Gdx.input.getInputProcessor();
         check(input.size() == 3 && input.getProcessors().get(0) == previous
             && input.getProcessors().get(1) == engine.getHudInputProcessor(), "previous, HUD, gesture");
+        MageTouchInput gesture = (MageTouchInput) input.getProcessors().get(2);
+        check(gesture.pollDirection() == 0 && gesture.pollAction(Long.MAX_VALUE, true) == 0,
+            "new visit has no pending gesture");
+        Stage hud = engine.getActiveHud().label("label-1").getStage();
+        InputListener widget = new InputListener() {
+            @Override public boolean touchDown(InputEvent event, float x, float y, int pointer, int button) {
+                return true;
+            }
+        };
+        hud.addCaptureListener(widget);
+        check(input.touchDown(480, 270, 0, Input.Buttons.LEFT), "HUD accepts touch");
+        input.touchUp(480, 270, 0, Input.Buttons.LEFT);
+        hud.removeCaptureListener(widget);
+        check(gesture.pollAction(Long.MAX_VALUE, true) == 0, "HUD tap never reaches mage");
         check(input.touchDown(480, 270, 0, Input.Buttons.LEFT), "gesture accepted");
         input.touchUp(480, 270, 0, Input.Buttons.LEFT);
-        MageTouchInput gesture = (MageTouchInput) input.getProcessors().get(2);
         check(gesture.pollAction(Long.MAX_VALUE, true) == MageActions.SPELL
             && gesture.pollAction(Long.MAX_VALUE, true) == 0, "exactly one spell");
         input.touchDown(480, 270, 0, Input.Buttons.LEFT);
@@ -116,6 +132,21 @@ public final class SceneLifecycleSmokeTest extends EnchantedForestGame {
         setInputFocused(false);
         setInputFocused(true);
         check(gesture.pollAction(Long.MAX_VALUE, true) == 0, "focus loss clears a pending tap");
+        scenes.frame(0, true); // Release after focus returns.
+        MagePose pose = new MagePose(engine.api().entities().requireName("mage"));
+        float startX = pose.x();
+        input.touchDown(480, 270, 0, Input.Buttons.LEFT);
+        input.touchDragged(600, 270, 0);
+        scenes.frame(.01f, true);
+        check(pose.x() > startX, "scene forwards steering to the mage");
+        pause();
+        resume();
+        float stoppedX = pose.x();
+        scenes.frame(.01f, true);
+        check(pose.x() == stoppedX && gesture.pollDirection() == 0, "pause cancels an active drag");
+        input.touchUp(600, 270, 0, Input.Buttons.LEFT);
+        check(gesture.pollAction(Long.MAX_VALUE, true) == 0, "late release after pause cannot cast");
+        return gesture;
     }
 
     private void roundTrip(int index) {
@@ -125,7 +156,9 @@ public final class SceneLifecycleSmokeTest extends EnchantedForestGame {
         GoldLootSystem loot = engine.system(GoldLootSystem.class);
         loot.drop(100, 100);
         GoldLootController pile = loot.piles.first();
-        checkGesture();
+        MageTouchInput departing = checkGesture();
+        departing.touchDown(480, 270, 0, Input.Buttons.LEFT);
+        departing.touchUp(480, 270, 0, Input.Buttons.LEFT);
         InputProcessor expected = index == 4 ? new InputAdapter() : previous;
         if (expected != previous) Gdx.input.setInputProcessor(expected);
 
@@ -134,6 +167,7 @@ public final class SceneLifecycleSmokeTest extends EnchantedForestGame {
             @Override public void beforeLoad() {
                 check(mage.exists() && pile.isComplete() && loot.piles.size == 0, "release before replacement");
                 check(Gdx.input.getInputProcessor() == expected, "restore only our own input binding");
+                check(departing.pollAction(Long.MAX_VALUE, true) == 0, "exit drops an unconsumed tap");
             }
             @Override public void enter(SceneDirector director) {
                 check(!mage.exists() && engine.getCamera() != camera, "old actor and camera retired");
