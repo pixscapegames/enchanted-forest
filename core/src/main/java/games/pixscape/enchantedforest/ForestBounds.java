@@ -11,6 +11,7 @@ final class ForestBounds {
     static final float CAMERA_ZOOM = 1f / .7f;
     final float minX, minY, maxX, maxY;
     private final float cx, cy, slope, halfU, halfV;
+    private final double normalLength;
     private final float[] corners;
 
     static ForestBounds fromGround(PixscapeEngine engine) {
@@ -40,6 +41,8 @@ final class ForestBounds {
         this.cx = cx;
         this.cy = cy;
         this.slope = slope;
+        // Grid edges have normals (+/-slope, 1), or unit normals for a rectangle.
+        normalLength = Math.sqrt(1 + slope * slope);
         this.halfU = halfU;
         this.halfV = halfV;
         float halfWidth = slope == 0 ? halfU : (halfU + halfV) / (2 * slope);
@@ -71,6 +74,14 @@ final class ForestBounds {
         return new ForestBounds(cx, cy, slope, halfU - margin, halfV - margin);
     }
 
+    ForestBounds insetCircle(float radius) {
+        float margin = (float) (radius * normalLength);
+        if (margin >= Math.min(halfU, halfV)) {
+            throw new IllegalStateException("No room to move a circle of radius " + radius + " inside the forest");
+        }
+        return new ForestBounds(cx, cy, slope, halfU - margin, halfV - margin);
+    }
+
     boolean contains(double x, double y) {
         if (slope == 0) return x >= minX && x <= maxX && y >= minY && y <= maxY;
         double dx = (x - cx) * slope, dy = y - cy;
@@ -99,6 +110,27 @@ final class ForestBounds {
             }
         }
         out.set(bestX, bestY);
+    }
+
+    // Redirect only the components that would cross an edge, in the grid's own axes.
+    void fitDisplacement(double x, double y, double dx, double dy, double reach, Vector2 out) {
+        x -= cx;
+        y -= cy;
+        if (slope == 0) {
+            out.set(fitAxis(x, dx, halfU, reach), fitAxis(y, dy, halfV, reach));
+            return;
+        }
+        reach *= normalLength;
+        float u = fitAxis(y + slope * x, dy + slope * dx, halfU, reach);
+        float v = fitAxis(y - slope * x, dy - slope * dx, halfV, reach);
+        out.set((u - v) / (2 * slope), (u + v) * .5f);
+    }
+
+    private static float fitAxis(double position, double step, float halfSpan, double reach) {
+        if (Math.abs(position + step) <= halfSpan) return (float) step;
+        // Scale the range to the roomier half instead of always landing on its edge.
+        if (position * step > 0) step = -step;
+        return (float) (step * Math.min(1, halfSpan / reach));
     }
 
     float allowedFraction(float x, float y, float dx, float dy) {

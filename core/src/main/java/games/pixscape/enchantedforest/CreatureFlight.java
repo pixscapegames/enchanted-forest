@@ -5,25 +5,30 @@ import com.badlogic.gdx.math.Vector2;
 
 import java.util.Random;
 
-/** Tangent circular turns joined to straight legs, with occasional stationary flight. */
+/**
+ * Fly along a circle, leave on a tangent, then carry the circle along that line.
+ * The allowed region for its center is convex, so checking the destination
+ * protects the whole segment and leaves a safe turn available at the other end.
+ */
 final class CreatureFlight {
-    static final float MIN_LEG_DISTANCE = 200f;
     static final float MAX_LEG_DISTANCE = 700f;
     static final float BASE_SPEED = 160f;
     static final float SPEED_VARIATION = .12f;
     static final float MAX_TILT = (float) Math.toRadians(30);
     static final float TURN_RATE = (float) Math.toRadians(90);
     static final float TILT_RATE = (float) Math.toRadians(90);
+    private static final float MAX_RADIUS = BASE_SPEED * (1 + SPEED_VARIATION) / TURN_RATE;
     private static final double TWO_PI = Math.PI * 2;
     private static final double HALF_PI = Math.PI / 2;
     // At this angle from an axis, |d(MAX_TILT * sin(2 * heading))/dt| reaches TILT_RATE.
     private static final double TILT_LIMIT_ANGLE = .5 * Math.acos(TILT_RATE / (2.0 * MAX_TILT * TURN_RATE));
 
-    private final ForestBounds navigationArea;
+    private final ForestBounds turnCenters;
+    private final Vector2 travel = new Vector2();
     private final Random random;
-    private double startX, startY, arcEndX, arcEndY, targetX, targetY;
-    private double startHeading, targetHeading, signedRadius, turnDuration, turnSign;
-    private double startSin, startCos, straightTilt;
+    private double centerX, centerY, arcEndX, arcEndY;
+    private double startHeading, targetHeading, signedRadius, turnSign;
+    private double straightTilt;
     private double directionX, directionY, legLength;
     private float initialTilt;
     private int legsUntilHover;
@@ -34,23 +39,12 @@ final class CreatureFlight {
     int completedLegs;
 
     CreatureFlight(ForestBounds area, float x, float y, Random random) {
-        // Every leg ends far enough from the edge to fit a complete U-turn at maximum speed.
-        // The entire circular arc then stays inside area; the following segment is convex.
-        float turnMargin = 2 * BASE_SPEED * (1 + SPEED_VARIATION) / TURN_RATE;
-        float width = area.maxX - area.minX - 2 * turnMargin;
-        float height = area.maxY - area.minY - 2 * turnMargin;
-        if (width <= 0 || height <= 0
-            || width * width + height * height < 4 * MIN_LEG_DISTANCE * MIN_LEG_DISTANCE) {
-            throw new IllegalStateException("Flight area is too small for smooth turns and 200-pixel legs");
-        }
-        navigationArea = area.inset(turnMargin, turnMargin);
+        // The controller already accounts for the rotated sprite. Reserve one full
+        // turn here so every point on the arc is safe, regardless of its sweep.
+        turnCenters = area.insetCircle(MAX_RADIUS);
         this.random = random;
-        Vector2 start = new Vector2();
-        navigationArea.clamp(x, y, start);
-        this.x = start.x;
-        this.y = start.y;
         legsUntilHover = 2 + random.nextInt(3);
-        planLeg(true);
+        takeOff(x, y);
     }
 
     void update(float delta) {
@@ -79,18 +73,20 @@ final class CreatureFlight {
             turning = false;
             x = (float) arcEndX;
             y = (float) arcEndY;
-            headingRad = (float) wrap(targetHeading);
+            headingRad = (float) targetHeading;
             startPhase(legLength / speed);
             return;
         }
         if (hovering) {
             hovering = false;
-            planLeg(false);
+            planNextLeg();
             return;
         }
 
-        x = (float) targetX;
-        y = (float) targetY;
+        // Transport the circle along the tangent. Its new center is safe even
+        // when there is no space to change the turn direction or radius.
+        centerX += directionX * legLength;
+        centerY += directionY * legLength;
         lastLegDistance = (float) legLength;
         completedLegs++;
         if (--legsUntilHover == 0) {
@@ -98,7 +94,7 @@ final class CreatureFlight {
             startPhase(2f + random.nextFloat());
             legsUntilHover = 2 + random.nextInt(3);
         } else {
-            planLeg(false);
+            planNextLeg();
         }
     }
 
@@ -107,8 +103,8 @@ final class CreatureFlight {
         if (turning) {
             double heading = startHeading + turnSign * TURN_RATE * elapsed;
             double sin = Math.sin(heading), cos = Math.cos(heading);
-            x = (float) (startX + signedRadius * (sin - startSin));
-            y = (float) (startY - signedRadius * (cos - startCos));
+            x = (float) (centerX + signedRadius * sin);
+            y = (float) (centerY - signedRadius * cos);
             headingRad = (float) wrap(heading);
             // At vertical, keep the facing from the side we approached.
             flip = Math.abs(cos) > 1e-6 ? cos < 0 : turnSign * sin < 0;
@@ -142,64 +138,88 @@ final class CreatureFlight {
         return MAX_TILT * Math.sin(2 * heading);
     }
 
-    private void planLeg(boolean first) {
-        startX = x;
-        startY = y;
-        startHeading = headingRad;
-        startSin = Math.sin(startHeading);
-        startCos = Math.cos(startHeading);
-        speed = BASE_SPEED * (1 - SPEED_VARIATION + random.nextFloat() * 2 * SPEED_VARIATION);
-        boolean found = false;
-        for (int attempt = 0; attempt < 64; attempt++) {
-            double angle = random.nextDouble() * TWO_PI - Math.PI;
-            double distance = MIN_LEG_DISTANCE + random.nextFloat() * (MAX_LEG_DISTANCE - MIN_LEG_DISTANCE);
-            if (tryRoute(first, angle, distance)) {
-                found = true;
-                break;
-            }
+    private void takeOff(float spawnX, float spawnY) {
+        speed = randomSpeed();
+        targetHeading = randomAngle();
+        signedRadius = Math.copySign(speed / (double) TURN_RATE, targetHeading);
+        double sin = Math.sin(targetHeading), cos = Math.cos(targetHeading);
+        centerX = spawnX - signedRadius * sin;
+        centerY = spawnY + signedRadius * cos;
+        if (!turnCenters.contains(centerX, centerY)) {
+            turnCenters.clamp((float) centerX, (float) centerY, travel);
+            centerX = travel.x;
+            centerY = travel.y;
         }
-        if (!found) {
-            // Bounded deterministic search also handles unlucky random choices near corners.
-            for (int candidate = 0; candidate < 128 && !found; candidate++) {
-                double angle = candidate * TWO_PI / 128 - Math.PI;
-                for (int length = 0; length < 3 && !found; length++) {
-                    double distance = MIN_LEG_DISTANCE + length * (MAX_LEG_DISTANCE - MIN_LEG_DISTANCE) / 2;
-                    found = tryRoute(first, angle, distance);
-                }
-            }
-        }
-        if (!found) throw new IllegalStateException("Cannot plan an interior flight turn followed by 200 pixels");
-        turning = turnDuration > 0;
-        straightTilt = tiltAt((float) wrap(targetHeading));
-        // Only the initial heading is assigned immediately. Every later one is reached along an arc.
-        if (first) {
-            headingRad = (float) wrap(targetHeading);
-            flip = Math.cos(headingRad) < 0;
-            rotationRad = (float) straightTilt;
-        }
-        startPhase(turning ? turnDuration : legLength / speed);
+        x = (float) (centerX + signedRadius * sin);
+        y = (float) (centerY - signedRadius * cos);
+        headingRad = (float) targetHeading;
+        flip = cos < 0;
+        rotationRad = (float) tiltAt(targetHeading);
+        startRoute(0);
     }
 
-    private boolean tryRoute(boolean first, double angle, double distance) {
-        double heading = first ? angle : startHeading + angle;
-        double radius = first || Math.abs(angle) < 1e-8 ? 0 : speed / (Math.signum(angle) * TURN_RATE);
-        double vx = Math.cos(heading), vy = Math.sin(heading);
-        double endX = startX + radius * (vy - startSin);
-        double endY = startY - radius * (vx - startCos);
-        double destinationX = endX + vx * distance, destinationY = endY + vy * distance;
-        if (!navigationArea.contains(destinationX, destinationY)) return false;
-        arcEndX = endX;
-        arcEndY = endY;
-        targetX = destinationX;
-        targetY = destinationY;
-        targetHeading = heading;
-        directionX = vx;
-        directionY = vy;
+    private void planNextLeg() {
+        float nextSpeed = randomSpeed();
+        double angle = randomAngle();
+        chooseTurnCircle(nextSpeed, angle);
+        startRoute(Math.abs(angle));
+    }
+
+    private void chooseTurnCircle(float nextSpeed, double angle) {
+        // Both circles touch the same tangent. Their centers differ by the
+        // change in signed radius along the normal (-directionY, directionX).
+        double radius = Math.copySign(nextSpeed / (double) TURN_RATE, angle);
+        double shift = radius - signedRadius;
+        double cx = centerX - shift * directionY;
+        double cy = centerY + shift * directionX;
+        if (!turnCenters.contains(cx, cy)) return; // Keep the transported circle and speed.
+        centerX = cx;
+        centerY = cy;
         signedRadius = radius;
-        turnSign = Math.signum(angle);
-        turnDuration = first || radius == 0 ? 0 : Math.abs(angle) / TURN_RATE;
-        legLength = distance;
-        return true;
+        speed = nextSpeed;
+    }
+
+    private void startRoute(double turnAngle) {
+        startHeading = targetHeading;
+        turnSign = Math.signum(signedRadius);
+        chooseStraightLeg(startHeading + turnSign * turnAngle);
+
+        double sweep = wrap(targetHeading - startHeading);
+        // A redirected leg may require passing the long way around the safe circle.
+        if (sweep * turnSign < 0) sweep += turnSign * TWO_PI;
+        turning = sweep != 0;
+        startPhase(turning ? Math.abs(sweep) / TURN_RATE : legLength / speed);
+    }
+
+    private void chooseStraightLeg(double heading) {
+        // Uniform area sampling favors longer flights without imposing a minimum.
+        double distance = MAX_LEG_DISTANCE * Math.sqrt(1 - random.nextFloat());
+        directionX = Math.cos(heading);
+        directionY = Math.sin(heading);
+        double dx = directionX * distance, dy = directionY * distance;
+        if (!turnCenters.contains(centerX + dx, centerY + dy)) {
+            turnCenters.fitDisplacement(centerX, centerY, dx, dy, MAX_LEG_DISTANCE, travel);
+            dx = travel.x;
+            dy = travel.y;
+            distance = Math.sqrt(dx * dx + dy * dy);
+            directionX = dx / distance;
+            directionY = dy / distance;
+            heading = Math.atan2(dy, dx);
+        }
+        targetHeading = wrap(heading);
+        straightTilt = tiltAt(targetHeading);
+        legLength = Math.min(distance, MAX_LEG_DISTANCE);
+        // The straight segment is tangent to the circle at the end of the turn.
+        arcEndX = centerX + signedRadius * directionY;
+        arcEndY = centerY - signedRadius * directionX;
+    }
+
+    private float randomSpeed() {
+        return BASE_SPEED * (1 - SPEED_VARIATION + random.nextFloat() * 2 * SPEED_VARIATION);
+    }
+
+    private double randomAngle() {
+        return random.nextDouble() * TWO_PI - Math.PI;
     }
 
     private static double wrap(double angle) {

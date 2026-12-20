@@ -47,7 +47,7 @@ final class FlyingCreatureController {
             * Math.abs(transform.scaleY());
         // A circumscribed radius keeps the entire animated quad inside at every tilt.
         float margin = (float) Math.sqrt(extentX * extentX + extentY * extentY);
-        ForestBounds flightArea = background.inset(margin, margin);
+        ForestBounds flightArea = background.insetCircle(margin);
         flight = new CreatureFlight(flightArea, transform.x(), transform.y(), random);
         applyPose();
     }

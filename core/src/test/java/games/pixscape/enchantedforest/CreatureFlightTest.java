@@ -13,6 +13,8 @@ public final class CreatureFlightTest {
 
     public static void main(String[] args) {
         checkPhaseBoundaries();
+        checkBoundaryStarts();
+        checkNarrowTerrain();
         ForestBounds area = new ForestBounds(-1800, -1800, 1800, 800);
         boolean sawLeft = false, sawRight = false, sawHover = false, sawSpeedChange = false;
         boolean sawCurvedTravel = false;
@@ -37,12 +39,10 @@ public final class CreatureFlightTest {
                     && f.speed <= CreatureFlight.BASE_SPEED * (1 + CreatureFlight.SPEED_VARIATION) + .001f,
                     "slight speed variation only");
                 if (f.completedLegs != legs) {
-                    check(f.lastLegDistance >= 199.999f, "at least 200 pixels before next direction");
+                    check(f.lastLegDistance > 0 && f.lastLegDistance <= CreatureFlight.MAX_LEG_DISTANCE,
+                        "positive bounded travel between turns");
                 } else if (!hovering && !f.hovering && !turning && !f.turning) {
                     check(Math.abs(angleDifference(f.headingRad, heading)) < .0001f, "heading stays fixed on straight portions");
-                }
-                if (!turning && f.turning) {
-                    check(f.completedLegs > 0 && f.lastLegDistance >= 199.999f, "turn starts only after a 200-pixel straight leg");
                 }
                 if (!f.hovering && Math.abs(Math.cos(f.headingRad)) > .0001) {
                     check(f.flip == (Math.cos(f.headingRad) < 0), "flip follows actual instantaneous flight direction");
@@ -72,28 +72,104 @@ public final class CreatureFlightTest {
         for (int hz : new int[]{30, 60, 120, 144, 0}) compareCadence(area, hz);
         checkTiltAcrossAxes();
 
-        // Force rejection sampling to fail at a border, exercising the bounded fallback.
-        Random outward = new Random(0) {
-            @Override public double nextDouble() { return 0; }
+        for (int seed = 0; seed < 8; seed++) simulate(area, area.maxX, area.maxY, new Random(seed));
+        System.out.println("Creature flight: " + assertions + " assertions passed");
+    }
+
+    private static void checkBoundaryStarts() {
+        ForestBounds area = new ForestBounds(-600, -450, 600, 450);
+        // The circle fits here, but the requested eastbound segment does not.
+        Random east = new Random(0) {
+            @Override public double nextDouble() { return .5; }
             @Override public float nextFloat() { return .5f; }
         };
-        CreatureFlight edge = new CreatureFlight(area, area.minX, area.minY, outward);
-        edge.update(5);
-        check(edge.x > area.minX && edge.y > area.minY, "border fallback travels inward");
-        check(edge.lastLegDistance >= 200, "fallback also respects minimum distance");
-        // Verify a long simulation cannot accumulate an angular or border discontinuity.
-        for (int seed = 0; seed < 8; seed++) {
-            CreatureFlight f = new CreatureFlight(area, area.maxX, area.maxY, new Random(seed));
-            for (int i = 0; i < 12000; i++) {
-                float heading = f.headingRad;
-                f.update(1f / 60);
-                check(Math.abs(angleDifference(f.headingRad, heading)) <= CreatureFlight.TURN_RATE / 60 + .0001f,
-                    "smooth heading at 60 fps over repeated turns");
-                check(f.x >= area.minX - .001f && f.x <= area.maxX + .001f
-                    && f.y >= area.minY - .001f && f.y <= area.maxY + .001f, "curved path remains inside background");
+        CreatureFlight turn = new CreatureFlight(area, 480, 0, east);
+        check(turn.x == 480 && turn.y == 0 && turn.headingRad == 0 && turn.turning,
+            "redirect a blocked departure without moving the spawn or flipping the heading");
+        for (int i = 0; i < 256; i++) {
+            checkStep(turn, 1f / 128);
+            check(area.contains(turn.x, turn.y), "the entire outward semicircle fits");
+        }
+        check(!turn.turning && Math.cos(turn.headingRad) < 0, "return west along the tangent");
+        for (int x = -1; x <= 1; x++) {
+            for (int y = -1; y <= 1; y++) {
+                // Force the first heading outward, including diagonals at every corner.
+                double heading = Math.atan2(y, x);
+                simulate(area, x * 600, y * 450, initialHeading(heading));
             }
         }
-        System.out.println("Creature flight: " + assertions + " assertions passed");
+        simulate(area, area.minX, 0, initialHeading(Math.PI / 2));
+        simulate(area, 0, area.maxY, initialHeading(0));
+    }
+
+    private static Random initialHeading(final double heading) {
+        return new Random(73) {
+            private boolean first = true;
+            @Override public double nextDouble() {
+                if (!first) return super.nextDouble();
+                first = false;
+                return heading == Math.PI ? 0 : .5 + heading / (2 * Math.PI);
+            }
+        };
+    }
+
+    private static void checkNarrowTerrain() {
+        ForestBounds corridor = new ForestBounds(-170, -800, 170, 800);
+        // The controller reserves the circumscribed radius of each scaled sprite.
+        for (float radius : new float[]{12, 36, 55}) {
+            ForestBounds area = corridor.insetCircle(radius);
+            simulate(area, area.minX, area.minY, new Random(99));
+            simulate(area, area.maxX, area.maxY, new Random(100));
+        }
+        // This strip and seed exhausted the old search even though a turn fits.
+        simulate(new ForestBounds(0, 0, 470, 900), 470, 900, new Random(64117));
+        ForestBounds small = new ForestBounds(0, 0, 250, 250);
+        class CountingRandom extends Random {
+            int headings;
+            CountingRandom() { super(18); }
+            @Override public double nextDouble() {
+                headings++;
+                return super.nextDouble();
+            }
+        }
+        CountingRandom random = new CountingRandom();
+        CreatureFlight tight = new CreatureFlight(small, 0, 250, random);
+        tight.update(240);
+        check(random.headings == tight.completedLegs + (tight.hovering ? 0 : 1),
+            "one heading draw per plan, even when every leg needs adjusting");
+        double span = 250 - 2 * MAX_SPEED / CreatureFlight.TURN_RATE;
+        check(tight.lastLegDistance > 0 && tight.lastLegDistance <= Math.hypot(span, span),
+            "a short leg fits within the available diagonal");
+        simulate(small, 0, 250, new Random(19));
+        for (int hz : new int[]{30, 60, 120, 144, 0}) compareCadence(small, hz);
+        ForestBounds diamond = ForestBounds.isometric(130, -120, 11, 42, 64, 32);
+        simulate(diamond, 130, -120, new Random(32));
+        simulate(diamond, diamond.maxX, diamond.maxY, new Random(34));
+        try {
+            new CreatureFlight(new ForestBounds(0, 0, 170, 900), 0, 0, new Random(0));
+            throw new AssertionError("a full-speed turn cannot fit across this strip");
+        } catch (IllegalStateException expected) {
+            check(expected.getMessage().contains("radius"), "invalid geometry reported at construction");
+        }
+    }
+
+    private static void simulate(ForestBounds area, float x, float y, Random random) {
+        CreatureFlight f = new CreatureFlight(area, x, y, random);
+        check(area.contains(f.x, f.y), "safe takeoff");
+        boolean sawTurn = false;
+        for (int i = 0; i < 24000; i++) {
+            float previousX = f.x, previousY = f.y, speed = f.speed;
+            boolean moving = !f.hovering && f.phaseRemaining > 1f / 60;
+            checkStep(f, 1f / 60);
+            check(area.contains(f.x, f.y), "entire curve and tangent stay inside the terrain");
+            if (moving) {
+                double distance = Math.hypot(f.x - previousX, f.y - previousY);
+                // At 90 degrees/s the arc exceeds its chord by less than .0001 px here.
+                check(Math.abs(distance - speed / 60) <= POSITION_EPSILON + .0001, "no stalls or speed jumps");
+            }
+            sawTurn |= f.turning;
+        }
+        check(sawTurn && f.completedLegs > 30, "continued travel across many turns and hovers");
     }
 
     private static void compareCadence(ForestBounds area, int hz) {
@@ -161,10 +237,10 @@ public final class CreatureFlightTest {
             compareFlight(single, flight, "long frame across hover and turns");
 
             CreatureFlight diagonal = scriptedFlight(turn);
-            diagonal.update(2.8125f + .5f);
+            diagonal.update(2.1875f + .5f);
             double peak = Math.copySign(CreatureFlight.MAX_TILT, turn);
             check(Math.abs(diagonal.rotationRad - peak) <= TILT_EPSILON, "full bank on the first diagonal");
-            diagonal.update(1 + 2.8125f);
+            diagonal.update(1 + 2.1875f);
             check(diagonal.hovering && Math.abs(diagonal.rotationRad + peak) <= TILT_EPSILON,
                 "hover starts at the bank reached on the second diagonal");
             diagonal.update(.125f);
@@ -173,13 +249,19 @@ public final class CreatureFlightTest {
         }
     }
 
-    // At 160 px/s, 450 px takes exactly 2.8125 seconds. The first hover follows two legs.
+    // At 160 px/s, 350 px takes exactly 2.1875 seconds. The first hover follows two legs.
     private static CreatureFlight scriptedFlight(final double turnSeconds) {
         Random script = new Random(0) {
             private boolean first = true;
+            private boolean distance;
             @Override public int nextInt(int bound) { return 0; }
-            @Override public float nextFloat() { return .5f; }
+            @Override public float nextFloat() {
+                if (!distance) return .5f;
+                distance = false;
+                return .75f;
+            }
             @Override public double nextDouble() {
+                distance = true;
                 if (first) {
                     first = false;
                     return .5;
@@ -192,12 +274,12 @@ public final class CreatureFlightTest {
 
     private static void checkPhaseBoundaries() {
         CreatureFlight f = scriptedFlight(0);
-        f.update(2.8125f);
-        check(f.completedLegs == 1 && !f.turning && f.x == 450, "zero turn starts the next leg immediately");
-        f.update(2.8125f);
+        f.update(2.1875f);
+        check(f.completedLegs == 1 && !f.turning && f.x == 350, "zero turn starts the next leg immediately");
+        f.update(2.1875f);
         check(f.hovering && f.phaseRemaining == 2.5, "exact start of hover");
         f.update(0);
-        check(f.hovering && f.phaseRemaining == 2.5 && f.x == 900, "zero delta during hover");
+        check(f.hovering && f.phaseRemaining == 2.5 && f.x == 700, "zero delta during hover");
 
         // The last frame compensates for the rounding of 1/60. The sum is exactly 2.5.
         float frame = 1f / 60;
@@ -206,18 +288,18 @@ public final class CreatureFlightTest {
         check(149.0 * frame + last == 2.5, "exact duration");
         f.update(last);
         check(!f.hovering, "hover must finish exactly on time");
-        check(f.phaseRemaining == 2.8125, "next leg keeps its entire duration");
+        check(f.phaseRemaining == 2.1875, "next leg keeps its entire duration");
         f.update(.125f);
-        check(f.x == 920, "all time after hover goes to the next leg");
+        check(f.x == 720, "all time after hover goes to the next leg");
 
         f = scriptedFlight(.5);
-        f.update(2.8125f);
-        check(f.turning && f.x == 450, "turn begins at the exact end of a leg");
+        f.update(2.1875f);
+        check(f.turning && f.x == 350, "turn begins at the exact end of a leg");
         f.update(.5f);
         check(!f.turning && !f.hovering, "leg begins at the exact end of the turn");
         float x = f.x, y = f.y;
         f = scriptedFlight(.5);
-        f.update(2.8125f + .5f - 1f / 256);
+        f.update(2.1875f + .5f - 1f / 256);
         f.update(4f / 256);
         check(Math.abs(Math.hypot(f.x - x, f.y - y) - 160 * 3.0 / 256) < .0001,
             "turn uses 1/256 second and flight uses the remaining 3/256");
