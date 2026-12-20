@@ -307,7 +307,7 @@ public final class MageRuntimeSmokeTest extends ApplicationAdapter {
     }
 
     private void expect(String name, boolean flip) {
-        check(mage.sprite().assetId() == engine.getAnimationRegistry().getByName(name).assetId(), name);
+        check(mage.sprite().assetId() == engine.api().animations().definition(name).assetId(), name);
         check(mage.sprite().flipX() == flip, name + " flip");
     }
 

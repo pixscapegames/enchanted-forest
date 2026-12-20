@@ -1,10 +1,10 @@
 package games.pixscape.enchantedforest;
 
-import games.pixscape.runtime.animation.AnimationDef;
+import games.pixscape.runtime.api.AnimationDefinition;
+import games.pixscape.runtime.api.AuthoredGeometryFacade;
 import games.pixscape.runtime.api.EntityRef;
 import games.pixscape.runtime.api.SpriteFacade;
 import games.pixscape.runtime.api.TransformFacade;
-import games.pixscape.runtime.component.DimensionsComponent;
 import games.pixscape.runtime.engine.PixscapeEngine;
 import java.util.Random;
 
@@ -37,15 +37,16 @@ final class FlyingCreatureController {
         if (!sprite.exists() || !creature.animation().exists()) {
             throw new IllegalStateException("Entity '" + entityName + "' must be an animated sprite");
         }
-        AnimationDef animation = engine.getAnimationRegistry().getByName("flying_creature");
-        if (animation == null) throw new IllegalStateException("Missing animation: flying_creature");
+        AnimationDefinition animation = EnchantedForestGame.requireAnimation(engine, "flying_creature");
         creature.animation().play(animation.assetId(), animation.currentClip()).setLoop(true)
             .setFps(animation.fps() * AnimationSpeed.FLYING_CREATURES);
 
-        DimensionsComponent size = engine.api().ecs().mapper(DimensionsComponent.class).get(creature.entityId());
-        float extentX = Math.max(Math.abs(transform.originX()), Math.abs(size.width - transform.originX()))
+        AuthoredGeometryFacade size = creature.geometry();
+        if (!(size.width() > 0 && size.height() > 0))
+            throw new IllegalStateException("Invalid creature dimensions: " + entityName);
+        float extentX = Math.max(Math.abs(transform.originX()), Math.abs(size.width() - transform.originX()))
             * Math.abs(transform.scaleX());
-        float extentY = Math.max(Math.abs(transform.originY()), Math.abs(size.height - transform.originY()))
+        float extentY = Math.max(Math.abs(transform.originY()), Math.abs(size.height() - transform.originY()))
             * Math.abs(transform.scaleY());
         // A circumscribed radius keeps the entire animated quad inside at every tilt.
         float margin = (float) Math.sqrt(extentX * extentX + extentY * extentY);

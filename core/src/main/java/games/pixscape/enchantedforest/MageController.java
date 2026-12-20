@@ -2,8 +2,8 @@ package games.pixscape.enchantedforest;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
-import games.pixscape.runtime.animation.AnimationClipDef;
-import games.pixscape.runtime.animation.AnimationDef;
+import games.pixscape.runtime.api.AnimationClipInfo;
+import games.pixscape.runtime.api.AnimationDefinition;
 import games.pixscape.runtime.api.AnimationFacade;
 import games.pixscape.runtime.api.EntityRef;
 import games.pixscape.runtime.api.SpriteFacade;
@@ -16,8 +16,7 @@ final class MageController {
     static final int MAX_HEALTH = 10;
     private int health = MAX_HEALTH, score, diamonds;
 
-    private final AnimationDef[] definitions = new AnimationDef[MageLocomotion.Clip.values().length];
-    private final int[] frameCounts = new int[definitions.length];
+    private final AnimationDefinition[] definitions = new AnimationDefinition[MageLocomotion.Clip.values().length];
     private final AnimationFacade animation;
     private final SpriteFacade sprite;
     private final MagePose transform;
@@ -25,7 +24,7 @@ final class MageController {
     private final EntityRef mage;
     private final MageActions actions;
     private final MageEffects effects;
-    private final AnimationDef spell, rotation, hurt, incantation, staff;
+    private final AnimationDefinition spell, rotation, hurt, incantation, staff;
     private final MageHit hit;
     private int lastHorizontal = MageLocomotion.RIGHT;
     private boolean actionFlip;
@@ -43,41 +42,28 @@ final class MageController {
             throw new IllegalStateException("Entity 'mage' must be an animated sprite");
         }
         for (MageLocomotion.Clip key : MageLocomotion.Clip.values()) {
-            AnimationDef def = engine.getAnimationRegistry().getByName(key.assetName);
-            if (def == null) throw new IllegalStateException("Missing mage animation: " + key.assetName);
-            AnimationClipDef clip = def.clip(def.currentClip());
-            if (clip == null || def.fps() <= 0) {
-                throw new IllegalStateException("Invalid mage animation clip: " + key.assetName + "/" + def.currentClip());
-            }
-            definitions[key.ordinal()] = def;
-            frameCounts[key.ordinal()] = Math.abs(clip.end() - clip.start()) + 1;
-            // Validate ownership and prepared atlas bindings now, not at the first keypress.
-            try {
-                animation.setAnimation(def.assetId());
-            } catch (IllegalArgumentException ex) {
-                throw new IllegalStateException("Mage animation unavailable: " + key.assetName, ex);
-            }
+            definitions[key.ordinal()] = requireClip(engine, key.assetName);
         }
         motion = new MageLocomotion(duration(MageLocomotion.Clip.ROT_UP), duration(MageLocomotion.Clip.ROT_DOWN));
-        spell = requireAction(engine, "mage_spell");
-        rotation = requireAction(engine, "mage_rotation");
-        incantation = requireAction(engine, "mage_incantations");
-        staff = requireAction(engine, "mage_baton");
-        AnimationClipDef staffClip = staff.clip(staff.currentClip());
-        if (staffClip.start() != 0 || staffClip.end() != 15)
+        spell = requireClip(engine, "mage_spell");
+        rotation = requireClip(engine, "mage_rotation");
+        incantation = requireClip(engine, "mage_incantations");
+        staff = requireClip(engine, "mage_baton");
+        AnimationClipInfo staffClip = staff.defaultClipInfo();
+        if (staffClip.start() != 0 || staffClip.end() != 15) {
             throw new IllegalStateException("Reinspect mage_baton contact marker for the changed clip");
-        hurt = requireAction(engine, "mage_hurt");
-        AnimationClipDef hurtClip = hurt.clip(hurt.currentClip());
-        hit = new MageHit((Math.abs(hurtClip.end() - hurtClip.start()) + 1) / hurt.fps());
-        AnimationClipDef clip = spell.clip(spell.currentClip());
-        int count = Math.abs(clip.end() - clip.start()) + 1;
-        if (clip.start() != 0 || clip.end() < MageEffects.RELEASE_FRAME)
+        }
+        hurt = requireClip(engine, "mage_hurt");
+        hit = new MageHit(hurt.defaultClipInfo().duration());
+        AnimationClipInfo spellClip = spell.defaultClipInfo();
+        if (spellClip.start() != 0 || spellClip.end() < MageEffects.RELEASE_FRAME) {
             throw new IllegalStateException("Reinspect mage_spell release marker for the changed clip");
+        }
         // Keep projectile age in world seconds, even when the casting clip is faster.
         float spellFps = spell.fps() * AnimationSpeed.MAGE;
         float staffFps = staff.fps() * AnimationSpeed.MAGE;
-        actions = new MageActions(count / spellFps, MageEffects.RELEASE_FRAME / spellFps,
-            (staffClip.end() + 1) / staffFps, MageActions.STAFF_CONTACT_FRAME / staffFps);
+        actions = new MageActions(spellClip.frameCount() / spellFps, MageEffects.RELEASE_FRAME / spellFps,
+            staffClip.frameCount() / staffFps, MageActions.STAFF_CONTACT_FRAME / staffFps);
         effects = new MageEffects(engine, mage, transform);
         applyAnimation();
     }
@@ -135,11 +121,11 @@ final class MageController {
             int facing = actions.started == MageActions.ROTATION ? motion.facing : lastHorizontal;
             motion.beginAction(facing);
             actionFlip = facing == MageLocomotion.LEFT;
-            AnimationDef def = striking ? staff : actions.started == MageActions.SPELL ? spell
+            AnimationDefinition def = striking ? staff : actions.started == MageActions.SPELL ? spell
                 : actions.started == MageActions.ROTATION ? rotation : incantation;
             animation.play(def.assetId(), def.currentClip()).setLoop(!striking && actions.started != MageActions.SPELL).pause();
             // mage_baton faces right in source pixels. Runtime already mirrors the clip itself.
-            sprite.setFlip(actionFlip ^ (striking && def.clip(def.currentClip()).flipX()), false);
+            sprite.setFlip(actionFlip ^ (striking && def.defaultClipInfo().flipX()), false);
             appliedRevision = -1;
             if (actions.started == MageActions.ROTATION) effects.startVortex();
             if (actions.started == MageActions.INCANTATION) effects.startIncantation(actionFlip);
@@ -261,20 +247,20 @@ final class MageController {
             lastHorizontal = motion.facing;
     }
 
-    private AnimationDef requireAction(PixscapeEngine engine, String name) {
-        AnimationDef def = engine.getAnimationRegistry().getByName(name);
-        if (def == null || def.fps() <= 0 || def.clip(def.currentClip()) == null)
-            throw new IllegalStateException("Missing mage action: " + name);
-        animation.setAnimation(def.assetId());
+    private AnimationDefinition requireClip(PixscapeEngine engine, String name) {
+        AnimationDefinition def = EnchantedForestGame.requireAnimation(engine, name);
+        if (!animation.hasAnimation(def.assetId(), def.currentClip())) {
+            throw new IllegalStateException("Mage animation unavailable: " + name + "/" + def.currentClip());
+        }
         return def;
     }
 
     private float duration(MageLocomotion.Clip key) {
-        return frameCounts[key.ordinal()] / definitions[key.ordinal()].fps();
+        return definitions[key.ordinal()].defaultClipInfo().duration();
     }
 
     private void applyAnimation() {
-        AnimationDef def = definitions[motion.clip.ordinal()];
+        AnimationDefinition def = definitions[motion.clip.ordinal()];
         boolean pivot = motion.state == MageLocomotion.State.PIVOT;
         if (appliedRevision != motion.revision) {
             animation.play(def.assetId(), def.currentClip()).setLoop(!pivot);
@@ -286,7 +272,7 @@ final class MageController {
         if (pivot) {
             // 0.2.5 resolves a paused animation after setStateTime invalidates its frame.
             // Sample this instance only; never change a shared clip or the world's delta.
-            int count = frameCounts[motion.clip.ordinal()];
+            int count = def.defaultClipInfo().frameCount();
             int frame = Math.min((int) (motion.pivotTime * def.fps()), count - 1);
             if (motion.reverse) frame = count - 1 - frame;
             animation.setStateTime((frame + 0.25f) / def.fps());

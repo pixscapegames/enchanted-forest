@@ -8,14 +8,9 @@ import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.Pool;
-import games.pixscape.runtime.animation.AnimationDef;
 import games.pixscape.runtime.api.*;
 import games.pixscape.runtime.component.GameObjectComponent;
 import games.pixscape.runtime.engine.PixscapeEngine;
-import games.pixscape.runtime.gameobject.GameObjectAsset;
-import games.pixscape.runtime.gameobject.GameObjectAssetLoader;
-import games.pixscape.runtime.particle.ParticleEffect;
-import games.pixscape.runtime.particle.ParticleEmitter;
 
 /** Scene-owned monster and spell gameplay. No timers, delayed callbacks or global entity searches. */
 final class MonsterController implements MageEffects.SpellListener, MonsterSpawn.SiteFilter {
@@ -30,17 +25,17 @@ final class MonsterController implements MageEffects.SpellListener, MonsterSpawn
     final MonsterKind kind;
     private final int preferredSide;
     float spawnX, spawnY;
-    private final World world;
     private final EntityRef mage;
     private final MageController mageController;
     private final MageEffects mageEffects;
     private final MagePose magePose;
     private final GameObjectFactory factory;
+    private final GameObjectMemberInfo member;
     private final MonsterGeometry geometry;
     private final MonsterSpawn spawnSearch = new MonsterSpawn();
     private final ForestBounds groundLimits;
-    private final AnimationDef[] clips = new AnimationDef[MonsterBrain.State.values().length];
-    private final AnimationDef[] attacks;
+    private final AnimationDefinition[] clips = new AnimationDefinition[MonsterBrain.State.values().length];
+    private final AnimationDefinition[] attacks;
     final MonsterBrain brain;
     private final int actorLayer, airLayer;
     private final Vector2 hitOffset = new Vector2();
@@ -60,7 +55,6 @@ final class MonsterController implements MageEffects.SpellListener, MonsterSpawn
     };
     private long nextShotId;
     private float rotationHitCooldown;
-    private float speed, life, emission, endSpeed, halfLength;
     private float targetX, targetY;
     private boolean spawnWarning, disposed;
     int spawnCount, acceptedHits, rotationHits;
@@ -76,9 +70,9 @@ final class MonsterController implements MageEffects.SpellListener, MonsterSpawn
         // Each listener sweeps its own jet, even when one cast reaches the entire group.
         flights.fill(1);
         this.group = group; this.size = size; this.preferredSide = preferredSide;
-        this.kind = kind; attacks = new AnimationDef[kind.attackCount];
+        this.kind = kind; attacks = new AnimationDefinition[kind.attackCount];
         this.mageController = mageController;
-        this.engine = engine; world = engine.getWorld();
+        this.engine = engine;
         mage = mageController.actor();
         mageEffects = mageController.effects();
         magePose = mageController.transform();
@@ -88,8 +82,10 @@ final class MonsterController implements MageEffects.SpellListener, MonsterSpawn
         }
         if (group == null) removePreviews(engine);
         factory = engine.api().gameObjects().prepare(kind.asset);
-        GameObjectAsset asset = new GameObjectAssetLoader().load(Gdx.files.internal(PixscapeEngine.RUNTIME_DIR_NAME + "/" + kind.asset));
-        geometry = new MonsterGeometry(asset, size, kind.member);
+        member = factory.requireMemberInfo(kind.member);
+        MemberPlacement placement = new MemberPlacement();
+        member.copyPlacement(size, placement);
+        geometry = new MonsterGeometry(placement, size);
         resolve(MonsterBrain.State.APPEARING, kind.prefix + "_appears");
         resolve(MonsterBrain.State.CHASE, kind.prefix + "_walk");
         resolve(MonsterBrain.State.IDLE, kind.prefix + "_idle");
@@ -101,7 +97,7 @@ final class MonsterController implements MageEffects.SpellListener, MonsterSpawn
         if (kind.hasDeath) resolve(MonsterBrain.State.DEAD, kind.prefix + "_dead");
         resolve(MonsterBrain.State.DISAPPEARING, kind.prefix + "_disappears");
         float[] attackDurations = new float[attacks.length];
-        for (int i = 0; i < attacks.length; i++) attackDurations[i] = duration(attacks[i]);
+        for (int i = 0; i < attacks.length; i++) attackDurations[i] = attacks[i].defaultClipInfo().duration();
         brain = new MonsterBrain(duration(MonsterBrain.State.APPEARING), attackDurations,
             duration(MonsterBrain.State.HURT), kind.hasDeath ? duration(MonsterBrain.State.DEAD) : 0,
             duration(MonsterBrain.State.DISAPPEARING),
@@ -110,11 +106,11 @@ final class MonsterController implements MageEffects.SpellListener, MonsterSpawn
         // Full image remains inside the clearing at any visual inclination.
         float extent = geometry.travelExtent;
         groundLimits = background.inset(extent, extent);
-        calibrateSpell();
+        SpellCalibration spell = mageEffects.spell;
         if (group == null) mageEffects.setSpellListener(this);
         Gdx.app.log("Monster", "Ready: " + kind.prefix + "; spawn interval " + MonsterBrain.SPAWN_DELAY + "; actor layer " + actorLayer
             + "; speed=" + MonsterBrain.SPEED * AnimationSpeed.MONSTERS + "; attack range=" + brain.attackRange
-            + "; spell dense-jet range=" + speed * life * (1 + endSpeed) * .5f);
+            + "; spell dense-jet range=" + spell.speed * spell.life * (1 + spell.endSpeed) * .5f);
     }
 
     static void removePreviews(PixscapeEngine engine) {
@@ -129,24 +125,19 @@ final class MonsterController implements MageEffects.SpellListener, MonsterSpawn
     private void resolve(MonsterBrain.State state, String name) {
         clips[state.ordinal()] = requireAnimation(name);
     }
-    private AnimationDef requireAnimation(String name) {
-        AnimationDef def = engine.getAnimationRegistry().getByName(name);
-        if (def == null || def.fps() <= 0 || def.clip(def.currentClip()) == null)
-            throw new IllegalStateException("Missing monster animation: " + name);
-        if (!geometry.visual.animation.animationAssetIds.contains(def.assetId()))
+    private AnimationDefinition requireAnimation(String name) {
+        AnimationDefinition def = EnchantedForestGame.requireAnimation(engine, name);
+        if (!member.hasAnimation(def.assetId()))
             throw new IllegalStateException(kind.member + " does not own " + name);
         return def;
     }
     private float duration(MonsterBrain.State state) {
-        return duration(clips[state.ordinal()]);
-    }
-    private float duration(AnimationDef d) {
-        return (Math.abs(d.clip(d.currentClip()).end() - d.clip(d.currentClip()).start()) + 1) / d.fps();
+        return clips[state.ordinal()].defaultClipInfo().duration();
     }
 
     void update(float dt) {
         if (disposed) return;
-        if (world != engine.getWorld() || !mage.exists()) { dispose(); return; }
+        if (!mage.exists()) { dispose(); return; }
         if (instance != null && !instance.exists()) { dispose(); return; }
         if (dt <= 0) return; // Freeze gameplay impacts as well as animations while paused/unfocused.
         rotationHitCooldown = Math.max(0, rotationHitCooldown - dt);
@@ -257,7 +248,7 @@ final class MonsterController implements MageEffects.SpellListener, MonsterSpawn
             rootTransform.setScale(rootTransform.scaleX() * size, rootTransform.scaleY() * size);
             visual = instance.requireMember(kind.member);
             visualQuad = visual.quadDeform();
-            tilt = new MonsterTilt(geometry.visual.dimensions.width, geometry.visual.dimensions.height,
+            tilt = new MonsterTilt(geometry.width, geometry.height,
                 geometry.visualPivotX, geometry.visualPivotY,
                 geometry.scaleX, geometry.scaleY, new float[]{visualQuad.bottomLeftX(), visualQuad.bottomLeftY(),
                     visualQuad.bottomRightX(), visualQuad.bottomRightY(), visualQuad.topRightX(), visualQuad.topRightY(),
@@ -292,37 +283,24 @@ final class MonsterController implements MageEffects.SpellListener, MonsterSpawn
     }
     float groundRadius() { return geometry.reachRadius; }
     private void applyAnimation() {
-        AnimationDef d = brain.state == MonsterBrain.State.ATTACK
+        AnimationDefinition d = brain.state == MonsterBrain.State.ATTACK
             ? attacks[brain.attackVariant] : clips[brain.state.ordinal()];
         boolean looping = brain.state == MonsterBrain.State.CHASE || brain.state == MonsterBrain.State.IDLE;
         if (appliedRevision != brain.revision) {
             visual.animation().play(d.assetId(), d.currentClip()).setLoop(looping).pause();
             appliedRevision = brain.revision;
         }
-        float time = looping ? brain.elapsed : Math.min(brain.elapsed, duration(d) - .0001f);
+        float time = looping ? brain.elapsed : Math.min(brain.elapsed, d.defaultClipInfo().duration() - .0001f);
         visual.animation().setStateTime(time);
         // User-confirmed convention: the source images face LEFT, so flip when travelling RIGHT.
         visual.sprite().setFlip(!brain.left, false);
     }
 
-    private void calibrateSpell() {
-        ParticleEffect effect = new ParticleEffect();
-        effect.loadEmitters(Gdx.files.internal(PixscapeEngine.RUNTIME_DIR_NAME + "/effects/" + MageEffects.SPELL_EFFECT));
-        ParticleEmitter e = effect.findEmitter("Eclairs_cyan");
-        if (e == null || e.getVelocity().getScaling().length != 2 || e.getVelocity().getTimeline()[0] != 0
-                || e.getVelocity().getTimeline()[1] != 1)
-            throw new IllegalStateException("Recalibrate spell collision for the changed cyan emitter curve");
-        speed = (e.getVelocity().getHighMin() + e.getVelocity().getHighMax()) * .5f;
-        endSpeed = e.getVelocity().getScaling()[1];
-        life = (e.getLife().getHighMin() + e.getLife().getHighMax()) * .0005f;
-        emission = (e.getDuration().getLowMin() + e.getDuration().getLowMax()) * .0005f;
-        halfLength = (e.getXScale().getHighMin() + e.getXScale().getHighMax()) * .25f;
-        effect.dispose(); // loadEmitters never loads/owns textures.
-    }
     @Override public void emitted(float x, float y, boolean left, float ageWithinUpdate) {
         if (disposed) return;
         Flight flight = flights.obtain();
-        flight.jet.reset(++nextShotId, x, y, left, speed, life, emission, endSpeed, halfLength);
+        SpellCalibration spell = mageEffects.spell;
+        flight.jet.reset(++nextShotId, x, y, left, spell.speed, spell.life, spell.emission, spell.endSpeed, spell.halfLength);
         flight.first = true;
         flight.initialAge = ageWithinUpdate;
         shots.add(flight);

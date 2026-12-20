@@ -12,6 +12,8 @@ import com.badlogic.gdx.graphics.PixmapIO;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.ScreenUtils;
 import games.pixscape.runtime.api.EntityRef;
+import games.pixscape.runtime.api.GameObjectMemberInfo;
+import games.pixscape.runtime.api.MemberPlacement;
 import games.pixscape.runtime.component.AABBComponent;
 import games.pixscape.runtime.component.AssetRefComponent;
 import games.pixscape.runtime.component.GameObjectComponent;
@@ -197,6 +199,15 @@ public final class MonsterGroupSmokeTest extends ApplicationAdapter {
             group = new MonsterGroup(engine, mageController, follow.bounds);
             group.dispose(); step(0, 0, 30);
             check(group.spawned == 0 && count() == 0, "disposed schedule cannot spawn later");
+            group = new MonsterGroup(engine, mageController, follow.bounds);
+            step(0, 0, 5);
+            check(group.spawned == 1, "one live monster before target removal");
+            mage.remove();
+            engine.update(0); engine.render();
+            check(!mage.exists(), "target removal published before group update");
+            group.update(5);
+            engine.update(0); engine.render();
+            check(group.spawned == 1 && count() == 0, "missing mage retires the group without another spawn");
             System.out.println("MonsterGroupSmokeTest: " + assertions + " assertions passed");
         } finally { Gdx.app.exit(); }
     }
@@ -298,7 +309,7 @@ public final class MonsterGroupSmokeTest extends ApplicationAdapter {
 
     private void expect(MonsterController actor, String animation) {
         int actual = engine.getWorld().getMapper(AssetRefComponent.class).get(actor.visual().entityId()).assetId;
-        check(actual == engine.getAnimationRegistry().getByName(animation).assetId(), "expected " + animation);
+        check(actual == engine.api().animations().definition(animation).assetId(), "expected " + animation);
     }
     private Vector2 mageGround() {
         SpatialFootprintComponent f = engine.getWorld().getMapper(SpatialFootprintComponent.class).get(mage.entityId());
@@ -308,14 +319,18 @@ public final class MonsterGroupSmokeTest extends ApplicationAdapter {
     }
     private void checkSpatialSizes() {
         for (MonsterKind kind : new MonsterKind[]{MonsterKind.MONSTER, MonsterKind.SPIDER}) {
+            GameObjectMemberInfo member = engine.api().gameObjects().prepare(kind.asset).requireMemberInfo(kind.member);
+            MemberPlacement prediction = new MemberPlacement();
             float baseRadius = 0, baseRange = 0;
             for (float size : new float[]{1f, .9f, 1.1f}) {
+                member.copyPlacement(size, prediction);
                 MonsterController actor = new MonsterController(engine, mageController, follow.bounds, group, size, 0, kind);
                 try {
                     check(actor.spawnNow(), "size probe spawns on the actor layer");
                     engine.update(0);
                     engine.render();
                     EntityRef owner = actor.visual().spatial().resolvedOwner();
+                    checkPrediction(actor, owner, prediction, size);
                     Vector2 contact = owner.transform().localToWorld(0, 0, new Vector2());
                     contact.add(new Vector2(owner.spatial().footprintOffsetX(), owner.spatial().footprintOffsetY())
                         .rotateRad(owner.transform().rotationRad()));
@@ -336,6 +351,32 @@ public final class MonsterGroupSmokeTest extends ApplicationAdapter {
                     engine.update(0);
                 }
             }
+        }
+    }
+
+    private void checkPrediction(MonsterController actor, EntityRef owner, MemberPlacement p, float size) {
+        EntityRef visual = actor.visual(), root = actor.instance().root();
+        check(p.footprint == MemberPlacement.Footprint.OWN && owner.entityId() == visual.entityId(),
+            "exported visual owns its footprint");
+        check(p.width == 384 && p.height == 512 && p.originX == 192 && p.originY == 256,
+            "authored geometry is independent of root size");
+        check(p.originX == visual.transform().originX() && p.originY == visual.transform().originY(),
+            "spawned visual pivot matches the prediction");
+        float x = root.transform().x(), y = root.transform().y();
+        Vector2 world = visual.transform().localToWorld(0, 0, new Vector2());
+        check(world.dst(x + p.ownerX, y + p.ownerY) < .002f, "Spatial owner position");
+        check(Math.abs(owner.transform().rotationRad() - p.ownerRotationRad) < .00001f, "Spatial rotation");
+        check(Math.abs(owner.spatial().footprintOffsetX() - p.footprintOffsetX * size) < .001f
+            && Math.abs(owner.spatial().footprintOffsetY() - p.footprintOffsetY * size) < .001f
+            && Math.abs(owner.spatial().footprintRadius() - p.footprintRadius * size) < .001f,
+            "the game applies the requested size once to authored Spatial lengths");
+        for (int i = 0; i < 4; i++) {
+            float u = ((i & 1) == 0 ? 0 : p.width) - p.originX;
+            float v = ((i & 2) == 0 ? 0 : p.height) - p.originY;
+            Vector2 expected = new Vector2(u, v);
+            p.frame.applyTo(expected);
+            visual.transform().localToWorld(u, v, world);
+            check(world.dst(expected.add(x, y)) < .002f, "prepared corner matches spawned visual");
         }
     }
 

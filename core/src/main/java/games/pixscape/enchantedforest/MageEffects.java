@@ -2,18 +2,13 @@ package games.pixscape.enchantedforest;
 
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.utils.LongArray;
 import games.pixscape.runtime.api.AnimationRef;
+import games.pixscape.runtime.api.AuthoredGeometryFacade;
 import games.pixscape.runtime.api.EntityRef;
-import games.pixscape.runtime.api.ParticleRef;
 import games.pixscape.runtime.api.ParticleSource;
 import games.pixscape.runtime.api.ParticlesAPI;
-import games.pixscape.runtime.component.DimensionsComponent;
 import games.pixscape.runtime.engine.PixscapeEngine;
-import games.pixscape.runtime.system.RenderParticleSyncSystem;
-import games.pixscape.runtime.particle.ParticleEffect;
-import games.pixscape.runtime.particle.ParticleEmitter;
-import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.utils.LongArray;
 
 /** Anchors and effect lifecycle; never selects the mage's animation. */
 final class MageEffects {
@@ -38,18 +33,15 @@ final class MageEffects {
     private final PixscapeEngine engine;
     private final EntityRef mage;
     private final MagePose transform;
-    private final DimensionsComponent dimensions;
-    private final ParticleEffect spellDefinition = new ParticleEffect();
+    private final AuthoredGeometryFacade dimensions;
+    final SpellCalibration spell;
     private final LongArray spells = new LongArray(1);
-    private final ParticleSource trails, projectiles;
-    private final ParticleSource.Initializer leftSpell = effect -> orientSpell(effect, true);
-    private final ParticleSource.Initializer rightSpell = effect -> orientSpell(effect, false);
+    private final ParticleSource trails, projectiles, starsSource, wavesSource;
     int totalEmissions;
     private final int mageLayer, air, ground, vortexAsset;
     private final Vector2 point = new Vector2();
     private AnimationRef vortex;
-    private ParticleRef stars, waves;
-    private long trail;
+    private long trail, stars, waves;
     interface SpellListener { void emitted(float x, float y, boolean left, float ageWithinUpdate); }
     private SpellListener spellListener;
     void setSpellListener(SpellListener listener) { spellListener = listener; }
@@ -60,19 +52,20 @@ final class MageEffects {
         this.engine = engine;
         this.mage = mage;
         this.transform = transform;
-        dimensions = engine.getWorld().getMapper(DimensionsComponent.class).get(mage.entityId());
+        dimensions = mage.geometry();
+        if (!(dimensions.width() > 0 && dimensions.height() > 0))
+            throw new IllegalStateException("Invalid mage dimensions");
         mageLayer = mage.renderOrder().layerIndex();
         ground = engine.api().layers().requireIndex("ground effects");
         air = engine.api().layers().requireIndex("air");
         if (!(ground < mageLayer && mageLayer < air))
             throw new IllegalStateException("Required layer order: ground effects < mage < air");
         vortexAsset = engine.api().animations().definition(VORTEX).assetId();
-        RenderParticleSyncSystem sync = engine.getWorld().getSystem(RenderParticleSyncSystem.class);
         ParticlesAPI particles = engine.api().particles();
         projectiles = particles.createSource(SPELL_EFFECT).layer(air);
-        spellDefinition.loadEmitters(Gdx.files.internal(PixscapeEngine.RUNTIME_DIR_NAME + "/effects/" + SPELL_EFFECT));
-        sync.requirePrepared(engine.getCurrentSceneAtlasTag(), STARS);
-        sync.requirePrepared(engine.getCurrentSceneAtlasTag(), WAVES);
+        starsSource = particles.createSource(STARS).layer(air).order(0).loop(true);
+        wavesSource = particles.createSource(WAVES).layer(ground).order(0).loop(true);
+        spell = SpellCalibration.prepare(particles);
         trails = particles.createSource(TRAIL).layer(ground).order(0)
                 .ignoreAmbientLighting(true).size(TRAIL_SIZE).loop(true);
     }
@@ -101,8 +94,8 @@ final class MageEffects {
     }
 
     private void setHandPoint(boolean left, float artX, float artY) {
-        float imageX = (left ? ART_WIDTH - artX : artX) * dimensions.width / ART_WIDTH;
-        float imageY = artY * dimensions.height / ART_HEIGHT;
+        float imageX = (left ? ART_WIDTH - artX : artX) * dimensions.width() / ART_WIDTH;
+        float imageY = artY * dimensions.height() / ART_HEIGHT;
         float x = (imageX - transform.originX()) * transform.scaleX();
         float y = (imageY - transform.originY()) * transform.scaleY();
         float cos = MathUtils.cos(transform.rotationRad()), sin = MathUtils.sin(transform.rotationRad());
@@ -117,39 +110,30 @@ final class MageEffects {
 
     void emit(boolean left, float ageWithinUpdate) {
         setHandPoint(left, HAND_X, HAND_Y);
-        long spell = projectiles.oneshot(point.x, point.y, left ? leftSpell : rightSpell);
-        spells.add(spell);
+        long token = projectiles.oneshot(point.x, point.y, left ? spell.left : spell.right);
+        spells.add(token);
         totalEmissions++;
         if (spellListener != null) spellListener.emitted(point.x, point.y, left, ageWithinUpdate);
     }
 
-    private void orientSpell(ParticleEffect effect, boolean left) {
-        // Restore authored values on EVERY acquisition: a pooled instance may have fired left.
-        for (int i = 0; i < spellDefinition.getEmitters().size; i++) {
-            ParticleEmitter.ScaledNumericValue source = spellDefinition.getEmitters().get(i).getAngle();
-            ParticleEmitter.ScaledNumericValue angle = effect.getEmitters().get(i).getAngle();
-            angle.set(source);
-            if (left) {
-                angle.setLow(180 - source.getLowMax(), 180 - source.getLowMin());
-                float base = source.isRelative() ? 0 : 180;
-                angle.setHigh(base - source.getHighMax(), base - source.getHighMin());
-            }
+    void startIncantation(boolean left) {
+        stopIncantation();
+        stars = starsSource.play(0, 0);
+        try {
+            waves = wavesSource.play(0, 0);
+            positionIncantation(left, 0);
+        } catch (RuntimeException | Error failure) {
+            stopIncantation();
+            throw failure;
         }
     }
 
-    void startIncantation(boolean left) {
-        stopIncantation();
-        stars = engine.api().particles().spawn(STARS, 0, 0);
-        stars.entity().renderOrder().set(air, 0);
-        stars.loop(true).play();
-        waves = engine.api().particles().spawn(WAVES, 0, 0);
-        waves.entity().renderOrder().set(ground, 0);
-        waves.loop(true).play();
-        positionIncantation(left, 0);
-    }
     void updateIncantation(boolean left, float elapsed, float fps) {
-        if (stars == null) return;
-        if (!mage.exists()) { stopIncantation(); return; }
+        if (stars == 0) return;
+        if (!mage.exists() || !starsSource.isActive(stars) || !wavesSource.isActive(waves)) {
+            stopIncantation();
+            return;
+        }
         // Match AnimationSystem's frame duration at clip boundaries.
         int frame = (int) ((double) elapsed / (1f / fps)) % STARS_X.length;
         positionIncantation(left, frame);
@@ -157,17 +141,17 @@ final class MageEffects {
 
     private void positionIncantation(boolean left, int frame) {
         setHandPoint(left, STARS_X[frame], STARS_Y[frame]);
-        stars.transform().setPosition(point.x, point.y);
+        starsSource.setPosition(stars, point.x, point.y);
         setGroundPoint();
-        waves.transform().setPosition(point.x, point.y);
+        wavesSource.setPosition(waves, point.x, point.y);
     }
-    ParticleRef stars() { return stars; }
-    ParticleRef waves() { return waves; }
+    int starsEntityId() { return starsSource.entityId(stars); }
+    int wavesEntityId() { return wavesSource.entityId(waves); }
+
     void stopIncantation() {
-        if (stars != null) stars.remove();
-        stars = null;
-        if (waves != null) waves.remove();
-        waves = null;
+        if (stars != 0) starsSource.remove(stars);
+        if (waves != 0) wavesSource.remove(waves);
+        stars = waves = 0;
     }
 
     void startVortex() {
@@ -215,6 +199,5 @@ final class MageEffects {
             projectiles.remove(spells.get(i));
         }
         spells.clear();
-        spellDefinition.dispose();
     }
 }

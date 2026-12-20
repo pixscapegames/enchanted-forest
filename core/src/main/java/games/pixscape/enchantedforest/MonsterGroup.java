@@ -1,7 +1,6 @@
 package games.pixscape.enchantedforest;
 
 import java.util.Random;
-import com.artemis.World;
 import games.pixscape.runtime.api.EntityRef;
 import games.pixscape.runtime.engine.PixscapeEngine;
 
@@ -11,9 +10,7 @@ final class MonsterGroup implements MageEffects.SpellListener {
     static final float SPAWN_INTERVAL = MonsterBrain.SPAWN_DELAY, MIN_SIZE = .9f, MAX_SIZE = 1.1f;
     final MonsterController[] monsters = new MonsterController[COUNT];
     private final MageEffects effects;
-    private final PixscapeEngine engine;
     private final EntityRef mage;
-    private final World world;
     private float remaining = SPAWN_INTERVAL;
     private boolean disposed;
     int spawned;
@@ -28,7 +25,7 @@ final class MonsterGroup implements MageEffects.SpellListener {
     }
 
     MonsterGroup(PixscapeEngine engine, MageController mage, ForestBounds background, Random random) {
-        this.engine = engine; world = engine.getWorld(); effects = mage.effects();
+        effects = mage.effects();
         this.mage = mage.actor();
         MonsterController.removePreviews(engine);
         int[] sides = new int[COUNT], sizes = new int[COUNT];
@@ -45,7 +42,7 @@ final class MonsterGroup implements MageEffects.SpellListener {
     }
     void update(float dt) {
         if (disposed) return;
-        if (engine.getWorld() != world || !mage.exists()) { dispose(); return; }
+        if (!mage.exists()) { dispose(); return; }
         if (dt <= 0) return;
         for (int i = 0; i < spawned; i++) monsters[i].update(dt);
         if (spawned == COUNT) return;

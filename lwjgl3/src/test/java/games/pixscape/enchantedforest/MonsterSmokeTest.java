@@ -189,7 +189,7 @@ public final class MonsterSmokeTest extends ApplicationAdapter {
             expectHud(0, 90);
             snapshot("hud-health-90");
             int mageClip = engine.getWorld().getMapper(AssetRefComponent.class).get(mage.entityId()).assetId;
-            check(mageClip == engine.getAnimationRegistry().getByName("mage_hurt").assetId(), "authored mage_hurt clip selected");
+            check(mageClip == engine.api().animations().definition("mage_hurt").assetId(), "authored mage_hurt clip selected");
             float beforeRecoil = mageGroundX();
             step(0, 0, .11f); snapshot("mage-hit-by-monster");
             check(mageGroundX() < beforeRecoil - 50, "mage recoils away from the real strike");
@@ -263,7 +263,7 @@ public final class MonsterSmokeTest extends ApplicationAdapter {
             int emitted = mageController.effects().totalEmissions, hits = monster.acceptedHits;
             int health = monster.brain.health, previousScore = mageController.score();
             float release = MageEffects.RELEASE_FRAME
-                / (engine.getAnimationRegistry().getByName("mage_spell").fps() * AnimationSpeed.MAGE);
+                / (engine.api().animations().definition("mage_spell").fps() * AnimationSpeed.MAGE);
             for (int i = 0; i < (int) Math.ceil(release * 60) - 1; i++) step(0, MageActions.SPELL, 1f / 60);
             check(monster.acceptedHits == hits && mageController.effects().totalEmissions == emitted,
                 "Space alone cannot hit before hand-release marker");
@@ -311,7 +311,7 @@ public final class MonsterSmokeTest extends ApplicationAdapter {
     }
     private void expect(String name) {
         int actual = engine.getWorld().getMapper(AssetRefComponent.class).get(monster.visual().entityId()).assetId;
-        check(actual == engine.getAnimationRegistry().getByName(name).assetId(), "expected " + name);
+        check(actual == engine.api().animations().definition(name).assetId(), "expected " + name);
     }
     private int countMonsters() {
         IntBag ids = engine.getWorld().getAspectSubscriptionManager().get(Aspect.all(GameObjectComponent.class)).getEntities();

@@ -35,12 +35,16 @@ gradle.beforeProject { p ->
             def moving = p.findProperty('moving') ?: 'false'
             def run = p.findProperty('run') ?: '1'
             def folder = p.layout.buildDirectory.dir('za1').get().asFile
-            task.doFirst { folder.mkdirs() }
+            task.doFirst {
+                folder.mkdirs()
+                def sha = java.security.MessageDigest.getInstance('SHA-256').digest(runtime.bytes)
+                task.systemProperty 'runtimeSha256', sha.encodeHex().toString()
+            }
             task.systemProperty 'output', new File(folder, "$mode-$moving-$run").absolutePath
             task.systemProperty 'runtime', runtime.absolutePath
             task.systemProperty 'mode', mode
             task.systemProperty 'moving', moving
-            ['warm', 'frames', 'detail', 'profile', 'checkLoot', 'checkTrail'].each { key ->
+            ['warm', 'frames', 'detail', 'profile', 'checkLoot', 'checkTrail', 'checkIncantation', 'checkSpell', 'checkOverlap'].each { key ->
                 if (p.hasProperty(key)) {
                     task.systemProperty key, p.property(key)
                 }

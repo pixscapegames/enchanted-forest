@@ -8,14 +8,19 @@ import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.PixmapIO;
 import com.badlogic.gdx.utils.ScreenUtils;
+import games.pixscape.runtime.api.AnimationClipInfo;
+import games.pixscape.runtime.api.AnimationDefinition;
 import games.pixscape.runtime.api.EntityRef;
-import games.pixscape.runtime.api.ParticleRef;
 import games.pixscape.runtime.component.AssetRefComponent;
 import games.pixscape.runtime.component.ParticleEmitterComponent;
 import games.pixscape.runtime.engine.PixscapeEngine;
 import games.pixscape.runtime.loading.SceneLoadHandle;
 import games.pixscape.runtime.render.VfxRenderState;
 import games.pixscape.runtime.particle.ParticleEffect;
+import games.pixscape.runtime.particle.ParticleEmitter;
+import games.pixscape.runtime.particle.ParticleEmitter.ScaledNumericValue;
+
+import java.util.Arrays;
 
 import static games.pixscape.enchantedforest.MageActions.*;
 import static games.pixscape.enchantedforest.MageLocomotion.*;
@@ -56,8 +61,8 @@ public final class MageActionsSmokeTest extends ApplicationAdapter {
             check(controller.effects().hasVortex(), "one vortex created at start");
             EntityRef vortex = engine.api().entities().requireEntityId(controller.effects().vortexEntityId());
             check(vortex.renderOrder().layerIndex() < mage.renderOrder().layerIndex(), "vortex below mage");
-            near(vortex.animation().fps(), engine.getAnimationRegistry().getByName("vortex").fps(), "authored vortex rate");
-            near(mage.animation().fps(), engine.getAnimationRegistry().getByName("mage_rotation").fps(), "authored rotation rate");
+            near(vortex.animation().fps(), engine.api().animations().definition("vortex").fps(), "authored vortex rate");
+            near(mage.animation().fps(), engine.api().animations().definition("mage_rotation").fps(), "authored rotation rate");
             expect("mage_rotation");
             float x = controller.transform().x(), y = controller.transform().y();
             step(LEFT, ROTATION, .4f);
@@ -129,6 +134,7 @@ public final class MageActionsSmokeTest extends ApplicationAdapter {
             step(0, 0, 1);
             check(controller.effects().totalEmissions == count, "cancelled cast has no late emission");
 
+            checkSpellCalibration();
             // Reuse the same pooled instances repeatedly, explicitly setting BOTH directions.
             ParticleEffect previousPooled = null;
             boolean reused = false;
@@ -215,13 +221,14 @@ public final class MageActionsSmokeTest extends ApplicationAdapter {
                 int score = controller.score();
                 step(0, INCANTATION, 0);
                 expect("mage_incantations");
-                ParticleRef stars = controller.effects().stars();
-                ParticleRef waves = controller.effects().waves();
+                EntityRef stars = engine.api().entities().requireEntityId(controller.effects().starsEntityId());
+                EntityRef waves = engine.api().entities().requireEntityId(controller.effects().wavesEntityId());
+                check(stars.entityId() != waves.entityId(), "incantation owns two independent emissions");
                 check(waves != null && waves.particles().isLooping(), "ground waves repeat throughout incantation");
-                check(waves.entity().renderOrder().layerIndex() == controller.effects().groundLayer(), "waves use ground effects layer");
+                check(waves.renderOrder().layerIndex() == controller.effects().groundLayer(), "waves use ground effects layer");
                 check(waves.transform().y() < controller.transform().y() - 60, "waves originate at mage's feet");
                 check(stars != null && stars.particles().isLooping(), "stars are a continuous action-owned effect");
-                check(stars.entity().renderOrder().layerIndex() > mage.renderOrder().layerIndex(), "stars draw in front of hands");
+                check(stars.renderOrder().layerIndex() > mage.renderOrder().layerIndex(), "stars draw in front of hands");
                 // Hand offsets from the (64, 85) pivot in the exported 128x170 frames.
                 int[] palmX = {27, 27, 35, 43, 44, 30, 27, 27};
                 int[] palmY = {12, 19, 23, 27, 32, 21, 13, 12};
@@ -246,26 +253,104 @@ public final class MageActionsSmokeTest extends ApplicationAdapter {
                 near(waves.transform().x(), waveX + 30, "waves follow mage X");
                 near(waves.transform().y(), waveY + 15, "waves follow mage Y");
                 for (int i = 100; i < 499; i++) step(0, INCANTATION, .01f);
-                check(waves.entity().exists(), "waves persist until five seconds despite short authored emission duration");
-                check(stars.entity().exists(), "stars remain alive past authored three-second emitter duration until five seconds");
+                check(waves.exists(), "waves persist until five seconds despite short authored emission duration");
+                check(stars.exists(), "stars remain alive past authored three-second emitter duration until five seconds");
                 step(0, INCANTATION, .02f);
-                check(controller.effects().stars() == null && !stars.entity().exists(), "five seconds remove stars completely");
-                check(controller.effects().waves() == null && !waves.entity().exists(), "five seconds remove ground waves completely");
+                check(controller.effects().starsEntityId() < 0 && !stars.exists(), "five seconds remove stars completely");
+                check(controller.effects().wavesEntityId() < 0 && !waves.exists(), "five seconds remove ground waves completely");
                 step(0, INCANTATION, .1f);
-                check(controller.effects().stars() == null && controller.score() == score, "held key cannot restart or award points");
+                check(controller.effects().starsEntityId() < 0 && controller.score() == score, "held key cannot restart or award points");
             }
             step(0, 0, 0); step(0, INCANTATION, .1f);
-            ParticleRef interruptedStars = controller.effects().stars();
-            ParticleRef interruptedWaves = controller.effects().waves();
+            EntityRef interruptedStars = engine.api().entities().requireEntityId(controller.effects().starsEntityId());
+            EntityRef interruptedWaves = engine.api().entities().requireEntityId(controller.effects().wavesEntityId());
             controller.receiveHit(1, 0); step(0, 0, 0);
-            check(!interruptedStars.entity().exists() && controller.incantationStep() == 0, "hurt cleans stars and releases enemies");
-            check(!interruptedWaves.entity().exists(), "interruption removes ground waves too");
+            check(!interruptedStars.exists() && controller.incantationStep() == 0, "hurt cleans stars and releases enemies");
+            check(!interruptedWaves.exists(), "interruption removes ground waves too");
             controller.cancelAction(); step(0, 0, 0); step(0, INCANTATION, .1f);
-            ParticleRef disposedWaves = controller.effects().waves();
+            EntityRef disposedWaves = engine.api().entities().requireEntityId(controller.effects().wavesEntityId());
             controller.dispose(); engine.update(0); engine.render();
-            check(!disposedWaves.entity().exists(), "disposal removes ground waves");
+            check(!disposedWaves.exists(), "disposal removes ground waves");
+            checkIncantationLifetime();
             System.out.println("MageActionsSmokeTest: " + assertions + " assertions passed");
         } finally { Gdx.app.exit(); }
+    }
+
+    private void checkSpellCalibration() {
+        ParticleEffect original = new ParticleEffect();
+        original.loadEmitters(Gdx.files.internal(PixscapeEngine.RUNTIME_DIR_NAME + "/effects/" + MageEffects.SPELL_EFFECT));
+        try {
+            ParticleEffect copy = engine.api().particles().copyPrepared(MageEffects.SPELL_EFFECT);
+            try {
+                check(original.getEmitters().size == 4 && copy.getEmitters().size == 4, "four spell emitters");
+                for (int i = 0; i < 4; i++) {
+                    ParticleEmitter raw = original.getEmitters().get(i), ready = copy.getEmitters().get(i);
+                    check(raw.getName().equals(ready.getName()), "emitter order");
+                    sameCurve(raw.getAngle(), ready.getAngle(), false);
+                    sameCurve(raw.getVelocity(), ready.getVelocity(), false);
+                    sameCurve(raw.getLife(), ready.getLife(), false);
+                    sameCurve(raw.getXScale(), ready.getXScale(), false);
+                    check(raw.getDuration().getLowMin() == ready.getDuration().getLowMin()
+                        && raw.getDuration().getLowMax() == ready.getDuration().getLowMax(), "duration range");
+                }
+                ParticleEmitter cyan = original.findEmitter("Eclairs_cyan");
+                SpellCalibration spell = controller.effects().spell;
+                check(spell.speed == (cyan.getVelocity().getHighMin() + cyan.getVelocity().getHighMax()) / 2f
+                    && spell.endSpeed == cyan.getVelocity().getScaling()[1], "collision speed and final multiplier");
+                near(spell.life * 1000, (cyan.getLife().getHighMin() + cyan.getLife().getHighMax()) / 2f, "life ms");
+                near(spell.emission * 1000, (cyan.getDuration().getLowMin() + cyan.getDuration().getLowMax()) / 2f, "duration ms");
+                check(spell.halfLength == (cyan.getXScale().getHighMin() + cyan.getXScale().getHighMax()) / 4f, "half length");
+                for (int pass = 0; pass < 4; pass++) {
+                    boolean left = pass % 2 == 0;
+                    (left ? spell.left : spell.right).configure(copy);
+                    for (int i = 0; i < 4; i++) {
+                        ScaledNumericValue angle = copy.getEmitters().get(i).getAngle();
+                        sameCurve(original.getEmitters().get(i).getAngle(), angle, left);
+                        // Mutating a destination must not corrupt the next acquisition.
+                        angle.getScaling()[0] += 1;
+                        angle.getTimeline()[0] += 1;
+                        angle.setRelative(!angle.isRelative());
+                    }
+                }
+            } finally {
+                engine.api().particles().releaseCopy(copy);
+            }
+        } finally {
+            original.dispose();
+        }
+    }
+
+    private void sameCurve(ScaledNumericValue raw, ScaledNumericValue actual, boolean mirror) {
+        float base = raw.isRelative() ? 0 : 180;
+        check(actual.isActive() == raw.isActive() && actual.isRelative() == raw.isRelative()
+            && Arrays.equals(raw.getScaling(), actual.getScaling()) && Arrays.equals(raw.getTimeline(), actual.getTimeline()),
+            "unchanged activation, relative flag, scale and timeline");
+        check(actual.getLowMin() == (mirror ? 180 - raw.getLowMax() : raw.getLowMin())
+            && actual.getLowMax() == (mirror ? 180 - raw.getLowMin() : raw.getLowMax())
+            && actual.getHighMin() == (mirror ? base - raw.getHighMax() : raw.getHighMin())
+            && actual.getHighMax() == (mirror ? base - raw.getHighMin() : raw.getHighMax()), "authored or mirrored ranges");
+    }
+
+    private void checkIncantationLifetime() {
+        setupMage();
+        step(0, INCANTATION, .1f);
+        MageController retired = controller;
+        EntityRef oldStars = engine.api().entities().requireEntityId(retired.effects().starsEntityId());
+        EntityRef oldWaves = engine.api().entities().requireEntityId(retired.effects().wavesEntityId());
+        engine.loadScene(EnchantedForestGame.SCENE);
+        setupMage();
+        step(0, INCANTATION, .1f);
+        EntityRef stars = engine.api().entities().requireEntityId(controller.effects().starsEntityId());
+        EntityRef waves = engine.api().entities().requireEntityId(controller.effects().wavesEntityId());
+        retired.dispose();
+        step(0, INCANTATION, .1f);
+        check(!oldStars.exists() && !oldWaves.exists() && stars.exists() && waves.exists(), "tokens are scene-local");
+        mage.remove();
+        engine.update(0);
+        engine.render(); // processWorld publishes the deferred removal.
+        check(!mage.exists(), "target removal published before controller update");
+        step(0, 0, 0);
+        check(!stars.exists() && !waves.exists(), "mage removal cancels both incantation emissions");
     }
 
     private void setupMage() {
@@ -279,7 +364,8 @@ public final class MageActionsSmokeTest extends ApplicationAdapter {
         step(side, 0, 0);
         step(0, SPELL, 0);
         float x = controller.transform().x(), y = controller.transform().y();
-        for (int i = 0; i < (int) Math.ceil(releaseTime() * 60); i++) step(0, SPELL, 1f / 60);
+        int releaseSteps = (int) Math.ceil(releaseTime() * 60);
+        for (int i = 0; i < releaseSteps; i++) step(0, SPELL, 1f / 60);
         expect("mage_spell");
         check(mage.animation().frame() == MageEffects.RELEASE_FRAME, "release frame visible at marker");
         near(controller.transform().x(), x, "spell freezes X");
@@ -306,11 +392,19 @@ public final class MageActionsSmokeTest extends ApplicationAdapter {
         check(outward, "particles actually travel toward requested side");
     }
 
-    private float releaseTime() { return MageEffects.RELEASE_FRAME / (engine.getAnimationRegistry().getByName("mage_spell").fps() * AnimationSpeed.MAGE); }
-    private float spellDuration() {
-        games.pixscape.runtime.animation.AnimationDef d = engine.getAnimationRegistry().getByName("mage_spell");
-        return (Math.abs(d.clip(d.currentClip()).end() - d.clip(d.currentClip()).start()) + 1) / (d.fps() * AnimationSpeed.MAGE);
+    private float releaseTime() {
+        AnimationDefinition spell = engine.api().animations().definition("mage_spell");
+        check(MageEffects.RELEASE_FRAME == 4 && spell.fps() == 12f, "authored release marker and rate");
+        return 4f / (12f * AnimationSpeed.MAGE);
     }
+
+    private float spellDuration() {
+        AnimationDefinition spell = engine.api().animations().definition("mage_spell");
+        AnimationClipInfo clip = spell.defaultClipInfo();
+        check(clip.start() == 0 && clip.end() == 7, "authored spell bounds");
+        return 8f / (spell.fps() * AnimationSpeed.MAGE);
+    }
+
     private void step(int keys, int buttons, float dt) {
         controller.update(dt, keys, buttons);
         ScreenUtils.clear(.035f, .065f, .055f, 1);
@@ -324,7 +418,11 @@ public final class MageActionsSmokeTest extends ApplicationAdapter {
     }
     private void expect(String name) {
         int id = engine.getWorld().getMapper(AssetRefComponent.class).get(mage.entityId()).assetId;
-        check(id == engine.getAnimationRegistry().getByName(name).assetId(), "expected clip " + name);
+        AnimationDefinition expected = engine.api().animations().definition(name);
+        check(id == expected.assetId(), "expected animation " + name);
+        AnimationDefinition active = engine.api().animations().definition(mage.sprite().assetId());
+        AnimationClipInfo selected = active.clipInfo(mage.animation().clip());
+        check(selected != null && selected == expected.defaultClipInfo(), "expected default clip of " + name);
     }
     private void near(float a, float b, String message) { check(Math.abs(a - b) < .01f, message + ": " + a + " vs " + b); }
     private void check(boolean ok, String message) { assertions++; if (!ok) throw new AssertionError(message); }

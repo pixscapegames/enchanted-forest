@@ -9,6 +9,7 @@ import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.utils.GdxRuntimeException;
 import com.badlogic.gdx.utils.ScreenUtils;
+import games.pixscape.runtime.api.AnimationDefinition;
 import games.pixscape.runtime.engine.PixscapeEngine;
 import games.pixscape.runtime.loading.SceneLoadHandle;
 
@@ -32,6 +33,24 @@ public class EnchantedForestGame extends ApplicationAdapter {
     private boolean paused;
     private boolean inputFocused = true;
 
+    static AnimationDefinition requireAnimation(PixscapeEngine engine, String asset) {
+        AnimationDefinition def;
+        try {
+            def = engine.api().animations().definition(asset);
+        } catch (IllegalArgumentException missing) {
+            throw new IllegalStateException("Missing animation: " + asset, missing);
+        }
+        if (!(def.fps() > 0) || def.defaultClipInfo() == null) {
+            throw new IllegalStateException("Invalid animation clip: " + asset + "/" + def.currentClip());
+        }
+        return def;
+    }
+
+    static void configureReserves(PixscapeEngine engine) {
+        // A stopped trail can still fade while the next dash starts.
+        engine.prepareParticlePool(MageEffects.TRAIL, 2).setVfxReserve(4096);
+    }
+
     @Override
     public void create() {
         if (Gdx.gl30 == null) throw new GdxRuntimeException("Pixscape requires GL30 / WebGL2.");
@@ -39,9 +58,7 @@ public class EnchantedForestGame extends ApplicationAdapter {
         engine = new PixscapeEngine().setWorldCamera(camera);
         engine.setPreRenderSystemCustomizer(builder -> builder.with(new GoldLootSystem(engine)));
         FileHandle project = Gdx.files.internal(PixscapeEngine.RUNTIME_DIR_NAME + "/project.json");
-        // A stopped trail can still fade while the next dash starts.
-        engine.prepareParticlePool(MageEffects.TRAIL, 2)
-                .setVfxReserve(4096);
+        configureReserves(engine);
         engine.loadProject(project.parent().parent());
         resize(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
         // Allow browser asset requests to complete between frames.
@@ -62,7 +79,7 @@ public class EnchantedForestGame extends ApplicationAdapter {
             flyingCreatures = FlyingCreatureController.createAll(engine, forestCamera.bounds);
             monster = new MonsterGroup(engine, mage, forestCamera.bounds);
             hud = new GameHud(engine, mage);
-            loot = engine.getWorld().getSystem(GoldLootSystem.class);
+            loot = engine.system(GoldLootSystem.class);
             loot.bind(mage);
             elves = new ElfAppearanceController(engine, mage, loot);
             monster.setLoot(loot);

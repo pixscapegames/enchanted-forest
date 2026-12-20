@@ -42,8 +42,8 @@ public final class AnimationSpeedSmokeTest extends ApplicationAdapter {
         float x = mage.transform().x();
         mage.update(.125f / rate, MageLocomotion.RIGHT);
         near(mage.transform().x() - x, 30, "mage stride");
-        near(actor.animation().fps(), engine.getAnimationRegistry().getByName("mage_right").fps() * rate, "walk fps");
-        float release = MageEffects.RELEASE_FRAME / engine.getAnimationRegistry().getByName("mage_spell").fps();
+        near(actor.animation().fps(), engine.api().animations().definition("mage_right").fps() * rate, "walk fps");
+        float release = MageEffects.RELEASE_FRAME / engine.api().animations().definition("mage_spell").fps();
         mage.update(.99f * release / rate, 0, MageActions.SPELL);
         near(mage.effects().totalEmissions, 0, "no early lightning");
         mage.update(.02f * release / rate, 0);
@@ -75,7 +75,7 @@ public final class AnimationSpeedSmokeTest extends ApplicationAdapter {
 
         FlyingCreatureController flying = FlyingCreatureController.createAll(engine, camera.bounds, 42)[0];
         EntityRef flyer = engine.api().entities().requireName("flying_creature_1");
-        near(flyer.animation().fps(), engine.getAnimationRegistry().getByName("flying_creature").fps()
+        near(flyer.animation().fps(), engine.api().animations().definition("flying_creature").fps()
             * AnimationSpeed.FLYING_CREATURES, "wing fps");
         x = flying.flight.x;
         float y = flying.flight.y;

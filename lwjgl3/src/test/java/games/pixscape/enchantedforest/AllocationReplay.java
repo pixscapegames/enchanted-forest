@@ -15,11 +15,13 @@ import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.sun.management.ThreadMXBean;
 import games.pixscape.runtime.component.AssetRefComponent;
+import games.pixscape.runtime.component.ParticleEmitterComponent;
 import games.pixscape.runtime.component.PixscapeIdentityComponent;
 import games.pixscape.runtime.component.TiledLayerComponent;
 import games.pixscape.runtime.engine.PixscapeEngine;
 import games.pixscape.runtime.loading.SceneLoadHandle;
 import games.pixscape.runtime.loading.SceneLoadPhase;
+import games.pixscape.runtime.particle.ParticleEffect;
 import games.pixscape.runtime.system.RenderParticleSyncSystem;
 import games.pixscape.runtime.tiled.TileChunk;
 import games.pixscape.runtime.tiled.animation.TileAnimationDefData;
@@ -27,6 +29,8 @@ import jdk.jfr.Recording;
 
 import java.io.File;
 import java.io.PrintWriter;
+import java.nio.file.Files;
+import java.security.MessageDigest;
 import java.lang.management.BufferPoolMXBean;
 import java.lang.management.ManagementFactory;
 import java.lang.reflect.Field;
@@ -70,6 +74,13 @@ public final class AllocationReplay extends ApplicationAdapter {
         if (!jar.getCanonicalFile().equals(new File(System.getProperty("runtime")).getCanonicalFile())) {
             throw new AssertionError("Unexpected Runtime");
         }
+        byte[] digest = MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(jar.toPath()));
+        StringBuilder sha = new StringBuilder(64);
+        for (byte b : digest) sha.append(String.format("%02x", b & 255));
+        System.out.println("Runtime SHA-256 " + sha);
+        if (!sha.toString().equalsIgnoreCase(System.getProperty("runtimeSha256"))) {
+            throw new AssertionError("Unexpected Runtime digest");
+        }
         Lwjgl3ApplicationConfiguration config = new Lwjgl3ApplicationConfiguration();
         config.setWindowedMode(960, 540);
         config.setInitialVisible(false);
@@ -111,8 +122,7 @@ public final class AllocationReplay extends ApplicationAdapter {
         System.out.println(Gdx.gl.glGetString(GL20.GL_RENDERER) + " empty=" + empty + " positive=" + positive);
         MathUtils.random.setSeed(SEED);
         engine.setPreRenderSystemCustomizer(builder -> builder.with(new GoldLootSystem(engine)));
-        // A stopped trail can still fade while the next dash starts.
-        engine.prepareParticlePool(MageEffects.TRAIL, 2);
+        EnchantedForestGame.configureReserves(engine);
         engine.loadProject(Gdx.files.internal("."));
         engine.resize(960, 540);
         camera.zoom = ForestBounds.CAMERA_ZOOM;
@@ -273,7 +283,100 @@ public final class AllocationReplay extends ApplicationAdapter {
         System.out.println("Following trails: 10 x 32 calls at zero bytes");
     }
 
+    private void checkIncantation() {
+        MageEffects effects = mage.effects();
+        final int cycles = 32, steps = 32;
+        long[][] windows = new long[16][3];
+        for (int i = 0; i < windows.length * cycles; i++) {
+            boolean left = (i & 1) != 0;
+            long a = bytes();
+            effects.startIncantation(left);
+            long b = bytes();
+            engine.update(DT);
+            engine.render();
+            int stars = effects.starsEntityId(), waves = effects.wavesEntityId();
+            if (stars < 0 || waves < 0 || stars == waves) throw new AssertionError("Missing paired emissions");
+            long c = bytes();
+            for (int j = 0; j < steps; j++) effects.updateIncantation(left, j * DT, 16);
+            long d = bytes();
+            effects.stopIncantation();
+            long end = bytes();
+            engine.update(DT);
+            engine.render();
+            if (engine.api().entities().existsEntityId(stars) || engine.api().entities().existsEntityId(waves)) {
+                throw new AssertionError("Emissions still alive after stop");
+            }
+            long[] window = windows[i / cycles];
+            window[0] += b - a;
+            window[1] += d - c;
+            window[2] += end - d;
+        }
+        // Keep early JVM and structural spikes visible separately from subsequent windows.
+        for (int i = 0; i < windows.length; i++) {
+            System.out.println("Incantation cycles " + (i * cycles) + ".." + ((i + 1) * cycles - 1)
+                + " bytes: starts=" + windows[i][0] + ", " + (cycles * steps)
+                + " positions=" + windows[i][1] + ", stops=" + windows[i][2]);
+        }
+    }
+
+    private void checkSpell() {
+        MageEffects effects = mage.effects();
+        ParticleEffect copy = engine.api().particles().copyPrepared(MageEffects.SPELL_EFFECT);
+        try {
+            long[][] windows = new long[8][2];
+            for (int i = 0; i < windows.length * 32; i++) {
+                long a = bytes();
+                effects.emit((i & 1) != 0, 0);
+                long b = bytes();
+                for (int j = 0; j < 32; j++) {
+                    ((j & 1) == 0 ? effects.spell.left : effects.spell.right).configure(copy);
+                }
+                long c = bytes();
+                windows[i / 32][0] += b - a;
+                windows[i / 32][1] += c - b;
+                if (effects.activeSpellCount() != 1) throw new AssertionError("Expected one projectile");
+                engine.update(.05f);
+                engine.render();
+                engine.update(1f);
+                engine.render();
+                effects.update();
+                if (effects.activeSpellCount() != 0) throw new AssertionError("Projectile did not expire");
+            }
+            for (int i = 0; i < windows.length; i++) {
+                System.out.println("Spell window " + i + " bytes: 32 emissions=" + windows[i][0]
+                    + ", 1024 isolated orientations=" + windows[i][1]);
+            }
+        } finally {
+            engine.api().particles().releaseCopy(copy);
+        }
+    }
+
+    private void checkOverlap() {
+        com.artemis.World world = engine.getWorld();
+        IntBag ids = world.getAspectSubscriptionManager().get(Aspect.all(ParticleEmitterComponent.class)).getEntities();
+        int emitting = 0, fading = 0, shots = 0;
+        for (int i = 0; i < ids.size(); i++) {
+            ParticleEmitterComponent emitter = world.getMapper(ParticleEmitterComponent.class).get(ids.get(i));
+            if (MageEffects.TRAIL.equals(emitter.effectPath)) {
+                if (emitter.looping) emitting++;
+                else fading++;
+            }
+            if (MageEffects.SPELL_EFFECT.equals(emitter.effectPath)) shots++;
+        }
+        if (emitting != 1 || fading != 1 || shots != 1) {
+            throw new AssertionError("Step 35: emitting=" + emitting + ", fading=" + fading + ", shots=" + shots);
+        }
+    }
+
     private void replay() throws Exception {
+        if (Boolean.getBoolean("checkSpell")) {
+            checkSpell();
+            return;
+        }
+        if (Boolean.getBoolean("checkIncantation")) {
+            checkIncantation();
+            return;
+        }
         if (Boolean.getBoolean("checkTrail")) {
             checkTrail();
             return;
@@ -348,6 +451,7 @@ public final class AllocationReplay extends ApplicationAdapter {
                 throw new AssertionError("Mode mismatch at " + i + " forward=" + engine.isForwardLighting()
                     + " shadowDraws=" + row[12] + " lights=" + engine.getFrameQueue().lighting.lights.size);
             }
+            if (i == 35 && moving && Boolean.getBoolean("checkOverlap")) checkOverlap();
             if (i == warm && recording == null) {
                 Pixmap pixels = Pixmap.createFromFrameBuffer(0, 0, 960, 540);
                 PixmapIO.writePNG(Gdx.files.absolute(output + ".png"), pixels);
