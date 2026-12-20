@@ -1,6 +1,6 @@
 package games.pixscape.enchantedforest;
 
-/** Input and locomotion state only: no renderer, asset lookups or per-frame allocations. */
+/** Resolves facing, travel direction and animation without moving the world entity. */
 final class MageLocomotion {
     static final int RIGHT = 1, LEFT = 2, UP = 4, DOWN = 8;
 
@@ -13,18 +13,22 @@ final class MageLocomotion {
     }
     enum State { IDLE, WALK, PIVOT }
 
-    private final float upDuration, downDuration;
-    private int previousDirections;
-    private boolean waitForRelease;
-    private int observedDirection = RIGHT;
-    private float turnStartAngle, turnStartTime, turnTargetX, turnTargetY;
+    // Facing selects the pose. During a pivot the unit travel vector follows a curve.
     int facing = RIGHT;
-    int pivotSource = RIGHT, pivotTarget = RIGHT;
+    float dx, dy;
     State state = State.IDLE;
     Clip clip = Clip.IDLE;
     boolean flip, reverse;
-    float pivotTime, dx, dy;
+    float pivotTime;
     int revision;
+
+    private int previousDirections;
+    private boolean waitForRelease;
+    private int observedDirection = RIGHT;
+
+    private final float upDuration, downDuration;
+    private int arcDirections;
+    private float segmentStartTime, segmentStartAngle, segmentArc;
 
     MageLocomotion(float upDuration, float downDuration) {
         if (!(upDuration > 0) || !(downDuration > 0)) {
@@ -34,100 +38,29 @@ final class MageLocomotion {
         this.downDuration = downDuration;
     }
 
-    void suspend() {
-        waitForRelease = true;
-        previousDirections = 0;
-        dx = dy = 0;
-        normal(false, facing);
-    }
-
-    void beginAction(int direction) {
-        normal(false, direction);
-        dx = dy = 0;
-        observedDirection = direction;
-        waitForRelease = false;
-    }
-
-    void observeDuringAction(MageIntent intent) {
-        observedDirection = readDirection(intent, observedDirection);
-    }
-
-    void finishAction(MageIntent intent) {
-        // Resolve current input immediately, without restoring an interrupted pivot.
-        if (intent.activeDirections != 0) normal(false, observedDirection);
-        update(intent, 0);
-    }
-
-    void update(MageIntent intent, float delta) {
-        float previousDx = dx, previousDy = dy;
-        float previousPivotTime = pivotTime;
-        dx = dy = 0;
+    void update(MageIntent intent, float animationSeconds) {
         if (waitForRelease) {
-            if (intent.heldDirections == 0) waitForRelease = false;
-            previousDirections = 0;
+            waitForRelease = intent.heldDirections != 0;
             return;
         }
-        int target = readDirection(intent, facing);
+        int target = chooseFacing(intent, facing);
         if (intent.activeDirections == 0) {
-            normal(false, facing);
+            stop(facing);
             return;
         }
-        dx = intent.x * intent.scale;
-        dy = intent.y * intent.scale;
-        if (state == State.PIVOT) {
-            if (target != pivotTarget) {
-                normal(true, target); // Cancel the old transition, with no deferred callback.
-            } else {
-                pivotTime += delta;
-            }
-        } else if (horizontal(facing) != horizontal(target)) {
-            // Turn from the actual travel vector, including a previous diagonal.
-            // Starting from idle has no momentum: move along the requested vector immediately.
-            boolean wasMoving = state == State.WALK && (previousDx != 0 || previousDy != 0);
-            turnStartAngle = angle(wasMoving ? previousDx : dx, wasMoving ? previousDy : dy);
-            turnStartTime = 0;
-            turnTargetX = dx;
-            turnTargetY = dy;
-            pivotSource = facing;
-            pivotTarget = target;
-            reverse = !horizontal(facing);
-            int vertical = reverse ? facing : target;
-            flip = (reverse ? target : facing) == LEFT;
-            clip = vertical == UP ? Clip.ROT_UP : Clip.ROT_DOWN;
-            state = State.PIVOT;
-            pivotTime = delta;
-            facing = target;
-            revision++;
-        } else {
-            normal(true, target);
+
+        // Only a change of axis starts a pivot. A new facing during a pivot cancels it.
+        if (state != State.PIVOT && horizontal(target) != horizontal(facing)) {
+            beginPivot(target);
         }
-        if (state == State.PIVOT) {
-            float duration = clip == Clip.ROT_UP ? upDuration : downDuration;
-            if (pivotTime >= duration) {
-                normal(true, target);
-            } else {
-                // An axis may be released while the visual target stays the same.
-                // Retarget from the current tangent over the remaining animation time.
-                if (dx != turnTargetX || dy != turnTargetY) {
-                    turnStartAngle = angle(previousDx, previousDy);
-                    turnStartTime = previousPivotTime;
-                    turnTargetX = dx;
-                    turnTargetY = dy;
-                }
-                float fraction = (pivotTime - turnStartTime) / (duration - turnStartTime);
-                float arc = angle(turnTargetX, turnTargetY) - turnStartAngle;
-                if (arc > Math.PI) arc -= (float) (2 * Math.PI);
-                if (arc < -Math.PI) arc += (float) (2 * Math.PI);
-                float heading = turnStartAngle + arc * fraction;
-                dx = (float) Math.cos(heading);
-                dy = (float) Math.sin(heading);
-            }
+        if (state == State.PIVOT && target == facing) {
+            advancePivot(intent, animationSeconds);
+        } else {
+            walk(intent, target);
         }
     }
 
-    private static float angle(float x, float y) { return (float) Math.atan2(y, x); }
-
-    private int readDirection(MageIntent intent, int current) {
+    private int chooseFacing(MageIntent intent, int current) {
         // Releasing an opposite direction must not turn a held input into a new press.
         int pressed = intent.activeDirections & ~previousDirections;
         previousDirections = intent.heldDirections;
@@ -140,17 +73,90 @@ final class MageLocomotion {
 
     private static boolean horizontal(int direction) { return direction == LEFT || direction == RIGHT; }
 
-    private void normal(boolean moving, int direction) {
-        Clip next = direction == UP ? (moving ? Clip.WALK_UP : Clip.IDLE_UP)
-            : direction == DOWN ? (moving ? Clip.WALK_DOWN : Clip.IDLE_DOWN)
-            : moving ? Clip.WALK : Clip.IDLE;
-        State nextState = moving ? State.WALK : State.IDLE;
-        if (clip != next || state != nextState) revision++;
+    private void stop(int direction) {
+        dx = dy = 0;
+        Clip idle = direction == UP ? Clip.IDLE_UP : direction == DOWN ? Clip.IDLE_DOWN : Clip.IDLE;
+        setPose(State.IDLE, direction, idle);
+    }
+
+    private void walk(MageIntent intent, int direction) {
+        dx = intent.x * intent.scale;
+        dy = intent.y * intent.scale;
+        Clip stride = direction == UP ? Clip.WALK_UP : direction == DOWN ? Clip.WALK_DOWN : Clip.WALK;
+        setPose(State.WALK, direction, stride);
+    }
+
+    private void setPose(State next, int direction, Clip nextClip) {
+        if (clip != nextClip) revision++; // A horizontal flip keeps the playback phase.
+        state = next;
+        clip = nextClip;
         facing = direction;
-        state = nextState;
-        clip = next;
         flip = direction == LEFT;
         reverse = false;
         pivotTime = 0;
+    }
+
+    private void beginPivot(int target) {
+        // The two clips turn from horizontal to vertical. Play backwards on the way out.
+        reverse = horizontal(target);
+        int vertical = reverse ? facing : target;
+        flip = (reverse ? target : facing) == LEFT;
+        clip = vertical == UP ? Clip.ROT_UP : Clip.ROT_DOWN;
+        state = State.PIVOT;
+        facing = target;
+        arcDirections = 0;
+        revision++;
+    }
+
+    private void advancePivot(MageIntent intent, float animationSeconds) {
+        float duration = clip == Clip.ROT_UP ? upDuration : downDuration;
+        float endTime = pivotTime + animationSeconds;
+        if (endTime >= duration) {
+            walk(intent, facing);
+            return;
+        }
+
+        // Releasing one axis can change the path without changing the visual target.
+        if (arcDirections != intent.activeDirections) planPivotArc(intent);
+        pivotTime = endTime;
+        float progress = (pivotTime - segmentStartTime) / (duration - segmentStartTime);
+        float heading = segmentStartAngle + segmentArc * progress;
+        dx = (float) Math.cos(heading);
+        dy = (float) Math.sin(heading);
+    }
+
+    private void planPivotArc(MageIntent intent) {
+        arcDirections = intent.activeDirections;
+        segmentStartTime = pivotTime;
+        float targetAngle = (float) Math.atan2(intent.y, intent.x);
+        // From rest, move along the requested heading immediately. Otherwise keep the tangent.
+        segmentStartAngle = dx == 0 && dy == 0 ? targetAngle : (float) Math.atan2(dy, dx);
+        segmentArc = targetAngle - segmentStartAngle;
+        if (segmentArc > Math.PI) segmentArc -= (float) (2 * Math.PI);
+        if (segmentArc < -Math.PI) segmentArc += (float) (2 * Math.PI);
+    }
+
+    void suspend() {
+        waitForRelease = true;
+        previousDirections = 0;
+        stop(facing);
+    }
+
+    void beginAction(int direction) {
+        stop(direction);
+        observedDirection = direction;
+        waitForRelease = false;
+    }
+
+    void observeDuringAction(MageIntent intent) {
+        observedDirection = chooseFacing(intent, observedDirection);
+    }
+
+    void finishAction(MageIntent intent) {
+        // The final action step already chose the facing. Keep the idle-to-walk clip
+        // transitions without reading the directions twice or starting another pivot.
+        if (intent.activeDirections == 0) return;
+        stop(observedDirection);
+        walk(intent, observedDirection);
     }
 }

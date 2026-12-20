@@ -136,11 +136,16 @@ final class MageController {
             }
             return;
         }
-        motion.update(intent, delta * AnimationSpeed.MAGE);
+        updateLocomotion(intent, delta);
+    }
+
+    private void updateLocomotion(MageIntent intent, float worldSeconds) {
+        motion.update(intent, worldSeconds * AnimationSpeed.MAGE);
         rememberHorizontal();
-        if (motion.dx != 0 || motion.dy != 0) {
-            walkDistance = MOVE_SPEED * delta;
-            transform.moveBy(motion.dx * MOVE_SPEED * delta, motion.dy * MOVE_SPEED * delta);
+        if (motion.state != MageLocomotion.State.IDLE) {
+            // Use the end-of-step heading for the whole step. Keep the float product order.
+            walkDistance = MOVE_SPEED * worldSeconds;
+            transform.moveBy(motion.dx * MOVE_SPEED * worldSeconds, motion.dy * MOVE_SPEED * worldSeconds);
         }
         applyAnimation();
     }
@@ -266,12 +271,12 @@ final class MageController {
         }
         sprite.setFlip(motion.flip, false);
         if (pivot) {
-            // 0.2.5 resolves a paused animation after setStateTime invalidates its frame.
-            // Sample this instance only; never change a shared clip or the world's delta.
+            // Sample inside the frame to avoid rounding down at an exact frame boundary.
             int count = def.defaultClipInfo().frameCount();
-            int frame = Math.min((int) (motion.pivotTime * def.fps()), count - 1);
+            float fps = def.fps();
+            int frame = Math.min((int) (motion.pivotTime * fps), count - 1);
             if (motion.reverse) frame = count - 1 - frame;
-            animation.setStateTime((frame + 0.25f) / def.fps());
+            animation.setStateTime((frame + 0.25f) / fps);
         }
     }
 }

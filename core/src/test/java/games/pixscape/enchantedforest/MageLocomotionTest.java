@@ -82,7 +82,7 @@ public final class MageLocomotionTest {
         m.update(input.set(RIGHT, 0), .1f);
         check(m.dx == 1, "fresh press after focus works");
 
-        for (int hz : new int[]{30, 60, 144}) {
+        for (int hz : new int[]{30, 60, 120, 144}) {
             m = fresh();
             float distance = 0;
             for (int i = 0; i < hz; i++) {
@@ -96,6 +96,7 @@ public final class MageLocomotionTest {
             check(m.state == State.WALK && !m.flip, "pivot completes at " + hz);
         }
         curvedTurns();
+        pivotBoundaries();
         System.out.println("Mage locomotion: " + assertions + " assertions passed");
     }
 
@@ -156,7 +157,7 @@ public final class MageLocomotionTest {
         close(m.dx, 0, "retarget reaches vertical by pivot end");
         close(m.dy, 1, "retarget reaches requested direction");
 
-        for (int hz : new int[]{30, 60, 144}) {
+        for (int hz : new int[]{30, 60, 120, 144}) {
             m = fresh();
             m.update(input.set(DOWN, 0), 1f);
             for (int frame = 0; frame < hz; frame++) {
@@ -167,6 +168,40 @@ public final class MageLocomotionTest {
                 close(m.dy, (float) -Math.cos(progress * Math.PI / 2), "time-based vertical turn at " + hz);
             }
         }
+    }
+
+    private static void pivotBoundaries() {
+        MageLocomotion m = fresh();
+        MageIntent input = new MageIntent();
+        m.update(input.set(LEFT, 0), .1f);
+        m.update(input.set(DOWN, 0), 0);
+        check(m.state == State.PIVOT && m.facing == DOWN && m.flip && m.pivotTime == 0,
+            "zero time selects the next pose without advancing the pivot");
+        close(m.dx, -1, "zero-time pivot keeps the incoming heading");
+        m.update(input, .35f);
+        check(m.dx < 0 && m.dy < 0, "left to down takes the short arc across the angle boundary");
+        m.update(input, .35f);
+        check(m.state == State.WALK && m.pivotTime == 0 && m.dy == -1 && m.dx == 0,
+            "exact duration restores the requested unit vector");
+
+        m.update(input.set(LEFT, 0), .07f);
+        m.update(input.set(UP, 0), .03f);
+        check(m.state == State.WALK && m.facing == UP && m.dy == 1, "new facing interrupts a pivot");
+        m.update(input.set(RIGHT, 0), .02f);
+        check(m.state == State.PIVOT && m.reverse && m.clip == Clip.ROT_UP,
+            "the next input can pivot again without inheriting the cancelled arc");
+        m.update(input, .5f);
+        check(m.state == State.WALK && m.dx == 1 && m.dy == 0, "large step finishes the new pivot");
+
+        m.update(input.set(RIGHT | UP, 0), .1f);
+        int revision = m.revision;
+        m.update(input.set(UP, 0), .15f);
+        check(m.state == State.PIVOT && m.revision == revision, "retargeting keeps the original clip");
+        close(m.pivotTime, .25f, "retargeting keeps elapsed clip time");
+        // A quarter of 45 degrees, then half the remaining arc to 90 degrees.
+        close(m.dx, (float) Math.cos(Math.toRadians(50.625)), "retarget uses the incoming tangent");
+        m.update(input, .15f);
+        check(m.state == State.WALK && m.facing == UP, "retarget ends on the original deadline");
     }
 
     private static MageLocomotion fresh() { return new MageLocomotion(.4f, .7f); }
