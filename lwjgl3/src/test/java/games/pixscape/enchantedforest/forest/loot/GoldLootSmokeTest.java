@@ -20,6 +20,9 @@ import games.pixscape.enchantedforest.forest.terrain.ForestBounds;
 import games.pixscape.enchantedforest.forest.view.ForestCamera;
 import games.pixscape.enchantedforest.forest.view.GameHud;
 import games.pixscape.enchantedforest.scene.GameProgress;
+import games.pixscape.runtime.api.ActionsAPI;
+import games.pixscape.runtime.api.Arc;
+import games.pixscape.runtime.api.Motion;
 import games.pixscape.runtime.api.CoordinatesAPI;
 import games.pixscape.runtime.api.EntityRef;
 import games.pixscape.runtime.api.Quad;
@@ -182,13 +185,23 @@ public final class GoldLootSmokeTest extends ApplicationAdapter {
             && !coordinates.hudToWorld(mage.transform().layer(), x, y, untouched)
             && !coordinates.hudToScreen(x, y, untouched) && untouched.x == 17 && untouched.y == 29,
             "missing HUD never supplies stale coordinates");
+        ActionsAPI actions = engine.api().actions();
+        Vector2 probePoint = new Vector2();
+        EntityRef leader = engine.api().entities().requireName("mage");
+        long transfer = actions.start(probePoint, actions.arcTo(leader, Motion.Space.HUD, Arc.fixed(0)).duration(.35f));
         step(2);
         check(gold.getState() == LootController.State.WAITING && gems.getState() == LootController.State.WAITING
             && progress.diamonds() == 0 && progress.gold() == 80, "both piles settle without a HUD");
+        check(actions.isRunning(transfer) && probePoint.isZero(), "HUD transfer waits without consuming time");
         screens.showBorrowing("hud/game", resources);
         step(0);
         checkTotals(80, 0);
+        Vector2 origin = leader.transform().origin(new Vector2());
+        Vector2 projected = new Vector2();
+        check(coordinates.worldToHud(mage.transform().layer(), origin.x, origin.y, projected),
+            "published mage origin projects into the restored HUD");
         step(.35f);
+        check(!actions.isRunning(transfer) && probePoint.equals(projected), "transfer resumes in stage units");
         Viewport viewport = engine.getActiveHud().root().getStage().getViewport();
         int width = viewport.getScreenWidth();
         viewport.setScreenWidth(0);

@@ -3,6 +3,7 @@ package games.pixscape.enchantedforest.forest.loot;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
 import games.pixscape.enchantedforest.scene.GameProgress;
+import games.pixscape.runtime.api.Arc;
 import games.pixscape.runtime.api.AssetRegionRef;
 import games.pixscape.runtime.api.CoordinatesAPI;
 import games.pixscape.runtime.api.PixscapeAPI;
@@ -22,6 +23,7 @@ public final class LootController {
     private static final float FALL_SECONDS = .50f;
     private static final float TOSS_SECONDS = .90f, GIFT_REST_SECONDS = .25f;
     private static final float STAGGER_SECONDS = .025f;
+    private static final Arc COLLECTION_ARC = Arc.proportional(.20f, 90f);
     private static final float FLIGHT_SECONDS = .65f;
 
     // This one-shot effect never recycles a slot during the settling window.
@@ -266,11 +268,9 @@ public final class LootController {
             float startY = screen.getOriginY();
             float t = MathUtils.clamp((flightTime - item.delay) / FLIGHT_SECONDS, 0, 1);
             float u = t * t;
-            float arc = Math.min(90f, .20f * Vector2.dst(startX, startY, target.x, target.y));
-            float x = MathUtils.lerp(startX, target.x, u);
-            float y = MathUtils.lerp(startY, target.y, u) + 4f * arc * u * (1f - u);
+            COLLECTION_ARC.sample(startX, startY, target.x, target.y, u, point);
             float shrink = 1f - .8f * MathUtils.clamp((t - .65f) / .35f, 0, 1);
-            screen.setOriginBasedPosition(x, y).setScale(shrink).setRotation(220f * u);
+            screen.setOriginBasedPosition(point.x, point.y).setScale(shrink).setRotation(220f * u);
             screen.copyVertices(vertices, 0);
             for (int i = 0; i < Quad.FLOATS; i += Quad.VERTEX_SIZE) {
                 if (!coordinates.hudToScreen(vertices[i], vertices[i + 1], point)) {
