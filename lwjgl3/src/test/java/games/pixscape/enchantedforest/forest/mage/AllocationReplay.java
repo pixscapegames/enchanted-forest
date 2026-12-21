@@ -28,7 +28,7 @@ import games.pixscape.runtime.component.TiledLayerComponent;
 import games.pixscape.runtime.engine.PixscapeEngine;
 import games.pixscape.runtime.loading.SceneLoadHandle;
 import games.pixscape.runtime.loading.SceneLoadPhase;
-import games.pixscape.runtime.particle.ParticleEffect;
+import games.pixscape.runtime.api.ParticleSource;
 import games.pixscape.runtime.system.RenderParticleSyncSystem;
 import games.pixscape.runtime.tiled.TileChunk;
 import games.pixscape.runtime.tiled.animation.TileAnimationDefData;
@@ -290,15 +290,20 @@ public final class AllocationReplay extends ApplicationAdapter {
 
     private void checkSpell() {
         MageEffects effects = mage.effects();
-        ParticleEffect copy = engine.api().particles().copyPrepared(MageEffects.SPELL_EFFECT);
+        ParticleSource shots = engine.api().particles().createSource(MageEffects.SPELL_EFFECT).loop(true);
+        long test = shots.play(0, 0);
+        shots.directionDeg(test, 0);
         try {
             long[][] windows = new long[8][2];
             for (int i = 0; i < windows.length * 32; i++) {
+                if (!shots.isActive(test)) {
+                    throw new AssertionError("Orientation probe expired");
+                }
                 long a = bytes();
                 effects.emit((i & 1) != 0, 0);
                 long b = bytes();
                 for (int j = 0; j < 32; j++) {
-                    ((j & 1) == 0 ? effects.spell().left : effects.spell().right).configure(copy);
+                    shots.directionDeg(test, 0, (j & 1) == 0);
                 }
                 long c = bytes();
                 windows[i / 32][0] += b - a;
@@ -316,7 +321,7 @@ public final class AllocationReplay extends ApplicationAdapter {
                     + ", 1024 isolated orientations=" + windows[i][1]);
             }
         } finally {
-            engine.api().particles().releaseCopy(copy);
+            shots.remove(test);
         }
     }
 

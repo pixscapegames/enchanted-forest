@@ -1,5 +1,6 @@
 package games.pixscape.enchantedforest.forest.mage;
 
+import games.pixscape.runtime.api.ParticleSource;
 import com.badlogic.gdx.ApplicationAdapter;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application;
@@ -132,6 +133,9 @@ public final class MageActionsSmokeTest extends ApplicationAdapter {
             EntityRef simultaneousRight = engine.api().entities().requireEntityId(controller.effects().spellEntityId(controller.effects().activeSpellCount() - 1));
             ParticleEffect nativeRight = simultaneousRight.particles().prepareEffect();
             check(nativeLeft != nativeRight, "simultaneous shots own separate native instances");
+            for (int i = 0; i < 4; i++) {
+                sameCurve(nativeRight.getEmitters().get(i).getAngle(), nativeLeft.getEmitters().get(i).getAngle(), true);
+            }
             near(nativeRight.findEmitter("Eclairs_cyan").getAngle().getHighMin(), -11, "right cyan emitter preserves authored direction");
             near(nativeLeft.findEmitter("Eclairs_cyan").getAngle().getHighMin(), 169, "right shot cannot change active left shot");
             step(0, 0, spellDuration() - releaseTime() - .05f + .01f);
@@ -396,7 +400,9 @@ public final class MageActionsSmokeTest extends ApplicationAdapter {
         ParticleEffect original = new ParticleEffect();
         original.loadEmitters(Gdx.files.internal(PixscapeEngine.RUNTIME_DIR_NAME + "/effects/" + MageEffects.SPELL_EFFECT));
         try {
-            ParticleEffect copy = engine.api().particles().copyPrepared(MageEffects.SPELL_EFFECT);
+            ParticleSource shots = engine.api().particles().createSource(MageEffects.SPELL_EFFECT);
+            long token = shots.oneshot(0, 0);
+            ParticleEffect copy = engine.api().entities().requireEntityId(shots.entityId(token)).particles().prepareEffect();
             try {
                 check(original.getEmitters().size == 4 && copy.getEmitters().size == 4, "four spell emitters");
                 for (int i = 0; i < 4; i++) {
@@ -418,7 +424,7 @@ public final class MageActionsSmokeTest extends ApplicationAdapter {
                 check(spell.halfLength() == (cyan.getXScale().getHighMin() + cyan.getXScale().getHighMax()) / 4f, "half length");
                 for (int pass = 0; pass < 4; pass++) {
                     boolean left = pass % 2 == 0;
-                    (left ? spell.left : spell.right).configure(copy);
+                    shots.directionDeg(token, 0, left);
                     for (int i = 0; i < 4; i++) {
                         ScaledNumericValue angle = copy.getEmitters().get(i).getAngle();
                         sameCurve(original.getEmitters().get(i).getAngle(), angle, left);
@@ -429,7 +435,7 @@ public final class MageActionsSmokeTest extends ApplicationAdapter {
                     }
                 }
             } finally {
-                engine.api().particles().releaseCopy(copy);
+                shots.remove(token);
             }
         } finally {
             original.dispose();

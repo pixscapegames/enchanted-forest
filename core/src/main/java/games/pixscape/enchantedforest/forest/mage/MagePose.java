@@ -1,6 +1,5 @@
 package games.pixscape.enchantedforest.forest.mage;
 
-import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
 import games.pixscape.enchantedforest.forest.terrain.ForestBounds;
 import games.pixscape.runtime.api.ActionTarget;
@@ -8,7 +7,7 @@ import games.pixscape.runtime.api.EntityRef;
 import games.pixscape.runtime.api.TransformFacade;
 
 /** World pose of the animated member. Only its Game Object moves during play. */
-public final class MagePose implements ActionTarget.Point {
+public final class MagePose implements ActionTarget.Pose {
     private final EntityRef actor;
     private final TransformFacade root, member;
     private final Vector2 offset, ownerOffset, footOffset;
@@ -50,20 +49,11 @@ public final class MagePose implements ActionTarget.Point {
     @Override public float y() { return root.y() + offset.y; }
     public float groundX() { return groundX(root.x()); }
     public float groundY() { return groundY(root.y()); }
-    float rotationRad() { return root.rotationRad() + member.rotationRad(); }
-    float originX() { return member.originX(); }
-    float originY() { return member.originY(); }
+    @Override public float rotationRad() { return root.rotationRad() + member.rotationRad(); }
+    @Override public float originX() { return member.originX(); }
+    @Override public float originY() { return member.originY(); }
     public float scaleX() { return root.scaleX() * member.scaleX(); }
     public float scaleY() { return root.scaleY() * member.scaleY(); }
-
-    /** Use this step's root position, even before the member's world transform is published. */
-    void imageToWorld(float imageX, float imageY, Vector2 out) {
-        float dx = (imageX - originX()) * scaleX();
-        float dy = (imageY - originY()) * scaleY();
-        float angle = rotationRad();
-        float cos = MathUtils.cos(angle), sin = MathUtils.sin(angle);
-        out.set(x() + dx * cos - dy * sin, y() + dx * sin + dy * cos);
-    }
 
     void moveBy(float dx, float dy) { placeRoot(root.x() + dx, root.y() + dy); }
     void setPosition(float x, float y) { placeRoot(x - offset.x, y - offset.y); }
