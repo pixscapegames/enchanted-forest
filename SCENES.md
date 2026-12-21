@@ -1,60 +1,48 @@
-# How a visit works
+# Follow a frame
 
-Start in [EnchantedForestGame.render](core/src/main/java/games/pixscape/enchantedforest/EnchantedForestGame.java).
-It clears the screen, checks focus and pause, and asks the director for one frame.
-For gameplay, jump straight to [ForestScene.update](core/src/main/java/games/pixscape/enchantedforest/ForestScene.java).
-For a door or a loading problem, open [SceneDirector](core/src/main/java/games/pixscape/enchantedforest/SceneDirector.java).
+Start with [EnchantedForestGame.render](core/src/main/java/games/pixscape/enchantedforest/EnchantedForestGame.java). All three launchers use this entry point.
+
+1. The application clears the screen and combines pause and focus into one input flag. [SceneDirector.frame](core/src/main/java/games/pixscape/enchantedforest/scene/SceneDirector.java) advances a pending load or updates the active visit.
+2. [ForestScene.update](core/src/main/java/games/pixscape/enchantedforest/forest/ForestScene.java) reads input, advances the mage, follows with the camera, checks the elves, synchronizes mage effects and updates the monsters. The camera stops at the terrain edge while the mage can keep walking.
+3. Both loot sources have now run. The scene advances pickups and flights, refreshes the HUD and moves the flying creatures. Only individual HUD arrivals credit the shared balance.
+4. `EnchantedForestGame.present` calls `engine.update` and `engine.render` once. Artemis calls `LootSystem.processSystem` after VFX synchronization and before draw-list construction to position particles in their layers.
 
 ## Where to make a change
 
-The classes below share the package `games.pixscape.enchantedforest`. Each platform launcher still starts the same application.
+Under `core/src/main/java/games/pixscape/enchantedforest` the entry point owns the engine, reserves and load errors. Each package below has a narrower lifetime or role.
 
 ```text
-core/src/main/java/games/pixscape/enchantedforest/
-  EnchantedForestGame.java     LibGDX callbacks, engine ownership, project, reserves, error screen
-  SceneDirector.java           One transition at a time, activation, suspension and shutdown
-  GameScene.java               The callbacks a single visit may implement
-  GameProgress.java            In-memory gold, diamonds and the one-time elf gift
-  ForestScene.java             Murmures actors, touch binding and gameplay order
-  ForestBounds.java            Ground geometry shared by the camera, enemies and creatures
-  ForestCamera.java            Allowed camera centers and the existing mage correction
-  ForestAnimations.java        Validation of the forest actors' animation clips
-  MagePose.java                Mage transform, ground contact and layer
-  GoldLootSystem.java          World-specific drawing registrations and layer placement
-  GoldLootController.java      One pile, pickup and credit on arrival
-core/src/test/java/games/pixscape/enchantedforest/
-  SceneDirectorTest.java       Two destinations and deterministic load failures without GL
-lwjgl3/src/test/java/games/pixscape/enchantedforest/
-  SceneLifecycleSmokeTest.java Real World replacements, input, failure, retry and disposal
-  AllocationReplay.java        Fixed-step input and frame measurements using ForestScene
+scene/              GameScene, SceneDirector and GameProgress across visits
+forest/             ForestScene and the oak encounter (ElfAppearanceController, ElfDance)
+  mage/             MageInput, MageController, locomotion, actions, animations and effects
+  monsters/         MonsterGroup for slots and arbitration, MonsterController for contacts,
+                    MonsterBrain for movement and state, PreparedMonster for shared clips
+  flight/           FlyingCreatureController, CreatureFlight and FlightPath
+  loot/             LootSystem for deposits and pickups, LootController for one pile,
+                    LootKind for the effect and counter IDs
+  terrain/          ForestBounds and swept ground contact
+  animation/        AnimationSpeed and ForestAnimations for shared rates and clip checks
+  view/             ForestCamera and GameHud
 ```
 
-## From a door to the next frame
-
-1. A door calls `scenes.request(new Destination(...))` once on crossing. The director checks the exported name. The first accepted request wins and the current frame finishes.
-2. On the next frame the director calls `exit()` while the old World is accessible. Detach input, cancel effects and return borrowed resources here. Pixscape owns World disposal.
-3. The application installs a fresh camera and clears the previous visit's system hooks. `beforeLoad()` can configure the view and register fresh systems. Keep constructors free of World lookups. The particle and VFX reserves are shared engine settings.
-4. Pixscape advances one loading step per frame. At READY, `enter(scenes)` resolves actors and attaches input. The visit receives the last valid size. Its first delta is zero.
-5. The forest updates the mage, constrains the camera, updates elves, synchronizes mage effects, updates monsters, advances loot, refreshes the HUD and moves flying creatures. The camera can also correct the mage's position, so effect placement depends on this order.
-6. The application calls `engine.update(seconds)` once for the World delta, actions and HUD, then `engine.render()` once for World processing and drawing. Artemis runs `GoldLootSystem` after VFX synchronization and before draw-list construction. Only the gameplay step credits arrivals.
-
-Pause or focus loss clears gestures and suspends the mage. While suspended the scene can refresh placement and the HUD with zero elapsed time. Input resumes when both conditions clear.
-
-A failed activation calls `exit()` even after a partial entry. A failed load leaves gameplay detached. Press **R** or tap to request a fresh forest visit. Closing the application disposes the engine and cancels an unfinished load.
+A monster resolves its jets, staff and rotation contacts before proposing a strike. The group applies at most one hit after all actors have had the same opportunity. The closest feet win, then the original slot. The oak uses a single circle scaled to the shorter visible side. Throwing the gift marks it as given. Leaving during collection preserves only the units already credited.
 
 ## Add a destination
 
-Suppose a project exports a scene named `Village`. The current demo exports only the forest. Put the following class in the same Java package and import `games.pixscape.runtime.engine.PixscapeEngine`.
+Suppose a project exports a second scene named `Village`. The current demo exports only `Murmures`. Implement [GameScene](core/src/main/java/games/pixscape/enchantedforest/scene/GameScene.java) in a new source file. This minimal visit displays the exported map and accepts a fresh destination for its return door.
 
 ```java
-final class VillageScene implements GameScene {
-    private final PixscapeEngine engine;
-    private final GameProgress progress;
+package games.pixscape.enchantedforest.village;
+
+import games.pixscape.enchantedforest.scene.GameScene;
+import games.pixscape.enchantedforest.scene.SceneDirector;
+
+public final class VillageScene implements GameScene {
+    private final GameScene returnVisit;
     private SceneDirector scenes;
 
-    VillageScene(PixscapeEngine engine, GameProgress progress) {
-        this.engine = engine;
-        this.progress = progress;
+    public VillageScene(GameScene returnVisit) {
+        this.returnVisit = returnVisit;
     }
 
     @Override public String name() { return "Village"; }
@@ -63,23 +51,25 @@ final class VillageScene implements GameScene {
         this.scenes = scenes;
     }
 
-    boolean onForestDoor() {
-        return scenes.request(new ForestScene(engine, progress));
+    public boolean onReturnDoor() {
+        return scenes.request(returnVisit);
     }
 }
 ```
 
-In `ForestScene.enter`, save the supplied director in a field for the door handler. On crossing, call `scenes.request(new VillageScene(engine, progress))`. Wire the return door to `onForestDoor()`. The application loop and director stay unchanged. A destination that only displays a map can implement just `name()`.
+In `ForestScene`, import `games.pixscape.enchantedforest.village.VillageScene`. Store the director passed to `enter` in a field named `scenes`. On crossing the door, call `scenes.request(new VillageScene(new ForestScene(engine, progress)))`. Wire the village exit to `onReturnDoor()`. The new forest shares the playthrough's progress and acquires its own actors at READY. Pass the same progress into the village too if it needs the counters.
 
-Pass the same `GameProgress` on each trip. Store only values and stable keys there. Always resolve actors again in `enter`, even when a new World happens to reuse the same numeric IDs. Health and uncollected piles belong to the visit. The elf gift is marked when thrown. Leaving during collection preserves only the units already credited.
+- Keep constructors free of World lookups. The first accepted request wins. The current frame finishes, then `exit` detaches input and releases effects before World replacement.
+- Use `beforeLoad` to configure the camera and register systems. Loading advances one step per frame. Resolve entities in `enter`, even when numeric IDs repeat. The latest valid resize and a zero-delta frame follow activation.
+- Pause or focus loss suspends input. Placement and HUD updates can still run with zero elapsed time. Make `exit` safe after partial entry. A failed load can be retried with **R** or a tap.
 
 ## Check the lifecycle
 
-With a matching Pixscape Runtime on the classpath, run from the project root on Windows.
+With a matching Runtime on the classpath, run from the project root on Windows.
 
 ```powershell
 .\gradlew.bat -x generateAssetList :core:test
 .\gradlew.bat -x generateAssetList :lwjgl3:sceneLifecycleSmokeTest
 ```
 
-The desktop test reuses Murmures for a second controller without adding a map. It deliberately throws a World configuration error to exercise recovery. Look for `SceneLifecycleSmokeTest passed` after the expected error.
+[SceneDirectorTest](core/src/test/java/games/pixscape/enchantedforest/scene/SceneDirectorTest.java) exercises two destinations without GL. [SceneLifecycleSmokeTest](lwjgl3/src/test/java/games/pixscape/enchantedforest/SceneLifecycleSmokeTest.java) reuses the forest export for real World replacements, partial collection and interrupted loads. Its intentional configuration failure should be followed by `SceneLifecycleSmokeTest passed`.

@@ -21,49 +21,49 @@ jar {
 tasks.register('locomotionTest', JavaExec) {
   dependsOn testClasses
   classpath = sourceSets.test.runtimeClasspath
-  mainClass = 'games.pixscape.enchantedforest.MageLocomotionTest'
+  mainClass = 'games.pixscape.enchantedforest.forest.mage.MageLocomotionTest'
 }
 
 tasks.register('cameraBoundsTest', JavaExec) {
   dependsOn testClasses
   classpath = sourceSets.test.runtimeClasspath
-  mainClass = 'games.pixscape.enchantedforest.ForestBoundsTest'
+  mainClass = 'games.pixscape.enchantedforest.forest.terrain.ForestBoundsTest'
 }
 
 tasks.register('creatureFlightTest', JavaExec) {
   dependsOn testClasses
   classpath = sourceSets.test.runtimeClasspath
-  mainClass = 'games.pixscape.enchantedforest.CreatureFlightTest'
+  mainClass = 'games.pixscape.enchantedforest.forest.flight.CreatureFlightTest'
 }
 
 tasks.register('mageActionsTest', JavaExec) {
   dependsOn testClasses
   classpath = sourceSets.test.runtimeClasspath
-  mainClass = 'games.pixscape.enchantedforest.MageActionsTest'
+  mainClass = 'games.pixscape.enchantedforest.forest.mage.MageActionsTest'
 }
 
 tasks.register('mageInputTest', JavaExec) {
   dependsOn testClasses
   classpath = sourceSets.test.runtimeClasspath
-  mainClass = 'games.pixscape.enchantedforest.MageInputTest'
+  mainClass = 'games.pixscape.enchantedforest.forest.mage.MageInputTest'
 }
 
 tasks.register('mageTouchInputTest', JavaExec) {
   dependsOn testClasses
   classpath = sourceSets.test.runtimeClasspath
-  mainClass = 'games.pixscape.enchantedforest.MageTouchInputTest'
+  mainClass = 'games.pixscape.enchantedforest.forest.mage.MageTouchInputTest'
 }
 
 tasks.register('monsterTest', JavaExec) {
   dependsOn testClasses
   classpath = sourceSets.test.runtimeClasspath
-  mainClass = 'games.pixscape.enchantedforest.MonsterTest'
+  mainClass = 'games.pixscape.enchantedforest.forest.monsters.MonsterTest'
 }
 
 tasks.register('sceneDirectorTest', JavaExec) {
   dependsOn testClasses
   classpath = sourceSets.test.runtimeClasspath
-  mainClass = 'games.pixscape.enchantedforest.SceneDirectorTest'
+  mainClass = 'games.pixscape.enchantedforest.scene.SceneDirectorTest'
 }
 
 // Core tests are standalone main classes. Run them for both test and check.

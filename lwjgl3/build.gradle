@@ -257,7 +257,7 @@ tasks.register('sceneLifecycleSmokeTest', JavaExec) {
 tasks.register('animationSpeedSmokeTest', JavaExec) {
   dependsOn testClasses
   classpath = sourceSets.test.runtimeClasspath
-  mainClass = 'games.pixscape.enchantedforest.AnimationSpeedSmokeTest'
+  mainClass = 'games.pixscape.enchantedforest.forest.AnimationSpeedSmokeTest'
   workingDir = rootProject.file('assets')
   jvmArgs '--enable-native-access=ALL-UNNAMED', '--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED'
 }
@@ -265,7 +265,7 @@ tasks.register('animationSpeedSmokeTest', JavaExec) {
 tasks.register('elfAppearanceSmokeTest', JavaExec) {
   dependsOn testClasses
   classpath = sourceSets.test.runtimeClasspath
-  mainClass = 'games.pixscape.enchantedforest.ElfAppearanceSmokeTest'
+  mainClass = 'games.pixscape.enchantedforest.forest.ElfAppearanceSmokeTest'
   workingDir = rootProject.file('assets')
   systemProperty 'captureElves', project.hasProperty('captureElves')
   jvmArgs '--enable-native-access=ALL-UNNAMED', '--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED'
@@ -274,7 +274,7 @@ tasks.register('elfAppearanceSmokeTest', JavaExec) {
 tasks.register('locomotionSmokeTest', JavaExec) {
   dependsOn testClasses
   classpath = sourceSets.test.runtimeClasspath
-  mainClass = 'games.pixscape.enchantedforest.MageRuntimeSmokeTest'
+  mainClass = 'games.pixscape.enchantedforest.forest.mage.MageRuntimeSmokeTest'
   workingDir = rootProject.file('assets')
   jvmArgs '--enable-native-access=ALL-UNNAMED', '--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED'
 }
@@ -282,7 +282,7 @@ tasks.register('locomotionSmokeTest', JavaExec) {
 tasks.register('mageActionsSmokeTest', JavaExec) {
   dependsOn testClasses
   classpath = sourceSets.test.runtimeClasspath
-  mainClass = 'games.pixscape.enchantedforest.MageActionsSmokeTest'
+  mainClass = 'games.pixscape.enchantedforest.forest.mage.MageActionsSmokeTest'
   workingDir = rootProject.file('assets')
   jvmArgs '--enable-native-access=ALL-UNNAMED', '--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED'
 }
@@ -290,7 +290,7 @@ tasks.register('mageActionsSmokeTest', JavaExec) {
 tasks.register('mageTrailSmokeTest', JavaExec) {
   dependsOn testClasses
   classpath = sourceSets.test.runtimeClasspath
-  mainClass = 'games.pixscape.enchantedforest.MageTrailSmokeTest'
+  mainClass = 'games.pixscape.enchantedforest.forest.mage.MageTrailSmokeTest'
   workingDir = rootProject.file('assets')
   systemProperty 'captureTrail', project.hasProperty('captureTrail')
   jvmArgs '--enable-native-access=ALL-UNNAMED', '--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED'
@@ -299,7 +299,7 @@ tasks.register('mageTrailSmokeTest', JavaExec) {
 tasks.register('monsterSmokeTest', JavaExec) {
   dependsOn testClasses
   classpath = sourceSets.test.runtimeClasspath
-  mainClass = 'games.pixscape.enchantedforest.MonsterSmokeTest'
+  mainClass = 'games.pixscape.enchantedforest.forest.monsters.MonsterSmokeTest'
   workingDir = rootProject.file('assets')
   jvmArgs '--enable-native-access=ALL-UNNAMED', '--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED'
 }
@@ -307,7 +307,7 @@ tasks.register('monsterSmokeTest', JavaExec) {
 tasks.register('monsterGroupSmokeTest', JavaExec) {
   dependsOn testClasses
   classpath = sourceSets.test.runtimeClasspath
-  mainClass = 'games.pixscape.enchantedforest.MonsterGroupSmokeTest'
+  mainClass = 'games.pixscape.enchantedforest.forest.monsters.MonsterGroupSmokeTest'
   workingDir = rootProject.file('assets')
   jvmArgs '--enable-native-access=ALL-UNNAMED', '--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED'
 }
@@ -316,7 +316,7 @@ tasks.register('monsterGroupSmokeTest', JavaExec) {
 tasks.register('goldLootSmokeTest', JavaExec) {
   dependsOn testClasses
   classpath = sourceSets.test.runtimeClasspath
-  mainClass = 'games.pixscape.enchantedforest.GoldLootSmokeTest'
+  mainClass = 'games.pixscape.enchantedforest.forest.loot.GoldLootSmokeTest'
   workingDir = rootProject.file('assets')
   jvmArgs '--enable-native-access=ALL-UNNAMED', '--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED'
 }

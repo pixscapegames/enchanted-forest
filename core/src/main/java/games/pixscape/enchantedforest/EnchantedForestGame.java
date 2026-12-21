@@ -9,6 +9,11 @@ import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.utils.GdxRuntimeException;
 import com.badlogic.gdx.utils.ScreenUtils;
+import games.pixscape.enchantedforest.forest.ForestScene;
+import games.pixscape.enchantedforest.forest.mage.MageEffects;
+import games.pixscape.enchantedforest.scene.GameProgress;
+import games.pixscape.enchantedforest.scene.GameScene;
+import games.pixscape.enchantedforest.scene.SceneDirector;
 import games.pixscape.runtime.engine.PixscapeEngine;
 import games.pixscape.runtime.loading.SceneLoadHandle;
 
@@ -36,12 +41,14 @@ public class EnchantedForestGame extends ApplicationAdapter implements SceneDire
 
     static void configureReserves(PixscapeEngine engine) {
         // Engine-wide. A stopped trail can still fade while the next dash starts.
-        engine.prepareParticlePool(MageEffects.TRAIL, 2).setVfxReserve(4096);
+        MageEffects.reserveTrails(engine);
+        engine.setVfxReserve(4096);
     }
 
     void requestForest() {
-        if (!scenes.request(new ForestScene(engine, progress))) {
-            throw new GdxRuntimeException("Missing initial scene " + ForestScene.NAME);
+        ForestScene forest = new ForestScene(engine, progress);
+        if (!scenes.request(forest)) {
+            throw new GdxRuntimeException("Missing initial scene " + forest.name());
         }
     }
 
@@ -49,7 +56,8 @@ public class EnchantedForestGame extends ApplicationAdapter implements SceneDire
         ScreenUtils.clear(0.035f, 0.065f, 0.055f, 1f);
         boolean playing = !paused && inputFocused;
         scenes.frame(Gdx.graphics.getDeltaTime(), playing);
-        if (scenes.failure() != null) showLoadError(scenes.failure(), playing);
+        Throwable failure = scenes.failure();
+        if (failure != null) showLoadError(failure, playing);
     }
 
     @Override public boolean hasScene(String name) {

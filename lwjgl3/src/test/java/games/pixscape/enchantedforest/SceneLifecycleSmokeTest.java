@@ -13,6 +13,17 @@ import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.InputListener;
 import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.sun.management.ThreadMXBean;
+import games.pixscape.enchantedforest.forest.ForestScene;
+import games.pixscape.enchantedforest.forest.ForestTestSupport;
+import games.pixscape.enchantedforest.forest.loot.LootChecks;
+import games.pixscape.enchantedforest.forest.loot.LootController;
+import games.pixscape.enchantedforest.forest.loot.LootSystem;
+import games.pixscape.enchantedforest.forest.mage.MageInput;
+import games.pixscape.enchantedforest.forest.mage.MagePose;
+import games.pixscape.enchantedforest.forest.mage.MageTestDriver;
+import games.pixscape.enchantedforest.scene.GameProgress;
+import games.pixscape.enchantedforest.scene.GameScene;
+import games.pixscape.enchantedforest.scene.SceneDirector;
 import games.pixscape.runtime.api.EntityRef;
 import games.pixscape.runtime.loading.SceneLoadHandle;
 
@@ -65,6 +76,7 @@ public final class SceneLifecycleSmokeTest extends EnchantedForestGame {
             checkGesture();
             checkFailureAndRetry();
             checkCounters();
+            checkPartialCollection();
             checkInterruptedLoad();
             System.out.println("SceneLifecycleSmokeTest passed: five round trips, retry and interrupted load");
         } finally {
@@ -87,30 +99,30 @@ public final class SceneLifecycleSmokeTest extends EnchantedForestGame {
     }
 
     private void collectRewards() {
-        GoldLootSystem loot = engine.system(GoldLootSystem.class);
-        MagePose mage = new MagePose(engine.api().entities().requireName("mage"), ForestBounds.fromGround(engine));
+        LootSystem loot = engine.system(LootSystem.class);
+        MagePose mage = MageTestDriver.poseOf(engine);
         Vector2 feet = new Vector2(mage.groundX(), mage.groundY());
-        loot.giveElfGift(LootKind.DIAMOND, feet, feet, feet, .03f);
-        loot.drop(feet.x, feet.y);
-        for (int i = 0; i < 6; i++) loot.updateLoot(1);
+        loot.giveElfGift(feet, feet, feet, .03f);
+        loot.dropGold(feet.x, feet.y);
+        for (int i = 0; i < 6; i++) loot.update(1);
         scenes.frame(0, true);
         checkCounters();
     }
 
     private void checkCounters() {
-        check(engine.system(GoldLootSystem.class).elfGiftGiven(), "one gift per game");
+        check(engine.system(LootSystem.class).elfGiftGiven(), "one gift per game");
         check("20".contentEquals(engine.getActiveHud().label("label-1").getText()), "gold retained");
         check("20".contentEquals(engine.getActiveHud().label("label-2").getText()), "diamonds retained");
     }
 
-    private MageTouchInput checkGesture() {
+    private InputProcessor checkGesture() {
         // Exercise the same touch wiring on Desktop without emulating an Android backend.
-        ((ForestScene) visit).attachTouchInput();
+        attachTouch((ForestScene) visit);
         InputMultiplexer input = (InputMultiplexer) Gdx.input.getInputProcessor();
         check(input.size() == 3 && input.getProcessors().get(0) == previous
             && input.getProcessors().get(1) == engine.getHudInputProcessor(), "previous, HUD, gesture");
-        MageTouchInput gesture = (MageTouchInput) input.getProcessors().get(2);
-        check(gesture.pollDirection() == 0 && gesture.pollAction(Long.MAX_VALUE, true) == 0,
+        InputProcessor gesture = input.getProcessors().get(2);
+        check(MageTestDriver.direction(gesture) == 0 && MageTestDriver.action(gesture) == 0,
             "new visit has no pending gesture");
         Stage hud = engine.getActiveHud().label("label-1").getStage();
         InputListener widget = new InputListener() {
@@ -122,19 +134,19 @@ public final class SceneLifecycleSmokeTest extends EnchantedForestGame {
         check(input.touchDown(480, 270, 0, Input.Buttons.LEFT), "HUD accepts touch");
         input.touchUp(480, 270, 0, Input.Buttons.LEFT);
         hud.removeCaptureListener(widget);
-        check(gesture.pollAction(Long.MAX_VALUE, true) == 0, "HUD tap never reaches mage");
+        check(MageTestDriver.action(gesture) == 0, "HUD tap never reaches mage");
         check(input.touchDown(480, 270, 0, Input.Buttons.LEFT), "gesture accepted");
         input.touchUp(480, 270, 0, Input.Buttons.LEFT);
-        check(gesture.pollAction(Long.MAX_VALUE, true) == MageActions.SPELL
-            && gesture.pollAction(Long.MAX_VALUE, true) == 0, "exactly one spell");
+        check(MageTestDriver.action(gesture) == MageTestDriver.spell()
+            && MageTestDriver.action(gesture) == 0, "exactly one spell");
         input.touchDown(480, 270, 0, Input.Buttons.LEFT);
         input.touchUp(480, 270, 0, Input.Buttons.LEFT);
         setInputFocused(false);
         setInputFocused(true);
-        check(gesture.pollAction(Long.MAX_VALUE, true) == 0, "focus loss clears a pending tap");
+        check(MageTestDriver.action(gesture) == 0, "focus loss clears a pending tap");
         scenes.frame(0, true); // Release after focus returns.
-        MagePose pose = new MagePose(engine.api().entities().requireName("mage"), ForestBounds.fromGround(engine));
-        pose.setPosition(180, pose.y());
+        MagePose pose = MageTestDriver.poseOf(engine);
+        MageTestDriver.placeAt(pose, 180, pose.y());
         scenes.frame(0, true);
         float cameraX = engine.getCamera().position.x;
         float startX = pose.x();
@@ -147,9 +159,9 @@ public final class SceneLifecycleSmokeTest extends EnchantedForestGame {
         resume();
         float stoppedX = pose.x();
         scenes.frame(.01f, true);
-        check(pose.x() == stoppedX && gesture.pollDirection() == 0, "pause cancels an active drag");
+        check(pose.x() == stoppedX && MageTestDriver.direction(gesture) == 0, "pause cancels an active drag");
         input.touchUp(600, 270, 0, Input.Buttons.LEFT);
-        check(gesture.pollAction(Long.MAX_VALUE, true) == 0, "late release after pause cannot cast");
+        check(MageTestDriver.action(gesture) == 0, "late release after pause cannot cast");
         return gesture;
     }
 
@@ -157,25 +169,25 @@ public final class SceneLifecycleSmokeTest extends EnchantedForestGame {
         checkCounters();
         EntityRef mage = engine.api().entities().requireName("mage");
         OrthographicCamera camera = engine.getCamera();
-        GoldLootSystem loot = engine.system(GoldLootSystem.class);
-        loot.drop(100, 100);
-        GoldLootController pile = loot.piles.first();
-        MageTouchInput departing = checkGesture();
+        LootSystem loot = engine.system(LootSystem.class);
+        loot.dropGold(100, 100);
+        LootController pile = LootChecks.piles(loot).first();
+        InputProcessor departing = checkGesture();
         departing.touchDown(480, 270, 0, Input.Buttons.LEFT);
         departing.touchUp(480, 270, 0, Input.Buttons.LEFT);
         InputProcessor expected = index == 4 ? new InputAdapter() : previous;
         if (expected != previous) Gdx.input.setInputProcessor(expected);
 
         check(scenes.request(new GameScene() {
-            @Override public String name() { return ForestScene.NAME; }
+            @Override public String name() { return ForestTestSupport.sceneName(); }
             @Override public void beforeLoad() {
-                check(mage.exists() && pile.isComplete() && loot.piles.size == 0, "release before replacement");
+                check(mage.exists() && pile.isComplete() && LootChecks.piles(loot).size == 0, "release before replacement");
                 check(Gdx.input.getInputProcessor() == expected, "restore only our own input binding");
-                check(departing.pollAction(Long.MAX_VALUE, true) == 0, "exit drops an unconsumed tap");
+                check(MageTestDriver.action(departing) == 0, "exit drops an unconsumed tap");
             }
             @Override public void enter(SceneDirector director) {
                 check(!mage.exists() && engine.getCamera() != camera, "old actor and camera retired");
-                check(engine.system(GoldLootSystem.class) == null, "forest hook removed");
+                check(engine.system(LootSystem.class) == null, "forest hook removed");
             }
         }), "request test destination");
         finishLoad();
@@ -183,7 +195,44 @@ public final class SceneLifecycleSmokeTest extends EnchantedForestGame {
         requestForest();
         finishLoad();
         check(!mage.exists() && engine.api().entities().requireName("mage").exists(), "fresh actor binding");
-        check(loot != engine.system(GoldLootSystem.class), "fresh loot system");
+        check(loot != engine.system(LootSystem.class), "fresh loot system");
+    }
+
+    private void checkPartialCollection() {
+        GameProgress progress = new GameProgress();
+        check(scenes.request(new ForestScene(engine, progress)), "start a fresh playthrough");
+        finishLoad();
+        LootSystem old = engine.system(LootSystem.class);
+        MagePose mage = MageTestDriver.poseOf(engine);
+        Vector2 feet = new Vector2(mage.groundX(), mage.groundY());
+        old.giveElfGift(feet, feet, feet, 0);
+        old.dropGold(feet.x, feet.y);
+        LootController gems = LootChecks.piles(old).first(), gold = LootChecks.piles(old).peek();
+        old.update(.01f);
+        old.update(2);
+        check(progress.elfGiftGiven() && progress.gold() == 0 && progress.diamonds() == 0,
+            "throwing and reserving are not credits");
+        old.update(.68f);
+        check(progress.gold() == 2 && progress.diamonds() == 2, "two items per counter before departure");
+
+        check(scenes.request(new ForestScene(engine, progress)), "return to the forest");
+        finishLoad();
+        LootSystem fresh = engine.system(LootSystem.class);
+        check(fresh != old && LootChecks.piles(old).size == 0 && gems.isComplete() && gold.isComplete(),
+            "old flights retired on exit");
+        old.dropGold(feet.x, feet.y);
+        old.update(2);
+        LootChecks.advanceRetired(gems);
+        LootChecks.advanceRetired(gold);
+        fresh.giveElfGift(feet, feet, feet, 0);
+        fresh.update(2);
+        scenes.frame(0, true);
+        check(fresh.elfGiftGiven() && LootChecks.piles(fresh).size == 0 && LootChecks.piles(old).size == 0,
+            "a return cannot reissue the gift or reactivate old loot");
+        check(progress.gold() == 2 && progress.diamonds() == 2
+            && "2".contentEquals(engine.getActiveHud().label("label-1").getText())
+            && "2".contentEquals(engine.getActiveHud().label("label-2").getText()),
+            "only arrivals survive the visit");
     }
 
     private void checkFrameAllocations() {
@@ -207,7 +256,7 @@ public final class SceneLifecycleSmokeTest extends EnchantedForestGame {
     private void checkFailureAndRetry() {
         IllegalStateException expected = new IllegalStateException("Intentional World configuration failure");
         check(scenes.request(new GameScene() {
-            @Override public String name() { return ForestScene.NAME; }
+            @Override public String name() { return ForestTestSupport.sceneName(); }
             @Override public void beforeLoad() {
                 engine.setPreRenderSystemCustomizer(builder -> { throw expected; });
             }
@@ -230,5 +279,15 @@ public final class SceneLifecycleSmokeTest extends EnchantedForestGame {
 
     private static void check(boolean condition, String reason) {
         if (!condition) throw new AssertionError(reason);
+    }
+
+    private void attachTouch(ForestScene scene) {
+        try {
+            java.lang.reflect.Field field = ForestScene.class.getDeclaredField("input");
+            field.setAccessible(true);
+            ((MageInput) field.get(scene)).attachTouch(engine.getHudInputProcessor());
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
     }
 }
