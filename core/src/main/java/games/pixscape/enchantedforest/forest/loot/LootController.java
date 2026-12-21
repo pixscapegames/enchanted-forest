@@ -2,9 +2,9 @@ package games.pixscape.enchantedforest.forest.loot;
 
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
-import com.badlogic.gdx.utils.viewport.Viewport;
 import games.pixscape.enchantedforest.scene.GameProgress;
 import games.pixscape.runtime.api.AssetRegionRef;
+import games.pixscape.runtime.api.CoordinatesAPI;
 import games.pixscape.runtime.api.PixscapeAPI;
 import games.pixscape.runtime.api.Quad;
 import games.pixscape.runtime.api.ScreenBatch;
@@ -237,24 +237,28 @@ public final class LootController {
 
     // Keep the drop site in world space. Only the scratch quad follows this frame's
     // camera, so items waiting for their turn stay on the ground as the mage walks away.
-    private void project(Item item, int layer, Viewport hud, int screenHeight) {
+    private boolean project(Item item, int layer, CoordinatesAPI coordinates) {
         item.worldQuad.copyVertices(vertices, 0);
         for (int i = 0; i < Quad.FLOATS; i += Quad.VERTEX_SIZE) {
-            api.render().worldToScreen(layer, vertices[i], vertices[i + 1], point);
-            hud.unproject(point.set(point.x, screenHeight - point.y));
+            if (!coordinates.worldToHud(layer, vertices[i], vertices[i + 1], point)) {
+                return false;
+            }
             vertices[i] = point.x;
             vertices[i + 1] = point.y;
         }
         float x = (vertices[0] + vertices[2 * Quad.VERTEX_SIZE]) * .5f;
         float y = (vertices[1] + vertices[2 * Quad.VERTEX_SIZE + 1]) * .5f;
         screen.setVertices(vertices, 0).setOrigin(x, y);
+        return true;
     }
 
-    void drawHud(ScreenBatch batch, int actorLayer, Viewport hud, Vector2 target) {
+    void drawHud(ScreenBatch batch, int actorLayer, CoordinatesAPI coordinates, Vector2 target) {
         if (state != State.COLLECTING) { return; }
         for (int index = nextArrival; index < items.length; index++) {
             Item item = items[index];
-            project(item, actorLayer, hud, batch.height());
+            if (!project(item, actorLayer, coordinates)) {
+                return;
+            }
             if (!item.image.isCurrent()) {
                 item.image = api.assets().region(item.image.assetId(), item.image.frameIndex());
             }
@@ -269,7 +273,9 @@ public final class LootController {
             screen.setOriginBasedPosition(x, y).setScale(shrink).setRotation(220f * u);
             screen.copyVertices(vertices, 0);
             for (int i = 0; i < Quad.FLOATS; i += Quad.VERTEX_SIZE) {
-                hud.project(point.set(vertices[i], vertices[i + 1]));
+                if (!coordinates.hudToScreen(vertices[i], vertices[i + 1], point)) {
+                    return;
+                }
                 vertices[i] = point.x;
                 vertices[i + 1] = point.y;
             }

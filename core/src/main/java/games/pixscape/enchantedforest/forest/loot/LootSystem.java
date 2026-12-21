@@ -2,7 +2,6 @@ package games.pixscape.enchantedforest.forest.loot;
 
 import com.artemis.BaseSystem;
 import com.badlogic.gdx.math.Vector2;
-import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.utils.Layout;
 import com.badlogic.gdx.utils.Array;
@@ -11,6 +10,7 @@ import games.pixscape.enchantedforest.forest.mage.MageController;
 import games.pixscape.enchantedforest.forest.mage.MagePose;
 import games.pixscape.enchantedforest.forest.terrain.RotationContact;
 import games.pixscape.enchantedforest.scene.GameProgress;
+import games.pixscape.runtime.api.CoordinatesAPI;
 import games.pixscape.runtime.api.EntityRef;
 import games.pixscape.runtime.api.LayersAPI;
 import games.pixscape.runtime.api.ScreenBatch;
@@ -25,6 +25,7 @@ public final class LootSystem extends BaseSystem {
     private final PixscapeEngine engine;
     final Array<LootController> piles = new Array<LootController>();
     private EntityRef mage;
+    private CoordinatesAPI coordinates;
     private MagePose pose;
     private int groundLayer, airLayer;
     private final Vector2 target = new Vector2();
@@ -46,6 +47,7 @@ public final class LootSystem extends BaseSystem {
         if (cancelled || mage != null) { throw new IllegalStateException("Loot already bound or retired"); }
         this.progress = progress;
         mage = controller.actor();
+        coordinates = engine.api().coordinates();
         pose = controller.transform();
         groundLayer = controller.effects().groundLayer();
         airLayer = controller.effects().spellLayer();
@@ -86,8 +88,8 @@ public final class LootSystem extends BaseSystem {
             return;
         }
         float x = pose.groundX(), y = pose.groundY();
-        if (dt > 0) {
-            MaterializedHud hud = engine.getActiveHud();
+        if (dt > 0 && piles.size > 0) {
+            MaterializedHud hud = coordinates.hudAvailable() ? engine.getActiveHud() : null;
             for (int i = piles.size - 1; i >= 0; i--) {
                 LootController pile = piles.get(i);
                 if (!pile.isCollectionRequested() && crossed(pile, x, y)) pile.requestCollection(progress);
@@ -117,17 +119,16 @@ public final class LootSystem extends BaseSystem {
 
     void drawHud(ScreenBatch batch) {
         MaterializedHud hud = engine.getActiveHud();
-        if (piles.size == 0 || hud == null) return;
+        if (piles.size == 0 || !coordinates.hudAvailable()) return;
         if (hud.root() instanceof Layout) { ((Layout) hud.root()).validate(); }
         batch.setBlendMode(BlendMode.ALPHA);
         for (LootController pile : piles) {
             if (pile.getState() != LootController.State.COLLECTING) continue;
             Label label = pile.kind.label(hud);
-            Stage stage = label == null ? null : label.getStage();
-            if (stage == null) continue;
+            if (label == null || label.getStage() == null) continue;
             target.set(label.getWidth() * .5f, label.getHeight() * .5f);
             label.localToStageCoordinates(target);
-            pile.drawHud(batch, pose.layer(), stage.getViewport(), target);
+            pile.drawHud(batch, pose.layer(), coordinates, target);
         }
     }
 
@@ -152,6 +153,7 @@ public final class LootSystem extends BaseSystem {
         piles.clear();
         worldDraw = airDraw = hudDraw = null;
         mage = null;
+        coordinates = null;
         pose = null;
         progress = null;
     }

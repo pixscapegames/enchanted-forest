@@ -79,6 +79,8 @@ public final class MageActionsSmokeTest extends ApplicationAdapter {
             expect("mage_rotation");
             near(mage.animation().stateTime(), MageActions.rotationTime(.4f) * AnimationSpeed.mage(), "mage uses accelerating rotation clock");
             near(vortex.animation().stateTime(), mage.animation().stateTime(), "vortex uses the same accelerating clock");
+            near(vortex.transform().x(), controller.transform().groundX(), "vortex tracks this step's X");
+            near(vortex.transform().y(), controller.transform().groundY() - 16, "vortex tracks this step's feet");
             float diagonalX = controller.transform().x(), diagonalY = controller.transform().y();
             step(RIGHT | UP, ROTATION, .1f);
             near((float) Math.hypot(controller.transform().x() - diagonalX, controller.transform().y() - diagonalY),

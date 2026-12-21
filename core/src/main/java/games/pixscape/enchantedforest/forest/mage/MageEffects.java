@@ -91,8 +91,7 @@ public final class MageEffects {
             return;
         }
         float back = TRAIL_BEHIND / (float) Math.sqrt(distance2);
-        point.set(transform.groundX() - dx * back, transform.groundY() + TRAIL_HEIGHT - dy * back);
-        layers.convertPoint(transform.layer, ground, point);
+        setGroundPoint(TRAIL_HEIGHT, dx * back, dy * back);
         if (trails.isActive(trail)) {
             trails.setPosition(trail, point.x, point.y);
         } else {
@@ -114,8 +113,9 @@ public final class MageEffects {
         layers.convertPoint(transform.layer, air, point);
     }
 
-    private void setGroundPoint() {
-        point.set(transform.groundX(), transform.groundY() + GROUND_OFFSET_Y);
+    // Sample the current simulation step before the hierarchy publishes its next pose.
+    private void setGroundPoint(float height, float behindX, float behindY) {
+        point.set(transform.groundX() - behindX, transform.groundY() + height - behindY);
         layers.convertPoint(transform.layer, ground, point);
     }
 
@@ -162,7 +162,7 @@ public final class MageEffects {
         int frame = (int) ((double) clipSeconds / (1f / fps)) % STARS_X.length;
         setHandPoint(left, STARS_X[frame], STARS_Y[frame]);
         starsSource.setPosition(stars, point.x, point.y);
-        setGroundPoint();
+        setGroundPoint(GROUND_OFFSET_Y, 0, 0);
         wavesSource.setPosition(waves, point.x, point.y);
     }
 
@@ -191,7 +191,7 @@ public final class MageEffects {
             stopVortex();
             return;
         }
-        setGroundPoint();
+        setGroundPoint(GROUND_OFFSET_Y, 0, 0);
         vortex.transform().setPosition(point.x, point.y);
         vortex.animation().setStateTime(clipSeconds);
     }

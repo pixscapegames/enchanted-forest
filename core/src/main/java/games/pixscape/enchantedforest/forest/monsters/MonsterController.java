@@ -4,7 +4,7 @@ import com.artemis.Aspect;
 import com.artemis.World;
 import com.artemis.utils.IntBag;
 import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.graphics.OrthographicCamera;
+import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.Pool;
@@ -42,7 +42,7 @@ final class MonsterController implements MageEffects.SpellListener, MonsterSpawn
     final MonsterBrain brain;
     private final int actorLayer, airLayer;
     private final Vector2 hitOffset = new Vector2();
-    private final Vector2 cameraCenter = new Vector2();
+    private final Rectangle visible = new Rectangle();
     private GameObjectInstance instance;
     private EntityRef visual;
     private MonsterTilt tilt;
@@ -241,15 +241,13 @@ final class MonsterController implements MageEffects.SpellListener, MonsterSpawn
     }
 
     private void trySpawn() {
-        OrthographicCamera c = engine.getCamera();
-        float width = c.viewportWidth * c.zoom, height = c.viewportHeight * c.zoom;
-        engine.api().layers().cameraCenter(actorLayer, cameraCenter);
-        float cx = cameraCenter.x, cy = cameraCenter.y;
+        engine.api().layers().visibleBounds(actorLayer, visible);
+        float width = visible.width, height = visible.height;
         float[] b = geometry.image;
-        float minX = Math.max(groundLimits.minX(), cx - width / 2 - b[0] + MonsterSpawn.SCREEN_MARGIN);
-        float minY = Math.max(groundLimits.minY(), cy - height / 2 - b[1] + MonsterSpawn.SCREEN_MARGIN);
-        float maxX = Math.min(groundLimits.maxX(), cx + width / 2 - b[2] - MonsterSpawn.SCREEN_MARGIN);
-        float maxY = Math.min(groundLimits.maxY(), cy + height / 2 - b[3] - MonsterSpawn.SCREEN_MARGIN);
+        float minX = Math.max(groundLimits.minX(), visible.x - b[0] + MonsterSpawn.SCREEN_MARGIN);
+        float minY = Math.max(groundLimits.minY(), visible.y - b[1] + MonsterSpawn.SCREEN_MARGIN);
+        float maxX = Math.min(groundLimits.maxX(), visible.x + width - b[2] - MonsterSpawn.SCREEN_MARGIN);
+        float maxY = Math.min(groundLimits.maxY(), visible.y + height - b[3] - MonsterSpawn.SCREEN_MARGIN);
         float minimum = group == null
             ? Math.max(width * MonsterSpawn.MIN_WIDTH_FRACTION, brain.attackRange + geometry.radius)
             : Math.max(Math.min(width, height) * .18f, brain.attackRange + 40);

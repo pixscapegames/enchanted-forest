@@ -1,6 +1,7 @@
 package games.pixscape.enchantedforest.forest.monsters;
 
 import com.badlogic.gdx.math.Affine2;
+import com.badlogic.gdx.math.Vector2;
 import games.pixscape.runtime.api.MemberPlacement;
 
 /** Cold calibration from the real exported hierarchy, without a hidden probe instance. */
@@ -18,24 +19,21 @@ final class MonsterGeometry {
         Affine2 frame = member.frame;
         scaleX = member.scaleX;
         scaleY = member.scaleY;
-        float rotation = member.rotationRad;
-        float anchorX = member.x, anchorY = member.y;
-        if (member.footprint == MemberPlacement.Footprint.NONE) {
+        Vector2 feet = new Vector2();
+        if (member.footprintCenter(size, feet)) {
+            // The live owner receives the same explicit resize at spawn.
+            radius = member.footprintRadius * size;
+            footX = feet.x;
+            footY = feet.y;
+        } else {
+            // Only the forest supplies a contact point for art without Spatial metadata.
             footprintX = (width * .5f - member.originX) * scaleX;
             footprintY = (height * FOOT_IMAGE_Y - member.originY) * scaleY;
             radius = width * RADIUS_IMAGE_WIDTH * Math.abs(scaleX);
-        } else {
-            // Mirror the explicit footprint resize at spawn. Visual scale does not resize Spatial.
-            anchorX = member.ownerX;
-            anchorY = member.ownerY;
-            rotation = member.ownerRotationRad;
-            footprintX = member.footprintOffsetX * size;
-            footprintY = member.footprintOffsetY * size;
-            radius = member.footprintRadius * size;
+            float c = (float) Math.cos(member.rotationRad), s = (float) Math.sin(member.rotationRad);
+            footX = member.x + footprintX * c - footprintY * s;
+            footY = member.y + footprintX * s + footprintY * c;
         }
-        float c = (float) Math.cos(rotation), s = (float) Math.sin(rotation);
-        footX = anchorX + footprintX * c - footprintY * s;
-        footY = anchorY + footprintX * s + footprintY * c;
         // A narrow depth-order footprint must not force the visible bodies to overlap before attacking.
         reachRadius = Math.max(radius, width * RADIUS_IMAGE_WIDTH * Math.abs(scaleX));
         float dx = footX - frame.m02, dy = footY - frame.m12;

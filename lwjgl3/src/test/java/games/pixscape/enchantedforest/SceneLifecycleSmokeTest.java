@@ -24,6 +24,7 @@ import games.pixscape.enchantedforest.forest.mage.MageTestDriver;
 import games.pixscape.enchantedforest.scene.GameProgress;
 import games.pixscape.enchantedforest.scene.GameScene;
 import games.pixscape.enchantedforest.scene.SceneDirector;
+import games.pixscape.runtime.api.CoordinatesAPI;
 import games.pixscape.runtime.api.EntityRef;
 import games.pixscape.runtime.loading.SceneLoadHandle;
 
@@ -168,6 +169,7 @@ public final class SceneLifecycleSmokeTest extends EnchantedForestGame {
     private void roundTrip(int index) {
         checkCounters();
         EntityRef mage = engine.api().entities().requireName("mage");
+        CoordinatesAPI departingCoordinates = engine.api().coordinates();
         OrthographicCamera camera = engine.getCamera();
         LootSystem loot = engine.system(LootSystem.class);
         loot.dropGold(100, 100);
@@ -187,6 +189,15 @@ public final class SceneLifecycleSmokeTest extends EnchantedForestGame {
             }
             @Override public void enter(SceneDirector director) {
                 check(!mage.exists() && engine.getCamera() != camera, "old actor and camera retired");
+                Vector2 out = new Vector2(17, 29);
+                check(!mage.spatial().center(out) && out.equals(new Vector2(17, 29)), "retired feet leave output intact");
+                check(engine.api().coordinates() != departingCoordinates, "new visit owns its conversions");
+                try {
+                    departingCoordinates.hudToScreen(0, 0, out);
+                    throw new AssertionError("retired coordinates must reject the new stage");
+                } catch (IllegalStateException expectedFailure) {
+                    check(out.x == 17 && out.y == 29, "stale conversion preserved output");
+                }
                 check(engine.system(LootSystem.class) == null, "forest hook removed");
             }
         }), "request test destination");

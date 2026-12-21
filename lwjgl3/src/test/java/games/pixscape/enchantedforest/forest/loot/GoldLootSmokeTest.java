@@ -11,6 +11,7 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.utils.Disposable;
 import com.badlogic.gdx.utils.ScreenUtils;
+import com.badlogic.gdx.utils.viewport.Viewport;
 import games.pixscape.enchantedforest.forest.ForestTestSupport;
 import games.pixscape.enchantedforest.forest.mage.MageController;
 import games.pixscape.enchantedforest.forest.mage.MageTestDriver;
@@ -19,6 +20,7 @@ import games.pixscape.enchantedforest.forest.terrain.ForestBounds;
 import games.pixscape.enchantedforest.forest.view.ForestCamera;
 import games.pixscape.enchantedforest.forest.view.GameHud;
 import games.pixscape.enchantedforest.scene.GameProgress;
+import games.pixscape.runtime.api.CoordinatesAPI;
 import games.pixscape.runtime.api.EntityRef;
 import games.pixscape.runtime.api.Quad;
 import games.pixscape.runtime.api.ScreenBatch;
@@ -92,6 +94,7 @@ public final class GoldLootSmokeTest extends ApplicationAdapter {
             camera.position.x += 120; camera.update(); step(0);
             check(engine.getVfxState().x1[0] == coinX, "camera movement leaves the world pile fixed");
             verifyLayerPosition(coinX, coinY);
+            checkViewports();
             moveGround(x, y); step(0);
             check(pile.getState() == LootController.State.WAITING, "paused contact cannot collect");
             step(.01f);
@@ -173,6 +176,12 @@ public final class GoldLootSmokeTest extends ApplicationAdapter {
         HudScreenRuntime screens = (HudScreenRuntime) field(engine, "hudScreenRuntime");
         HudResources resources = (HudResources) field(screens.activeScreen(), "resources");
         screens.hide();
+        CoordinatesAPI coordinates = engine.api().coordinates();
+        Vector2 untouched = new Vector2(17, 29);
+        check(!coordinates.hudAvailable() && !coordinates.worldToHud(mage.transform().layer(), x, y, untouched)
+            && !coordinates.hudToWorld(mage.transform().layer(), x, y, untouched)
+            && !coordinates.hudToScreen(x, y, untouched) && untouched.x == 17 && untouched.y == 29,
+            "missing HUD never supplies stale coordinates");
         step(2);
         check(gold.getState() == LootController.State.WAITING && gems.getState() == LootController.State.WAITING
             && progress.diamonds() == 0 && progress.gold() == 80, "both piles settle without a HUD");
@@ -180,6 +189,15 @@ public final class GoldLootSmokeTest extends ApplicationAdapter {
         step(0);
         checkTotals(80, 0);
         step(.35f);
+        Viewport viewport = engine.getActiveHud().root().getStage().getViewport();
+        int width = viewport.getScreenWidth();
+        viewport.setScreenWidth(0);
+        check(!coordinates.hudAvailable() && !coordinates.worldToHud(mage.transform().layer(), x, y, untouched)
+            && untouched.x == 17 && untouched.y == 29, "collapsed HUD preserves output");
+        loot.update(2);
+        checkTotals(80, 0);
+        viewport.setScreenWidth(width);
+        check(coordinates.hudAvailable(), "same stage recovers after resize");
         snapshot("mixed-loot");
         check(released(blue) && released(yellow), "both native copies returned at HUD handoff");
         camera.position.x += 120;
@@ -287,6 +305,53 @@ public final class GoldLootSmokeTest extends ApplicationAdapter {
         step(0);
         check(engine.getVfxState().activeCount == 0, "hidden ground skips coin submission");
         target.visible = true;
+    }
+
+    private void checkViewports() {
+        CoordinatesAPI coordinates = engine.api().coordinates();
+        int layer = mage.effects().groundLayer();
+        int bw = Gdx.graphics.getBackBufferWidth(), bh = Gdx.graphics.getBackBufferHeight();
+        int sw = Gdx.graphics.getWidth(), sh = Gdx.graphics.getHeight();
+        Viewport hud = engine.getActiveHud().root().getStage().getViewport();
+        int hx = hud.getScreenX(), hy = hud.getScreenY(), hw = hud.getScreenWidth(), hh = hud.getScreenHeight();
+        float oldX = camera.position.x, oldY = camera.position.y, zoom = camera.zoom;
+        Vector2 point = new Vector2();
+        try {
+            hud.setScreenBounds(35, 29, sw - 80, sh - 60);
+            camera.zoom = .75f;
+            for (int w : new int[]{bw - 160, bw / 3}) {
+                int h = bh - 110;
+                Gdx.gl.glViewport(70, 50, w, h);
+                camera.position.add(32, -16, 0);
+                camera.update();
+                // Fractions of the visible window, including a point outside the left bar.
+                for (float u : new float[]{-.25f, 0, .5f, 1}) {
+                    float v = 1 - u;
+                    float x = camera.position.x * .75f + (u - .5f) * camera.viewportWidth * camera.zoom;
+                    float y = camera.position.y * 1.25f + (v - .5f) * camera.viewportHeight * camera.zoom;
+                    float sx = (70 + u * w) * sw / bw, sy = (50 + v * h) * sh / bh;
+                    // Independent linear maps. .005 px covers float rounding near 5,000 world units.
+                    check(coordinates.worldToScreen(layer, x, y, point) && point.epsilonEquals(sx, sy, .005f),
+                        "logical screen edge " + u + " got " + point);
+                    check(coordinates.screenToWorld(layer, sx, sy, point) && point.epsilonEquals(x, y, .005f),
+                        "known world point");
+                    float stageX = (sx - 35) * hud.getWorldWidth() / (sw - 80);
+                    float stageY = (sy - 29) * hud.getWorldHeight() / (sh - 60);
+                    check(coordinates.worldToHud(layer, x, y, point) && point.epsilonEquals(stageX, stageY, .005f),
+                        "offset HUD point " + point + " expected " + stageX + "," + stageY);
+                    check(coordinates.hudToWorld(layer, point.x, point.y, point) && point.epsilonEquals(x, y, .005f),
+                        "stage to world round trip");
+                    check(coordinates.hudToScreen(stageX, stageY, point) && point.epsilonEquals(sx, sy, .005f),
+                        "stage to logical screen");
+                }
+            }
+        } finally {
+            hud.setScreenBounds(hx, hy, hw, hh);
+            Gdx.gl.glViewport(0, 0, bw, bh);
+            camera.position.set(oldX, oldY, camera.position.z);
+            camera.zoom = zoom;
+            camera.update();
+        }
     }
 
     private int layerEntity(int index) {

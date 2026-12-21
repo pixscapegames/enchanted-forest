@@ -5,7 +5,6 @@ import games.pixscape.enchantedforest.forest.animation.ForestAnimations;
 import games.pixscape.enchantedforest.forest.terrain.ForestBounds;
 import games.pixscape.runtime.api.AnimationDefinition;
 import games.pixscape.runtime.api.AnimationFacade;
-import games.pixscape.runtime.api.AuthoredGeometryFacade;
 import games.pixscape.runtime.api.EntitiesAPI;
 import games.pixscape.runtime.api.EntityRef;
 import games.pixscape.runtime.api.SpriteFacade;
@@ -41,7 +40,10 @@ public final class FlyingCreatureController {
         transform = creature.transform();
         sprite = creature.sprite();
         startWingAnimation(creature.animation(), wings, name);
-        ForestBounds flightArea = terrain.insetCircle(spriteRadius(creature.geometry(), name));
+        if (!(creature.geometry().width() > 0 && creature.geometry().height() > 0)) {
+            throw new IllegalStateException("Invalid creature dimensions: " + name);
+        }
+        ForestBounds flightArea = terrain.insetCircle(transform.scaledRectangleRadiusFromOrigin());
         flight = new CreatureFlight(flightArea, transform.x(), transform.y(), random);
         applyPose();
     }
@@ -52,8 +54,7 @@ public final class FlyingCreatureController {
     }
 
     private void applyPose() {
-        if (transform.x() != flight.x || transform.y() != flight.y) transform.setPosition(flight.x, flight.y);
-        if (transform.rotationRad() != flight.rotationRad) transform.setRotationRad(flight.rotationRad);
+        transform.setPose(flight.x, flight.y, flight.rotationRad);
         sprite.setFlip(flight.flip, false);
     }
 
@@ -64,21 +65,5 @@ public final class FlyingCreatureController {
         // The wings keep beating during a hover, independently of the flight clock.
         animation.play(wings.assetId(), wings.currentClip()).setLoop(true)
             .setFps(wings.fps() * AnimationSpeed.flyingCreatures());
-    }
-
-    private float spriteRadius(AuthoredGeometryFacade geometry, String name) {
-        float width = geometry.width(), height = geometry.height();
-        if (!(width > 0 && height > 0)) {
-            throw new IllegalStateException("Invalid creature dimensions: " + name);
-        }
-
-        // The farthest scaled corner bounds the sprite at every tilt, even with an off-center pivot.
-        float dx = scaledExtent(width, transform.originX(), transform.scaleX());
-        float dy = scaledExtent(height, transform.originY(), transform.scaleY());
-        return (float) Math.sqrt(dx * dx + dy * dy);
-    }
-
-    private static float scaledExtent(float size, float origin, float scale) {
-        return Math.max(Math.abs(origin), Math.abs(size - origin)) * Math.abs(scale);
     }
 }

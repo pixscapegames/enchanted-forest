@@ -1,6 +1,6 @@
 package games.pixscape.enchantedforest.forest;
 
-import com.badlogic.gdx.graphics.OrthographicCamera;
+import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 import games.pixscape.enchantedforest.forest.loot.LootSystem;
 import games.pixscape.enchantedforest.forest.mage.MageController;
@@ -22,7 +22,7 @@ final class ElfAppearanceController {
     private static final float SWITCH_TIME = .50f, DANCE_TIME = .80f;
 
     private final MagePose mage;
-    private final OrthographicCamera camera;
+    private final Rectangle visibleArea = new Rectangle();
     private final LayersAPI layers;
     private final int oakLayer, elfLayer;
     private final Vector2 feet = new Vector2(), trunk = new Vector2();
@@ -41,7 +41,6 @@ final class ElfAppearanceController {
     ElfAppearanceController(PixscapeEngine engine, MageController controller, LootSystem loot) {
         this.loot = loot;
         mage = controller.transform();
-        camera = engine.getCamera();
         layers = engine.api().layers();
         EntityRef oak = engine.api().entities().requireName("vieux_chene");
         EntityRef elves = engine.api().entities().requireName("elfes");
@@ -49,20 +48,18 @@ final class ElfAppearanceController {
         oakLayer = oak.renderOrder().layerIndex();
         elfLayer = elves.renderOrder().layerIndex();
 
-        // Footprint offsets are already world pixels, rotated around the owner's pivot.
-        trunkRadius = oak.spatial().footprintRadius();
-        trunk.set(oak.spatial().footprintOffsetX(), oak.spatial().footprintOffsetY())
-            .rotateRad(oak.transform().rotationRad()).add(oak.transform().x(), oak.transform().y());
-
+        if (!oak.spatial().center(trunk)) {
+            throw new IllegalStateException("Missing oak footprint");
+        }
+        trunkRadius = oak.spatial().resolvedOwner().spatial().footprintRadius();
         updateRadius();
 
         // The duo is static. Its center determines which side of the tree receives the gift.
         TransformFacade t = elves.transform();
-        t.localToWorld(elves.geometry().width() * .5f - t.originX(),
-            elves.geometry().height() * .5f - t.originY(), landing);
+        t.center(landing);
         // Inner palms in the shared opening pose (288 x 152, measured from bottom left).
-        t.localToWorld(98 - t.originX(), 49 - t.originY(), leftHand);
-        t.localToWorld(185 - t.originX(), 49 - t.originY(), rightHand);
+        t.imageToWorld(98, 49, leftHand);
+        t.imageToWorld(185, 49, rightHand);
 
         sprite = elves.sprite().setVisible(false);
         animation = elves.animation();
@@ -90,7 +87,8 @@ final class ElfAppearanceController {
     }
 
     private void updateRadius() {
-        float side = Math.min(camera.viewportWidth, camera.viewportHeight) * camera.zoom;
+        layers.visibleBounds(oakLayer, visibleArea);
+        float side = Math.min(visibleArea.width, visibleArea.height);
         if (side == shortSide) return;
         shortSide = side;
         float radius = RADIUS_FRACTION * side;
