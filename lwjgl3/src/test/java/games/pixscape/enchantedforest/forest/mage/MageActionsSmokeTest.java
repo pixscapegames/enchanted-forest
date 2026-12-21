@@ -424,7 +424,7 @@ public final class MageActionsSmokeTest extends ApplicationAdapter {
                 check(spell.halfLength() == (cyan.getXScale().getHighMin() + cyan.getXScale().getHighMax()) / 4f, "half length");
                 for (int pass = 0; pass < 4; pass++) {
                     boolean left = pass % 2 == 0;
-                    shots.directionDeg(token, 0, left);
+                    shots.mirroredX(token, left);
                     for (int i = 0; i < 4; i++) {
                         ScaledNumericValue angle = copy.getEmitters().get(i).getAngle();
                         sameCurve(original.getEmitters().get(i).getAngle(), angle, left);

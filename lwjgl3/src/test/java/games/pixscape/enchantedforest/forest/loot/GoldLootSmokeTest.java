@@ -182,7 +182,8 @@ public final class GoldLootSmokeTest extends ApplicationAdapter {
         Vector2 untouched = new Vector2(17, 29);
         check(!coordinates.hudAvailable() && !coordinates.worldToHud(mage.transform().layer(), x, y, untouched)
             && !coordinates.hudToWorld(mage.transform().layer(), x, y, untouched)
-            && !coordinates.hudToScreen(x, y, untouched) && untouched.x == 17 && untouched.y == 29,
+            && !coordinates.hudToScreen(x, y, untouched)
+            && !coordinates.screenToHud(x, y, untouched) && untouched.x == 17 && untouched.y == 29,
             "missing HUD never supplies stale coordinates");
         ActionsAPI actions = engine.api().actions();
         Vector2 probePoint = new Vector2();
@@ -205,6 +206,7 @@ public final class GoldLootSmokeTest extends ApplicationAdapter {
         int width = viewport.getScreenWidth();
         viewport.setScreenWidth(0);
         check(!coordinates.hudAvailable() && !coordinates.worldToHud(mage.transform().layer(), x, y, untouched)
+            && !coordinates.screenToHud(x, y, untouched)
             && untouched.x == 17 && untouched.y == 29, "collapsed HUD preserves output");
         loot.update(2);
         checkTotals(80, 0);
@@ -355,6 +357,8 @@ public final class GoldLootSmokeTest extends ApplicationAdapter {
                         "stage to world round trip");
                     check(coordinates.hudToScreen(stageX, stageY, point) && point.epsilonEquals(sx, sy, .005f),
                         "stage to logical screen");
+                    check(coordinates.screenToHud(point.x, point.y, point)
+                            && point.epsilonEquals(stageX, stageY, .005f), "screen to HUD including viewport bars");
                 }
             }
         } finally {

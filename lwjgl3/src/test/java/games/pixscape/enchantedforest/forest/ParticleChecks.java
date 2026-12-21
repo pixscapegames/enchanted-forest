@@ -34,17 +34,59 @@ final class ParticleChecks {
     }
 
     void run(float x, float y) {
-        checkTranslation(x, y);
-        checkPose(x, y);
+        destination.set(x, y);
         long before = allocated();
         actions.reserve(32);
         follow = actions.follow(destination);
         long preparation = allocated() - before;
         System.out.println("Particle action reserve and definition bytes " + preparation);
+        before = allocated();
+        long first = shots.playFollowing(follow);
+        long firstLaunch = allocated() - before;
+        System.out.println("First playFollowing bytes " + firstLaunch);
+        checkFollowing(first, x, y);
+        checkTranslation(x, y);
+        checkPose(x, y);
+        bursts(x, y, true);
+        bursts(x, y, false);
+    }
+
+    private void checkFollowing(long first, float x, float y) {
+        long second = shots.playFollowing(actions.follow(destination).offset(25, 0));
+        check(effect(first).getEmitters().first().getX() == x, "first position before publication");
+        check(effect(second).getEmitters().first().getX() == x + 25, "independent second position");
+        try {
+            shots.playFollowing(actions.follow(new Vector2(Float.NaN, y)));
+            throw new AssertionError("Invalid initial pose accepted");
+        } catch (IllegalStateException expected) {
+            check(shots.sync(first) && shots.sync(second), "failed start disturbed another follow");
+        }
+        frame();
+        shots.complete(first);
+        destination.set(x + 40, y);
+        check(!shots.sync(first) && shots.sync(second), "completion kept the wrong attachment");
+        frame();
+        check(shots.isActive(first) && effect(first).getEmitters().first().getX() == x, "draining trail moved");
+        check(effect(second).getEmitters().first().getX() == x + 65, "second emission stopped");
+        long timer = actions.start(shots, second, actions.delay(1));
+        shots.cancelFollow(second);
+        check(actions.isRunning(timer) && shots.isActive(second) && !shots.sync(second), "cancel affected playback");
+        shots.remove(second);
+        shots.remove(first);
+        frame();
+        long next = shots.playFollowing(follow);
+        shots.cancelFollow(second);
+        check(!shots.sync(second) && shots.sync(next), "stale follow survived reuse");
+        shots.remove(next);
+        frame();
+    }
+
+    private void bursts(float x, float y, boolean shortcut) {
         for (int pass = 0; pass < 66; pass++) {
-            measure(x, y);
+            measure(x, y, shortcut);
             if (pass < 2 || pass >= 64) {
-                System.out.println("Burst " + pass + " (12 shots) start, attach, sync x16, angle, controls, complete, remove "
+                String mode = shortcut ? "Following " : "Advanced ";
+                System.out.println(mode + "burst " + pass + " (12 shots) start, attach, sync x16, angle, controls, complete, remove "
                         + java.util.Arrays.toString(bytes));
             }
         }
@@ -163,23 +205,31 @@ final class ParticleChecks {
         return n;
     }
 
-    private void measure(float x, float y) {
+    private void measure(float x, float y, boolean shortcut) {
         java.util.Arrays.fill(bytes, 0);
         for (int i = 0; i < burst.length; i++) {
             long t = allocated();
-            long shot = burst[i] = shots.play(x, y);
+            long shot = burst[i] = shortcut ? shots.playFollowing(follow) : shots.play(x, y);
             long a = allocated();
-            long tracking = actions.start(shots, shot, follow);
+            long tracking = shortcut ? 0 : actions.start(shots, shot, follow);
             long b = allocated();
             for (int j = 0; j < 16; j++) {
                 destination.set(x + j, y + i);
-                check(actions.sync(tracking), "lost attachment");
+                check(shortcut ? shots.sync(shot) : actions.sync(tracking), "lost attachment");
             }
             long c = allocated();
-            shots.directionDeg(shot, 15, i % 2 == 0);
+            if (shortcut) {
+                shots.mirroredX(shot, i % 2 == 0);
+            } else {
+                shots.directionDeg(shot, 15, i % 2 == 0);
+            }
             long d = allocated();
             shots.set(shot, SIZE, 1.5f);
-            shots.set(shot, SPEED, .5f);
+            if (shortcut) {
+                shots.speed(shot, 1, .5f);
+            } else {
+                shots.set(shot, SPEED, .5f);
+            }
             shots.set(shot, RATE, .75f);
             shots.set(shot, 1, ALPHA, .75f);
             shots.tint(shot, 0xFFEECCFF);

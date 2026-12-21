@@ -78,7 +78,7 @@ public final class ParticleTour extends ApplicationAdapter {
             goal.set(x + 330, y + Math.min(frame, 60));
         } else {
             engine.api().coordinates().screenToWorld(engine.api().layers().requireIndex("air"),
-                    Gdx.input.getX(), Gdx.input.getY(), goal);
+                    Gdx.input.getX(), Gdx.graphics.getHeight() - Gdx.input.getY(), goal);
         }
         boolean boost = verify ? frame < 45 : Gdx.input.isKeyPressed(Input.Keys.SPACE);
         shots.set(curved, SIZE, boost ? 1.6f : 1);

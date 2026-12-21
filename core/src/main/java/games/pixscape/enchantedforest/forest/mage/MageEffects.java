@@ -36,7 +36,6 @@ public final class MageEffects {
     private static final float GROUND_OFFSET_Y = -16;
 
     private final LayersAPI layers;
-    private final ActionsAPI actions;
     private final AnimationsAPI.Effect vortex;
     private final ActionAnchor hand, feet, rear;
     private final ActionDefinition followHand, followFeet, followRear;
@@ -48,7 +47,6 @@ public final class MageEffects {
     int totalEmissions;
     private final int air, ground;
     private final Vector2 point = new Vector2();
-    private long trailFollow, starsFollow, wavesFollow, vortexFollow;
     private long trail, stars, waves;
 
     public interface SpellListener { void emitted(float x, float y, boolean left, float ageWithinUpdate); }
@@ -65,7 +63,7 @@ public final class MageEffects {
 
     MageEffects(PixscapeAPI api, EntityRef mage, MagePose transform) {
         layers = api.layers();
-        actions = api.actions();
+        ActionsAPI actions = api.actions();
         actions.reserve(8);
         hand = new ActionAnchor(transform);
         feet = new ActionAnchor(transform);
@@ -102,15 +100,14 @@ public final class MageEffects {
         }
         float back = TRAIL_BEHIND / (float) Math.sqrt(distance2);
         rear.at(transform.groundX() - dx * back, transform.groundY() + TRAIL_HEIGHT - dy * back);
-        if (!trails.isActive(trail)) {
-            trail = trails.play(0, 0);
-            trailFollow = actions.start(trails, trail, followRear);
+        if (trails.isActive(trail)) {
+            trails.sync(trail);
+        } else {
+            trail = trails.playFollowing(followRear);
         }
-        actions.sync(trailFollow);
     }
 
     void finishTrail() {
-        if (trail == 0) return;
         // Let existing particles fade while the next walk can start its own trail.
         trails.complete(trail);
         trail = 0;
@@ -120,7 +117,7 @@ public final class MageEffects {
         // A shot leaves the hand immediately. Its subsequent movement belongs to the effect.
         hand.imagePoint(HAND_X, HAND_Y, ART_WIDTH, ART_HEIGHT, dimensions, left).inLayer(layers, air, point);
         long token = projectiles.oneshot(point.x, point.y);
-        projectiles.directionDeg(token, 0, left);
+        projectiles.mirroredX(token, left);
         spells.add(token);
         totalEmissions++;
         if (spellListener != null) spellListener.emitted(point.x, point.y, left, ageWithinUpdate);
@@ -141,12 +138,9 @@ public final class MageEffects {
 
     void startIncantation() {
         stopIncantation();
-        // Reserve both emissions now. Their first anchors are set before world processing.
-        stars = starsSource.play(0, 0);
+        stars = starsSource.playFollowing(followHand);
         try {
-            starsFollow = actions.start(starsSource, stars, followHand);
-            waves = wavesSource.play(0, 0);
-            wavesFollow = actions.start(wavesSource, waves, followFeet);
+            waves = wavesSource.playFollowing(followFeet);
         } catch (RuntimeException | Error failure) {
             stopIncantation();
             throw failure;
@@ -158,32 +152,32 @@ public final class MageEffects {
         // Match AnimationSystem's frame duration at clip boundaries.
         int frame = (int) ((double) clipSeconds / (1f / fps)) % STARS_X.length;
         hand.imagePoint(STARS_X[frame], STARS_Y[frame], ART_WIDTH, ART_HEIGHT, dimensions, left);
-        if (!actions.sync(starsFollow) || !syncFeet(wavesFollow)) {
+        anchorFeet();
+        if (!starsSource.sync(stars) || !wavesSource.sync(waves)) {
             stopIncantation();
         }
     }
 
-    private boolean syncFeet(long tracking) {
+    private void anchorFeet() {
         feet.at(transform.groundX(), transform.groundY() + GROUND_OFFSET_Y);
-        return actions.sync(tracking);
     }
 
     int starsEntityId() { return starsSource.entityId(stars); }
     int wavesEntityId() { return wavesSource.entityId(waves); }
 
     void stopIncantation() {
-        if (stars != 0) starsSource.remove(stars);
-        if (waves != 0) wavesSource.remove(waves);
+        starsSource.remove(stars);
+        wavesSource.remove(waves);
         stars = waves = 0;
     }
 
     void startVortex() {
-        vortexFollow = vortex.start(followFeet);
+        vortex.start(followFeet);
     }
 
     void updateVortex(float clipSeconds) {
-        if (vortexFollow == 0) return;
-        if (syncFeet(vortexFollow)) {
+        anchorFeet();
+        if (vortex.sync()) {
             vortex.time(clipSeconds);
         } else {
             stopVortex();
@@ -195,7 +189,6 @@ public final class MageEffects {
 
     void stopVortex() {
         vortex.stop();
-        vortexFollow = 0;
     }
 
     void dispose() {
