@@ -10,6 +10,7 @@ import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.PixmapIO;
 import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.ScreenUtils;
 import games.pixscape.runtime.api.AnimationDefinition;
 import games.pixscape.runtime.api.EntityRef;
@@ -259,16 +260,17 @@ public final class MonsterGroupSmokeTest extends ApplicationAdapter {
         }
     }
 
-    // Values captured after eight scheduled appearances with the EF4a seeds.
+    // Before spawn six, slots 1 and 2 strike together. Recoil from the closer slot 2
+    // changes the camera, subsequent spawn sites and which actors start new attacks.
     private void checkRoster() {
-        checkSlot(0, 0.95714283f, 3, 1560.6132f, 5239.148f, 9206555571820408902L, 8700128001594650919L);
+        checkSlot(0, 0.95714283f, 3, 1560.6132f, 5239.148f, 9206555571820408902L, 5710971524215971317L);
         checkSlot(1, 0.9285714f, 1, 1831.5658f, 5601.1147f, 5638355525037572716L, -6331332014169934296L);
-        checkSlot(2, 0.9f, 0, 1883.9146f, 5279.2725f, -4757814312888686439L, -2249736436106789881L);
+        checkSlot(2, 0.9f, 0, 1883.9146f, 5279.2725f, -4757814312888686439L, 8092817961886228830L);
         checkSlot(3, 1.0142857f, 1, 1454.5472f, 5441.3765f, -6047975427650348980L, -2321477295951159382L);
         checkSlot(4, 1.0428572f, 2, 1022.60767f, 5141.8076f, -4677579939927678716L, 1664021230046675486L);
-        checkSlot(5, 0.98571426f, 2, 1347.6691f, 5081.4434f, -7341833430528712224L, 1667326196480043742L);
-        checkSlot(6, 1.0714285f, 3, 1678.2161f, 5045.1113f, -2966135334760526807L, 2027567696630973606L);
-        checkSlot(7, 1.1f, 0, 2040.8379f, 5150.323f, 2353514451644468559L, 2030872667359309159L);
+        checkSlot(5, 0.98571426f, 2, 1341.8911f, 5128.3477f, -7341833430528712224L, 1667326196480043742L);
+        checkSlot(6, 1.0714285f, 3, 1981.9165f, 5146.04f, -7695453988936155714L, 2027567696630973606L);
+        checkSlot(7, 1.1f, 0, 2314.1853f, 5149.7773f, 2353514451644468559L, 2030872667359309159L);
     }
 
     private void checkSlot(int index, float size, int sector, float x, float y, long siteDraw, long attackDraw) {
@@ -322,26 +324,120 @@ public final class MonsterGroupSmokeTest extends ApplicationAdapter {
         publish();
         check(group.spawned == 2 && count() == 2 && b.spawnCount == 1, "a long step cannot burst-spawn");
 
-        checkOrder(a, b, false, false);
-        checkOrder(a, b, true, false);
-        checkOrder(a, b, false, true);
-        checkOrder(a, b, true, true);
+        for (boolean reverse : new boolean[]{false, true}) {
+            checkOrder(reverse, false, 100, 13.8843f);
+            checkOrder(reverse, false, 80, -13.8843f);
+            checkOrder(reverse, true, 65, 13.8843f);
+            checkCompetingJets(reverse);
+            checkChantEnd(reverse);
+        }
         checkRemovalAndReload(a, b);
     }
 
-    private void checkOrder(MonsterController a, MonsterController b, boolean reverse, boolean spin) {
+    private void resetCombat() {
         mageController.cancelAction();
         mageController.transform().setPosition(4000, 4000);
         mageController.update(0, RIGHT, 0);
-        int hp = mageController.health();
+        try {
+            java.lang.reflect.Field health = MageController.class.getDeclaredField("health");
+            health.setAccessible(true);
+            health.setInt(mageController, 10);
+            java.lang.reflect.Field cooldown = MonsterController.class.getDeclaredField("rotationHitCooldown");
+            cooldown.setAccessible(true);
+            cooldown.setFloat(group.monsters[0], 0);
+            cooldown.setFloat(group.monsters[1], 0);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    private void checkOrder(boolean reverse, boolean spin, float spiderX, float expectedRecoil) {
+        MonsterController a = group.monsters[0], b = group.monsters[1];
+        resetCombat();
         stageAttack(0, spin ? 4 - a.brain.attackRange : -100, 101, 8f / 12);
-        stageAttack(1, spin ? 65 : 100, 202, spin ? 0 : 1);
+        stageAttack(1, spiderX, 202, spin ? 0 : 1);
         mageController.update(.01f, 0, spin ? MageActions.ROTATION : 0);
         follow.follow();
         mageController.syncEffects();
-        check(mageController.rotationContactActive() == spin, "rotation is active before the first hit");
+        check(mageController.rotationContactActive() == spin, "same offensive window before traversal");
+        float start = mageController.transform().x();
+        updatePair(reverse);
+        check(mageController.health() == 9 && !mageController.rotationContactActive(),
+            "a single hit interrupts the mage after contacts");
+        check(mageController.transform().x() == start, "recoil waits for the next mage step");
+        check(a.brain.attackVariant == 1 && Math.abs(a.brain.attackDelay - .40185f) < .00001f
+            && b.brain.attackVariant == 0 && Math.abs(b.brain.attackDelay - .51379f) < .00001f,
+            "attack draws stay attached to their actors");
+        publish();
+        mageController.update(.01f, 0, 0);
+        float recoil = mageController.transform().x() - start;
+        String result = (reverse ? "BA" : "AB") + " spin=" + spin + " spiderX=" + spiderX
+            + " mageHP=" + mageController.health() + " recoil=" + recoil
+            + " spider=" + b.brain.state + "/" + b.brain.health;
+        System.out.println("Combat " + result);
+        check(a.brain.attackImpact && a.brain.health == 3, "A strikes in both orders");
+        if (spin) {
+            check(b.brain.state == MonsterBrain.State.HURT && b.brain.health == 2,
+                "rotation reaches B before the mage is interrupted: " + result);
+        } else {
+            check(b.brain.attackImpact && b.brain.health == 3, "both attacks reach their marker");
+        }
+        check(Math.abs(recoil - expectedRecoil) < .001f, "unexpected recoil: " + result);
 
-        // Only evaluation order changes. Each body keeps its own position, size and random stream.
+        // Remove invulnerability so it cannot hide a replayed losing strike.
+        mageController.cancelAction();
+        group.update(0);
+        updatePair(reverse);
+        check(mageController.health() == 9 && !a.brain.attackImpact && !b.brain.attackImpact,
+            "neither strike carries over to another step");
+    }
+
+    private void checkCompetingJets(boolean reverse) {
+        MonsterController a = group.monsters[0], b = group.monsters[1];
+        resetCombat();
+        stageAttack(0, -60, 101, 8f / 12);
+        stageAttack(1, 100, 202, 1);
+        follow.follow();
+        int hits = a.acceptedHits;
+        a.emitted(a.brain.x, a.brain.y + 70, true, 0);
+        Array<?> shots = (Array<?>) field(a, "shots");
+        Object older = shots.first();
+        a.emitted(a.brain.x, a.brain.y + 70, true, 0);
+        updatePair(reverse);
+        check(a.activeShots() == 1 && shots.first() == older && a.acceptedHits == hits + 1,
+            "only the newest overlapping jet is consumed");
+        check(a.brain.state == MonsterBrain.State.HURT && a.brain.health == 2 && !a.brain.attackImpact,
+            "the jet interrupts the closer attacker");
+        check(b.brain.attackImpact && mageController.health() == 9, "the other swing still lands");
+        float start = mageController.transform().x();
+        mageController.update(.01f, 0, 0);
+        check(mageController.transform().x() < start, "only the surviving strike from the right applies recoil");
+        SpellCalibration spell = mageController.effects().spell;
+        group.update(spell.life + spell.emission);
+        check(a.activeShots() == 0 && a.acceptedHits == hits + 1, "the older jet expires during hurt");
+    }
+
+    private void checkChantEnd(boolean reverse) {
+        resetCombat();
+        mageController.update(4.995f, 0, MageActions.INCANTATION);
+        stageAttack(0, -100, 101, 8f / 12);
+        stageAttack(1, 100, 202, 1);
+        mageController.update(.01f, 0, MageActions.INCANTATION);
+        mageController.syncEffects();
+        float held = mageController.incantationStep();
+        check(held > 0 && held < .01f, "the chant expires during this step");
+        updatePair(reverse);
+        for (int i = 0; i < 2; i++) {
+            MonsterBrain brain = group.monsters[i].brain;
+            check(!brain.attackImpact && brain.state == MonsterBrain.State.CHASE && brain.elapsed == 0,
+                "each actor processes the held interval before resuming pursuit");
+        }
+        check(mageController.health() == 10, "the chant interrupted both attacks");
+    }
+
+    private void updatePair(boolean reverse) {
+        MonsterController a = group.monsters[0], b = group.monsters[1];
+        // Permute only the traversal, after input, placement, emission and random seeding.
         if (reverse) {
             group.monsters[0] = b;
             group.monsters[1] = a;
@@ -352,25 +448,11 @@ public final class MonsterGroupSmokeTest extends ApplicationAdapter {
             group.monsters[0] = a;
             group.monsters[1] = b;
         }
-        check(mageController.health() == hp - 1 && !mageController.rotationContactActive(),
-            "the first incoming hit interrupts rotation and locks further damage");
-        check(a.brain.health == 3 && b.brain.health == (spin && reverse ? 2 : 3),
-            "only a spider evaluated before the interrupter receives rotation damage");
-        check(a.brain.attackVariant == 1 && Math.abs(a.brain.attackDelay - .40185f) < .00001f
-            && b.brain.attackVariant == 0 && Math.abs(b.brain.attackDelay - .51379f) < .00001f,
-            "attack draws stay attached to their actors");
-        publish();
-        float start = mageController.transform().x();
-        mageController.update(.01f, 0, 0);
-        float recoil = mageController.transform().x() - start;
-        float expected = reverse && !spin ? -13.8843f : 13.8843f;
-        check(Math.abs(recoil - expected) < .001f, "first hit selects the mage's recoil direction");
     }
 
     private void stageAttack(int index, float offset, long seed, float duration) {
         MonsterBrain brain = placeEnemy(index, offset, 0);
         brain.state = MonsterBrain.State.CHASE;
-        brain.left = offset > 0;
         brain.attackRandom.setSeed(seed);
         if (duration == 0) return;
         brain.update(.001f, mageController.transform().groundX(), mageController.transform().groundY(), follow.bounds);
@@ -637,7 +719,7 @@ public final class MonsterGroupSmokeTest extends ApplicationAdapter {
             float baseRadius = 0, baseRange = 0;
             for (float size : new float[]{1f, .9f, 1.1f}) {
                 member.copyPlacement(size, prediction);
-                MonsterController actor = new MonsterController(engine, mageController, follow.bounds, group, size, 0, prepared);
+                MonsterController actor = new MonsterController(engine, mageController, follow.bounds, group, 0, size, 0, prepared);
                 try {
                     check(actor.spawnNow(), "size probe spawns on the actor layer");
                     engine.update(0);

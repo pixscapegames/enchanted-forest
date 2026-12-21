@@ -22,7 +22,7 @@ final class MonsterController implements MageEffects.SpellListener, MonsterSpawn
     private final MonsterGroup group;
     final float size;
     final MonsterKind kind;
-    private final int preferredSide;
+    private final int slot, preferredSide;
     float spawnX, spawnY;
     private final EntityRef mage;
     private final MageController mageController;
@@ -57,7 +57,7 @@ final class MonsterController implements MageEffects.SpellListener, MonsterSpawn
     int spawnCount, acceptedHits, rotationHits;
 
     MonsterController(PixscapeEngine engine, MageController mageController, ForestBounds background) {
-        this(engine, mageController, background, null, 1, 0, prepareSolo(engine));
+        this(engine, mageController, background, null, 0, 1, 0, prepareSolo(engine));
     }
 
     private static PreparedMonster prepareSolo(PixscapeEngine engine) {
@@ -66,10 +66,11 @@ final class MonsterController implements MageEffects.SpellListener, MonsterSpawn
     }
 
     MonsterController(PixscapeEngine engine, MageController mageController, ForestBounds background,
-            MonsterGroup group, float size, int preferredSide, PreparedMonster prepared) {
+            MonsterGroup group, int slot, float size, int preferredSide, PreparedMonster prepared) {
         // Each listener sweeps its own jet, even when one cast reaches the entire group.
         flights.fill(1);
         this.group = group;
+        this.slot = slot;
         this.size = size;
         this.preferredSide = preferredSide;
         this.prepared = prepared;
@@ -121,12 +122,14 @@ final class MonsterController implements MageEffects.SpellListener, MonsterSpawn
         if (group == null && brain.spawnDue()) trySpawn();
         updateTilt(worldSeconds * rate);
 
-        // A hit can interrupt this actor's swing or the mage's action for later actors.
+        // Resolve incoming hits first. A wound cancels this actor's pending swing.
         advanceShots(worldSeconds, oldX, oldY, wasTouchable);
         if (wasTouchable && brain.touchable()) checkStaff();
         if (wasTouchable && brain.touchable()) checkRotation(oldX, oldY);
         if (brain.attackImpact && brain.touchable()) {
-            mageController.receiveHit(targetX - brain.x, targetY - brain.y);
+            float dx = targetX - brain.x, dy = targetY - brain.y;
+            if (group == null) mageController.receiveHit(dx, dy);
+            else group.considerStrike(slot, dx, dy);
         }
 
         if (brain.state == MonsterBrain.State.DONE) finishDisappearance();

@@ -1,7 +1,6 @@
 package games.pixscape.enchantedforest;
 
 import java.util.Random;
-import games.pixscape.runtime.api.EntityRef;
 import games.pixscape.runtime.engine.PixscapeEngine;
 
 /** Alternating monster/spider actors, one scene-owned schedule and one spell listener. */
@@ -10,11 +9,16 @@ final class MonsterGroup implements MageEffects.SpellListener {
     static final float SPAWN_INTERVAL = MonsterBrain.SPAWN_DELAY, MIN_SIZE = .9f, MAX_SIZE = 1.1f;
     final MonsterController[] monsters = new MonsterController[COUNT];
     private final MageEffects effects;
-    private final EntityRef mage;
+    private final MageController mage;
     private float remaining = SPAWN_INTERVAL;
     private boolean disposed;
     int spawned; // Scheduled successes, including actors that have since disappeared.
     private GoldLootSystem loot;
+
+    // One pending strike for the current step. Slots are fixed even if traversal changes.
+    private int attackerSlot;
+    private float nearestDistance2, strikeX, strikeY;
+
     void setLoot(GoldLootSystem loot) { this.loot = loot; }
     void disappeared(float x, float y) {
         if (loot != null) { loot.drop(x, y); }
@@ -26,7 +30,7 @@ final class MonsterGroup implements MageEffects.SpellListener {
 
     MonsterGroup(PixscapeEngine engine, MageController mage, ForestBounds background, Random random) {
         effects = mage.effects();
-        this.mage = mage.actor();
+        this.mage = mage;
         MonsterController.removePreviews(engine);
         int[] sides = new int[COUNT], sizes = new int[COUNT];
         for (int i = 0; i < COUNT; i++) { sides[i] = i % 4; sizes[i] = i; }
@@ -39,21 +43,35 @@ final class MonsterGroup implements MageEffects.SpellListener {
         for (int i = 0; i < COUNT; i++) {
             float size = MIN_SIZE + (MAX_SIZE - MIN_SIZE) * sizes[i] / (COUNT - 1);
             PreparedMonster type = i % 2 == 0 ? monster : spider;
-            monsters[i] = new MonsterController(engine, mage, background, this, size, sides[i], type);
+            monsters[i] = new MonsterController(engine, mage, background, this, i, size, sides[i], type);
         }
         effects.setSpellListener(this);
     }
 
     void update(float dt) {
         if (disposed) return;
-        if (!mage.exists()) {
+        if (!mage.actor().exists()) {
             dispose();
             return;
         }
         if (dt <= 0) return;
-        // Slot order determines which attack can interrupt the mage first.
+
+        // Keep the mage's attack windows intact until every target has resolved its contacts.
+        attackerSlot = COUNT;
+        nearestDistance2 = Float.POSITIVE_INFINITY;
         for (int i = 0; i < spawned; i++) monsters[i].update(dt);
+        if (attackerSlot != COUNT) mage.receiveHit(strikeX, strikeY);
         tryNextSpawn(dt);
+    }
+
+    void considerStrike(int slot, float dx, float dy) {
+        float distance2 = dx * dx + dy * dy;
+        if (distance2 < nearestDistance2 || (distance2 == nearestDistance2 && slot < attackerSlot)) {
+            nearestDistance2 = distance2;
+            attackerSlot = slot;
+            strikeX = dx;
+            strikeY = dy;
+        }
     }
 
     private void tryNextSpawn(float dt) {
