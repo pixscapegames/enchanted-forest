@@ -9,6 +9,7 @@ import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.PixmapIO;
+import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.ScreenUtils;
@@ -735,6 +736,7 @@ public final class MonsterGroupSmokeTest extends ApplicationAdapter {
             for (float size : new float[]{1f, .9f, 1.1f}) {
                 member.copyPlacement(size, prediction);
                 MonsterController actor = new MonsterController(engine, mageController, terrain, group, 0, size, 0, prepared);
+                spawnRandom(actor).setSeed(64118);
                 try {
                     check(actor.spawnNow(), "size probe spawns on the actor layer");
                     engine.update(0);
@@ -779,7 +781,18 @@ public final class MonsterGroupSmokeTest extends ApplicationAdapter {
         check(Math.abs(owner.spatial().footprintOffsetX() - p.footprintOffsetX * size) < .001f
             && Math.abs(owner.spatial().footprintOffsetY() - p.footprintOffsetY * size) < .001f
             && Math.abs(owner.spatial().footprintRadius() - p.footprintRadius * size) < .001f,
-            "the game applies the requested size once to authored Spatial lengths");
+            "the factory applies the requested size once to authored Spatial lengths");
+        // Placement uses the affine rotation. Live Spatial uses LibGDX's sine table.
+        Vector2 feet = new Vector2();
+        check(p.footprintCenter(size, feet) && feet.add(x, y).dst(actor.brain.x, actor.brain.y) < .002f,
+            "prepared feet predict the gameplay contact");
+        float dx = p.footprintOffsetX * size, dy = p.footprintOffsetY * size;
+        float c = MathUtils.cos(p.ownerRotationRad), s = MathUtils.sin(p.ownerRotationRad);
+        float centerX = world.x + dx * c - dy * s;
+        float centerY = world.y + dx * s + dy * c;
+        check(visual.spatial().center(world) && world.x == centerX && world.y == centerY,
+            "published center uses the scaled offsets in the owner's frame");
+        System.out.println(actor.kind + " size=" + size + " feet=" + feet + " spatial=" + world);
         for (int i = 0; i < 4; i++) {
             float u = ((i & 1) == 0 ? 0 : p.width) - p.originX;
             float v = ((i & 2) == 0 ? 0 : p.height) - p.originY;

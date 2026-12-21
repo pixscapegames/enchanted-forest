@@ -77,7 +77,7 @@ final class MageAnimations {
         if (pivot) {
             int last = def.defaultClipInfo().frameCount() - 1;
             int frame = Math.min((int) (motion.pivotTime * def.fps()), last);
-            showFrame(motion.reverse ? last - frame : frame, def.fps());
+            animation.setLocalFrame(motion.reverse ? last - frame : frame);
         }
     }
 
@@ -108,13 +108,12 @@ final class MageAnimations {
     void showAction(Action action, float worldSeconds) {
         float time = action == Action.ROTATION ? MageActions.rotationTime(worldSeconds) : worldSeconds;
         float clipSeconds = time * AnimationSpeed.mage();
-        if (action == Action.STAFF) showFrame((int) (clipSeconds * staff.fps()), staff.fps());
-        else animation.setStateTime(clipSeconds);
-    }
-
-    private void showFrame(int frame, float fps) {
-        // Sample inside the frame. A rounded 1/fps can select the previous frame at its boundary.
-        animation.setStateTime((frame + .25f) / fps);
+        if (action == Action.STAFF) {
+            int last = staff.defaultClipInfo().frameCount() - 1;
+            animation.setLocalFrame(Math.min((int) (clipSeconds * staff.fps()), last));
+        } else {
+            animation.setStateTime(clipSeconds);
+        }
     }
 
     void startHurt(boolean left) {

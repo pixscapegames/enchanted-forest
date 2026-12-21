@@ -63,8 +63,4 @@ final class PreparedMonster {
     AnimationDefinition clip(State state, int variant) {
         return state == ATTACK ? attacks[variant] : clips[state.ordinal()];
     }
-
-    float duration(State state, int variant) {
-        return state == ATTACK ? attackDurations[variant] : durations[state.ordinal()];
-    }
 }

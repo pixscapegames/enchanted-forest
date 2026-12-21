@@ -49,7 +49,6 @@ final class MonsterController implements MageEffects.SpellListener, MonsterSpawn
     private QuadDeformFacade visualQuad;
     private final float[] bodyBox = new float[4];
     private boolean bodyReady;
-    private int appliedRevision = -1;
     private final Array<Flight> shots = new Array<>(1);
     private final Pool<Flight> flights = new Pool<Flight>(1) {
         @Override
@@ -264,7 +263,8 @@ final class MonsterController implements MageEffects.SpellListener, MonsterSpawn
     }
 
     private void appear(float x, float y) {
-        instance = prepared.factory.spawn(x - geometry.footX, y - geometry.footY, actorLayer);
+        instance = prepared.factory.spawnScaled(x - geometry.footX, y - geometry.footY,
+            actorLayer, size, GameObjectFactory.Footprints.SCALE_AUTHORED);
         try {
             bindVisualAndFootprint();
             brain.spawn(x, y, targetX);
@@ -280,8 +280,6 @@ final class MonsterController implements MageEffects.SpellListener, MonsterSpawn
     }
 
     private void bindVisualAndFootprint() {
-        TransformFacade rootTransform = instance.root().transform();
-        rootTransform.setScale(rootTransform.scaleX() * size, rootTransform.scaleY() * size);
         visual = instance.requireMember(kind.member);
         visualQuad = visual.quadDeform();
         tilt = new MonsterTilt(geometry.width, geometry.height,
@@ -289,13 +287,8 @@ final class MonsterController implements MageEffects.SpellListener, MonsterSpawn
             geometry.scaleX, geometry.scaleY, new float[]{visualQuad.bottomLeftX(), visualQuad.bottomLeftY(),
                 visualQuad.bottomRightX(), visualQuad.bottomRightY(), visualQuad.topRightX(), visualQuad.topRightY(),
                 visualQuad.topLeftX(), visualQuad.topLeftY()});
-        EntityRef owner = visual.spatial().resolvedOwner();
-        if (owner == null) {
+        if (visual.spatial().resolvedOwner() == null) {
             visual.spatial().addFootprint().setFootprint(geometry.footprintX, geometry.footprintY, geometry.radius);
-        } else if (size != 1) {
-            SpatialEntityFacade footprint = owner.spatial();
-            footprint.setFootprint(footprint.footprintOffsetX() * size,
-                footprint.footprintOffsetY() * size, footprint.footprintRadius() * size);
         }
     }
 
@@ -317,19 +310,9 @@ final class MonsterController implements MageEffects.SpellListener, MonsterSpawn
     }
 
     private void applyAnimation() {
-        boolean looping = brain.state.loops();
-        if (appliedRevision != brain.revision) {
-            AnimationDefinition clip = prepared.clip(brain.state, brain.attackVariant);
-            visual.animation().play(clip.assetId(), clip.currentClip()).setLoop(looping).pause();
-            appliedRevision = brain.revision;
-        }
-        // Hold the final image during recovery. The brain owns the playback clock.
-        float time = brain.elapsed;
-        if (!looping) {
-            float duration = prepared.duration(brain.state, brain.attackVariant);
-            time = Math.min(time, duration - .0001f);
-        }
-        visual.animation().setStateTime(time);
+        AnimationDefinition clip = prepared.clip(brain.state, brain.attackVariant);
+        visual.animation().sampleClip(clip.assetId(), clip.currentClip(), brain.elapsed,
+            brain.state.loops() ? AnimationFacade.Playback.LOOP : AnimationFacade.Playback.HOLD_LAST);
         // Authored images face left.
         visual.sprite().setFlip(!brain.left, false);
     }
@@ -362,7 +345,6 @@ final class MonsterController implements MageEffects.SpellListener, MonsterSpawn
         visual = null;
         tilt = null;
         visualQuad = null;
-        appliedRevision = -1;
     }
 
     void dispose() {
