@@ -13,7 +13,15 @@ final class MonsterBrain {
     static final int IDLE_REPETITIONS = 2;
     static final int MAX_HEALTH = 3;
     static final float HIT_RECOIL = 45f, STAFF_RECOIL = 65f, HIT_RECOIL_SECONDS = .18f;
-    enum State { WAITING, APPEARING, CHASE, IDLE, ANGER, ATTACK, HURT, DEAD, DISAPPEARING, DONE }
+    private static final float FACING_TOLERANCE = 5f;
+
+    enum State {
+        WAITING, APPEARING, CHASE, IDLE, ANGER, ATTACK, HURT, DEAD, DISAPPEARING, DONE;
+
+        boolean loops() { return this == CHASE || this == IDLE; }
+        boolean freezesTilt() { return this == HURT || this == DEAD || this == DISAPPEARING; }
+    }
+
     State state = State.WAITING;
     float x, y, elapsed, wait, retry, movedX, movedY;
     final float attackRange;
@@ -24,10 +32,10 @@ final class MonsterBrain {
     float attackDelay;
     boolean left, zigzag, blocked;
     boolean attackImpact;
-    private boolean attackDelivered;
+    private boolean strikeAttempted;
     int health = MAX_HEALTH;
     private float recoilX, recoilY, recoilDistance;
-    private int side = 1;
+    private int side;
     int revision;
 
     MonsterBrain(float appears, float attack, float attack2, float hurt, float disappears, float idle, float anger, float attackRange) {
@@ -43,8 +51,7 @@ final class MonsterBrain {
     void spawn(float x, float y, float targetX) {
         if (state != State.WAITING) return;
         this.x = x; this.y = y;
-        side = targetX < x ? -1 : 1;
-        left = side < 0;
+        left = targetX < x;
         enter(State.APPEARING);
     }
 
@@ -52,7 +59,6 @@ final class MonsterBrain {
     void abortSpawn() {
         if (state != State.APPEARING) return;
         x = y = 0;
-        side = 1;
         left = false;
         enter(State.WAITING);
     }
@@ -74,112 +80,175 @@ final class MonsterBrain {
         enter(State.HURT);
         return true;
     }
-    void cancel() { enter(State.DONE); }
-    private void enter(State next) { state = next; elapsed = 0; revision++; }
 
-    void update(float dt, float targetX, float targetY, ForestBounds bounds) {
-        update(dt, targetX, targetY, bounds, false);
+    void cancel() {
+        attackImpact = false;
+        enter(State.DONE);
     }
-    void update(float dt, float targetX, float targetY, ForestBounds bounds, boolean heldByMagic) {
+
+    private void enter(State next) {
+        state = next;
+        elapsed = 0;
+        revision++; // Even two consecutive swings of the same kind restart their clip.
+    }
+
+    void update(float seconds, float targetX, float targetY, ForestBounds bounds) {
+        update(seconds, targetX, targetY, bounds, false);
+    }
+
+    /** Waiting uses world seconds. All active states use clip seconds. */
+    void update(float seconds, float targetX, float targetY, ForestBounds bounds, boolean heldByMagic) {
         movedX = movedY = 0;
         attackImpact = false;
         blocked = false;
-        if (dt <= 0 || state == State.DONE) return;
-        if (state == State.WAITING) { wait += dt; retry -= dt; return; }
-        elapsed += dt;
-        // At most one animation transition per update: hurt/disappear each get a visible start
-        // and their full authored duration, even after a stalled render frame.
-        float dx = targetX - x, dy = targetY - y;
-        float distance = (float) Math.sqrt(dx * dx + dy * dy);
-        if (state == State.APPEARING) {
-            if (elapsed >= appears) enter(heldByMagic || distance > PURSUIT_DISTANCE ? State.IDLE : State.CHASE);
+        if (seconds <= 0 || state == State.DONE) return;
+        if (state == State.WAITING) {
+            wait += seconds;
+            retry -= seconds;
             return;
         }
-        if (state == State.HURT) {
-            float before = recoilProgress(elapsed - dt), after = recoilProgress(elapsed);
-            float step = recoilDistance * (after - before);
-            float mx = recoilX * step, my = recoilY * step;
-            float fraction = bounds.allowedFraction(x, y, mx, my);
-            x += mx * fraction; y += my * fraction;
-            if (elapsed >= hurt) enter(health == 0 ? (death > 0 ? State.DEAD : State.DISAPPEARING)
-                : heldByMagic || Math.hypot(targetX - x, targetY - y) > PURSUIT_DISTANCE ? State.IDLE : State.CHASE);
-            return;
+
+        // Advance at most one state per call. Each death pose gets its full duration.
+        elapsed += seconds;
+        switch (state) {
+            case HURT:
+                updateHurt(seconds, targetX, targetY, bounds, heldByMagic);
+                return;
+            case DEAD:
+                if (elapsed >= death) enter(State.DISAPPEARING);
+                return;
+            case DISAPPEARING:
+                if (elapsed >= disappears) enter(State.DONE);
+                return;
+            default:
+                respondToMage(seconds, targetX, targetY, bounds, heldByMagic);
         }
-        if (state == State.DEAD) { if (elapsed >= death) enter(State.DISAPPEARING); return; }
-        if (state == State.DISAPPEARING) { if (elapsed >= disappears) enter(State.DONE); return; }
-        if (heldByMagic || distance > PURSUIT_DISTANCE) {
-            if (state == State.IDLE) {
-                if (elapsed >= idle * IDLE_REPETITIONS) enter(State.ANGER);
-            } else if (state == State.ANGER) {
-                if (elapsed >= anger) enter(State.IDLE);
-            } else {
-                zigzag = false;
-                enter(State.IDLE);
-            }
-            return;
-        }
-        if (state == State.IDLE || state == State.ANGER) { enter(State.CHASE); return; }
-        if (state == State.ATTACK) {
-            float attack = attacks[attackVariant];
-            // Strike on the middle frame, once per swing. Moving away can dodge it.
-            if (!attackDelivered && elapsed >= attack * .5f) {
-                attackDelivered = true;
-                attackImpact = distance <= attackRange + ATTACK_EXIT_MARGIN
-                    && (left ? dx <= 5 : dx >= -5);
-            }
-            if (elapsed >= attack + attackDelay) {
-                if (distance > attackRange + ATTACK_EXIT_MARGIN) enter(State.CHASE);
-                else beginAttack(dx);
-            }
-            return;
-        }
-        if (distance <= attackRange + .01f) { beginAttack(dx); return; }
-        if (zigzag && Math.abs(dy) < MAX_SLOPE * Math.abs(dx) * .85f) zigzag = false;
-        if (!zigzag && Math.abs(dy) > MAX_SLOPE * Math.abs(dx)) {
-            zigzag = true;
-            side = Math.abs(dx) > TURN_HYSTERESIS ? (dx < 0 ? -1 : 1)
-                : bounds.maxX - x >= x - bounds.minX ? 1 : -1;
-        }
-        float vx, vy;
-        if (zigzag) {
-            if (x >= targetX + CORRIDOR_HALF_WIDTH + TURN_HYSTERESIS) side = -1;
-            else if (x <= targetX - CORRIDOR_HALF_WIDTH - TURN_HYSTERESIS) side = 1;
-            if (!bounds.contains(x + side * .1f, y)) side = -side;
-            vx = side;
-            vy = Math.signum(dy) * MAX_SLOPE;
-        } else {
-            vx = dx / distance; vy = dy / distance;
-            side = vx < 0 ? -1 : 1;
-        }
-        float norm = (float) Math.sqrt(vx * vx + vy * vy);
-        vx /= norm; vy /= norm;
-        float travel = SPEED * dt;
-        // Stop at the first contact with attack range only if this actual heading intersects
-        // it. Oblique zigzag legs otherwise retain full speed, including corridor crossings.
-        // Keep one heading per update; averaging a turn could create a net vertical movement.
-        float along = dx * vx + dy * vy;
-        float perpendicular2 = Math.max(0, distance * distance - along * along);
-        if (along > 0 && perpendicular2 <= attackRange * attackRange) {
-            float contact = along - (float) Math.sqrt(attackRange * attackRange - perpendicular2);
-            travel = Math.min(travel, Math.max(0, contact));
-        }
-        float mx = vx * travel, my = vy * travel;
-        float fraction = bounds.allowedFraction(x, y, mx, my);
-        movedX = mx * fraction; movedY = my * fraction;
-        if (Math.abs(movedX) > .001f) {
-            x += movedX; y += movedY; left = movedX < 0;
-        } else { movedX = movedY = 0; blocked = true; }
     }
+
+    private void updateHurt(float seconds, float targetX, float targetY, ForestBounds bounds, boolean heldByMagic) {
+        float step = recoilDistance * (recoilProgress(elapsed) - recoilProgress(elapsed - seconds));
+        float mx = recoilX * step, my = recoilY * step;
+        float fraction = bounds.allowedFraction(x, y, mx, my);
+        x += mx * fraction;
+        y += my * fraction;
+
+        if (elapsed < hurt) return;
+        if (health == 0) {
+            enter(death > 0 ? State.DEAD : State.DISAPPEARING);
+            return;
+        }
+        // Recovery uses the distance after recoil.
+        boolean tooFar = Math.hypot(targetX - x, targetY - y) > PURSUIT_DISTANCE;
+        enter(heldByMagic || tooFar ? State.IDLE : State.CHASE);
+    }
+
     private float recoilProgress(float time) {
         float t = Math.max(0, Math.min(1, time / HIT_RECOIL_SECONDS));
         return t * (2 - t);
     }
+
+    private void respondToMage(float seconds, float targetX, float targetY, ForestBounds bounds, boolean heldByMagic) {
+        float dx = targetX - x, dy = targetY - y;
+        float distance = (float) Math.sqrt(dx * dx + dy * dy);
+        boolean idleRequired = heldByMagic || distance > PURSUIT_DISTANCE;
+        if (state == State.APPEARING) {
+            if (elapsed >= appears) enter(idleRequired ? State.IDLE : State.CHASE);
+        } else if (idleRequired) {
+            updateIdle();
+        } else if (state == State.IDLE || state == State.ANGER) {
+            enter(State.CHASE);
+        } else if (state == State.ATTACK) {
+            updateAttack(dx, distance);
+        } else if (distance <= attackRange + .01f) {
+            beginAttack(dx);
+        } else {
+            pursue(seconds, targetX, dx, dy, distance, bounds);
+        }
+    }
+
+    private void updateIdle() {
+        if (state == State.IDLE) {
+            if (elapsed >= idle * IDLE_REPETITIONS) enter(State.ANGER);
+        } else if (state == State.ANGER) {
+            if (elapsed >= anger) enter(State.IDLE);
+        } else {
+            zigzag = false;
+            enter(State.IDLE);
+        }
+    }
+
     private void beginAttack(float dx) {
         // Draw once per swing, keeping the animation and recovery stable across frames.
         attackVariant = attackRandom.nextInt(attacks.length);
         attackDelay = MIN_ATTACK_DELAY + attackRandom.nextFloat() * (MAX_ATTACK_DELAY - MIN_ATTACK_DELAY);
-        attackDelivered = false;
-        if (Math.abs(dx) > 5) left = dx < 0;
+        strikeAttempted = false;
+        if (Math.abs(dx) > FACING_TOLERANCE) left = dx < 0;
         enter(State.ATTACK);
+    }
+
+    private void updateAttack(float dx, float distance) {
+        float duration = attacks[attackVariant];
+        boolean inReach = distance <= attackRange + ATTACK_EXIT_MARGIN;
+        if (!strikeAttempted && elapsed >= duration * .5f) {
+            // A miss consumes this swing too. A wound can still cancel a pending impact.
+            strikeAttempted = true;
+            attackImpact = inReach && (left ? dx <= FACING_TOLERANCE : dx >= -FACING_TOLERANCE);
+        }
+        if (elapsed < duration + attackDelay) return;
+        if (inReach) beginAttack(dx);
+        else enter(State.CHASE);
+    }
+
+    private void pursue(float dt, float targetX, float dx, float dy, float distance, ForestBounds bounds) {
+        chooseApproach(targetX, dx, dy, bounds);
+        float vx = zigzag ? side : dx / distance;
+        float vy = zigzag ? Math.signum(dy) * MAX_SLOPE : dy / distance;
+        // Keep the same normalization on both paths. Rounding affects the first contact.
+        float norm = (float) Math.sqrt(vx * vx + vy * vy);
+        vx /= norm;
+        vy /= norm;
+        float travel = travelUntilContact(SPEED * dt, dx, dy, distance, vx, vy);
+        walkWithinBounds(vx * travel, vy * travel, bounds);
+    }
+
+    private void chooseApproach(float targetX, float dx, float dy, ForestBounds bounds) {
+        float rise = Math.abs(dy);
+        float limit = MAX_SLOPE * Math.abs(dx);
+        if (zigzag && rise < limit * .85f) zigzag = false;
+        if (!zigzag && rise > limit) {
+            zigzag = true;
+            if (Math.abs(dx) > TURN_HYSTERESIS) side = dx < 0 ? -1 : 1;
+            else side = bounds.maxX - x >= x - bounds.minX ? 1 : -1;
+        }
+        if (!zigzag) return;
+
+        // Keep one heading for the whole step, even when crossing the corridor.
+        if (x >= targetX + CORRIDOR_HALF_WIDTH + TURN_HYSTERESIS) side = -1;
+        else if (x <= targetX - CORRIDOR_HALF_WIDTH - TURN_HYSTERESIS) side = 1;
+        if (!bounds.contains(x + side * .1f, y)) side = -side;
+    }
+
+    private float travelUntilContact(float travel, float dx, float dy, float distance, float vx, float vy) {
+        // An oblique leg can miss the attack circle entirely.
+        float along = dx * vx + dy * vy;
+        float perpendicular2 = Math.max(0, distance * distance - along * along);
+        float radius2 = attackRange * attackRange;
+        if (along <= 0 || perpendicular2 > radius2) return travel;
+        float contact = along - (float) Math.sqrt(radius2 - perpendicular2);
+        return Math.min(travel, Math.max(0, contact));
+    }
+
+    private void walkWithinBounds(float mx, float my, ForestBounds bounds) {
+        float fraction = bounds.allowedFraction(x, y, mx, my);
+        movedX = mx * fraction;
+        movedY = my * fraction;
+        if (Math.abs(movedX) <= .001f) {
+            movedX = movedY = 0;
+            blocked = true;
+            return;
+        }
+        x += movedX;
+        y += movedY;
+        left = movedX < 0;
     }
 }

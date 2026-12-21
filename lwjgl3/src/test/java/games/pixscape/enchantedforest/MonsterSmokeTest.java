@@ -82,7 +82,7 @@ public final class MonsterSmokeTest extends ApplicationAdapter {
             check(root.renderOrder().layerIndex() == mage.renderOrder().layerIndex(), "spawn on mage's Spatial actor layer");
             check(visual.spatial().resolvedOwner() != null, "authored or fallback ground owner resolved");
             GameObjectAsset authored = new GameObjectAssetLoader().load(
-                Gdx.files.internal(PixscapeEngine.RUNTIME_DIR_NAME + "/" + MonsterController.ASSET));
+                Gdx.files.internal(PixscapeEngine.RUNTIME_DIR_NAME + "/" + MonsterKind.MONSTER.asset));
             for (GameObjectAsset.GameObjectEntityData node : authored.entities) {
                 if (node.spatialFootprint == null) continue;
                 EntityRef owner = node.sourceEntityId == authored.rootSourceEntityId ? root : visual;
@@ -316,7 +316,7 @@ public final class MonsterSmokeTest extends ApplicationAdapter {
     private int countMonsters() {
         IntBag ids = engine.getWorld().getAspectSubscriptionManager().get(Aspect.all(GameObjectComponent.class)).getEntities();
         int count = 0;
-        for (int i = 0; i < ids.size(); i++) if (MonsterController.ASSET.equals(
+        for (int i = 0; i < ids.size(); i++) if (MonsterKind.MONSTER.asset.equals(
                 engine.getWorld().getMapper(GameObjectComponent.class).get(ids.get(i)).sourceAssetId)) count++;
         return count;
     }

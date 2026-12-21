@@ -8,6 +8,8 @@ public final class MonsterTest {
         MonsterBrain b = brain(); b.spawn(x, y, tx); b.update(.7f, x + Math.signum(tx - x) * 500, y, FIELD); return b;
     }
     public static void main(String[] args) {
+        checkPursuitGeometry();
+        checkAttackMarkers();
         MonsterBrain b = brain();
         b.update(3.99f, 0, 0, FIELD);
         check(!b.spawnDue(), "no spawn before four active seconds");
@@ -304,6 +306,67 @@ public final class MonsterTest {
         }
         System.out.println("MonsterTest: " + assertions + " assertions passed");
     }
+    private static void checkPursuitGeometry() {
+        MonsterBrain direct = walking(0, 0, 500);
+        direct.update(3, 500, 0, FIELD);
+        check(direct.x == 500 - direct.attackRange && direct.state == MonsterBrain.State.CHASE,
+            "a long step stops at first contact without starting the swing");
+        direct.update(.01f, 500, 0, FIELD);
+        check(direct.state == MonsterBrain.State.ATTACK, "the next decision starts the swing");
+
+        // A 30-degree leg toward (0,162) is tangent at distance 81 along the ray.
+        float radius = (float) Math.sqrt(162 * 162 - 81 * 81);
+        for (int offset = 0; offset <= 1; offset++) {
+            MonsterBrain leg = new MonsterBrain(1, 1, 1, 1, 1, 1, 1, radius);
+            leg.spawn(0, 0, 0);
+            leg.update(1, 0, 162 + offset, FIELD);
+            leg.update(1, 0, 162 + offset, FIELD);
+            check(leg.zigzag, "vertical pursuit takes an oblique leg");
+            near((float) Math.hypot(leg.movedX, leg.movedY), offset == 0 ? 81 : MonsterBrain.SPEED,
+                "a tangent stops at contact, a near miss keeps full speed");
+        }
+
+        MonsterBrain slope = walking(0, 0, 400);
+        float threshold = MonsterBrain.MAX_SLOPE * 400;
+        slope.update(.01f, 400, threshold, FIELD);
+        check(!slope.zigzag, "exact slope threshold stays direct");
+        slope.update(.01f, slope.x + 400, slope.y + threshold + 1, FIELD);
+        check(slope.zigzag, "steeper approach enters zigzag");
+        slope.update(.01f, slope.x + 400, slope.y + threshold * .9f, FIELD);
+        check(slope.zigzag, "hysteresis retains the current leg");
+        slope.update(.01f, slope.x + 400, slope.y + threshold * .8f, FIELD);
+        check(!slope.zigzag, "shallower approach leaves zigzag");
+
+        MonsterBrain edge = walking(2000, 0, 2400);
+        edge.update(.1f, 2400, 0, FIELD);
+        check(edge.blocked && edge.movedX == 0 && edge.movedY == 0 && edge.state == MonsterBrain.State.CHASE,
+            "no accepted motion at the edge");
+        edge.update(.1f, 1400, 0, FIELD);
+        check(!edge.blocked && edge.left && edge.x == 1985, "a target exactly 600 pixels away is pursued");
+    }
+
+    private static void checkAttackMarkers() {
+        MonsterBrain attacker = walking(0, 0, 100);
+        attacker.attackRandom.setSeed(101);
+        attacker.update(.01f, 100, 0, FIELD);
+        int revision = attacker.revision;
+        attacker.update(4, attacker.attackRange + MonsterBrain.ATTACK_EXIT_MARGIN, 0, FIELD);
+        check(attacker.attackImpact && attacker.revision == revision + 1 && attacker.elapsed == 0,
+            "a long step delivers the prior impact and starts only one new swing");
+        check(attacker.hit() && !attacker.attackImpact, "a wound cancels the undelivered impact");
+        attacker.update(0, 100, 0, FIELD);
+        check(attacker.state == MonsterBrain.State.HURT && attacker.elapsed == 0, "paused wound keeps its first pose");
+        attacker.update(.8f, 100, 0, FIELD);
+        check(attacker.state == MonsterBrain.State.CHASE, "wound resumes on the clip clock");
+
+        MonsterBrain miss = walking(0, 0, 100);
+        miss.update(.01f, 100, 0, FIELD);
+        miss.update(.34f, miss.attackRange + MonsterBrain.ATTACK_EXIT_MARGIN + .01f, 0, FIELD);
+        check(!miss.attackImpact, "just outside the exit margin the strike misses");
+        miss.update(.01f, 100, 0, FIELD);
+        check(!miss.attackImpact, "returning within range cannot repeat a missed strike");
+    }
+
     private static float measureHurt(MonsterBrain b) {
         float distance = 0;
         for (int i = 0; i < 100 && b.state == MonsterBrain.State.HURT; i++) {

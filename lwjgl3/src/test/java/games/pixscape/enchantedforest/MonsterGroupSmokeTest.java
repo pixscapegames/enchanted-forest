@@ -131,8 +131,13 @@ public final class MonsterGroupSmokeTest extends ApplicationAdapter {
             step(0, MageActions.INCANTATION, 2.28f);
             check(mageController.health() == healthBeforeChant, "immobilized enemies cannot damage mage");
             step(0, MageActions.INCANTATION, .02f);
-            for (MonsterController actor : group.monsters) check(actor.brain.state == MonsterBrain.State.CHASE,
-                "all enemies resume when five-second incantation expires");
+            check(mageController.incantationStep() > 0 && mageController.incantationStep() < .02f,
+                "the last step straddles the end of the chant");
+            for (MonsterController actor : group.monsters) {
+                check(actor.brain.state == MonsterBrain.State.CHASE && actor.brain.elapsed == 0,
+                    "the free portion starts chase without skipping its first pose");
+                check(actor.visual().animation().stateTime() == 0, "the visual follows the new clip clock");
+            }
             mageController.cancelAction(); step(0, 0, 0);
 
             // Retiring one actor must not detach the shared spell listener for the others.
@@ -221,6 +226,7 @@ public final class MonsterGroupSmokeTest extends ApplicationAdapter {
             engine.update(0); engine.render();
             check(group.spawned == 1 && count() == 0, "missing mage retires the group without another spawn");
             checkRetryAndOrder();
+            checkMissingVisual();
             System.out.println("MonsterGroupSmokeTest: " + assertions + " assertions passed");
         } finally { Gdx.app.exit(); }
     }
@@ -386,23 +392,7 @@ public final class MonsterGroupSmokeTest extends ApplicationAdapter {
             && b.activeShots() == 0 && b.brain.state == MonsterBrain.State.DONE, "external removal releases the target");
         check(group.spawned == 2 && loot.piles.size == 0, "retirement keeps the schedule and awards nothing");
 
-        GameObjectFactory factory = spider.factory;
-        boolean reused = false;
-        for (int attempt = 0; attempt < 32 && !reused; attempt++) {
-            GameObjectInstance next = factory.spawn(4000, 4000, mageController.transform().layer);
-            publish();
-            EntityRef member = next.requireMember(b.kind.member);
-            reused = next.root().entityId() == id || member.entityId() == id;
-            if (reused) {
-                old.despawn();
-                root.remove();
-                publish();
-                check(!root.exists() && next.exists() && member.exists(), "stale handles cannot retire a reused ID");
-            }
-            next.despawn();
-            publish();
-        }
-        check(reused, "exercise actual Artemis ID reuse");
+        checkRecycledId(spider, old, root, child, id);
         EntityRef first = a.instance().root(), visual = a.visual();
         check(a.activeShots() == 1, "the survivor still owns its jet");
         reloadForest();
@@ -418,6 +408,72 @@ public final class MonsterGroupSmokeTest extends ApplicationAdapter {
         publish();
         check(group.spawned == 1 && group.monsters[0].spawnCount == 1 && group.monsters[0].visual().exists()
             && count() == 1 && loot.piles.size == 0, "the failed slot can retry exactly once");
+    }
+
+    private void checkRecycledId(PreparedMonster type, GameObjectInstance old, EntityRef root, EntityRef child, int id) {
+        GameObjectFactory factory = type.factory;
+        boolean reused = false;
+        for (int attempt = 0; attempt < 32 && !reused; attempt++) {
+            GameObjectInstance next = factory.spawn(4000, 4000, mageController.transform().layer);
+            publish();
+            EntityRef member = next.requireMember(type.kind.member);
+            reused = next.root().entityId() == id || member.entityId() == id;
+            if (reused) {
+                old.despawn();
+                root.remove();
+                child.remove();
+                publish();
+                check(!root.exists() && next.exists() && member.exists(), "stale handles cannot retire a reused ID");
+            }
+            next.despawn();
+            publish();
+        }
+        check(reused, "exercise actual Artemis ID reuse");
+    }
+
+    private void checkMissingVisual() {
+        // The previous retry created the first actor in a fresh forest.
+        group.update(4);
+        publish();
+        MonsterController attacker = group.monsters[0], survivor = group.monsters[1];
+        placeEnemy(0, 90, 0).state = MonsterBrain.State.CHASE;
+        placeEnemy(1, 900, 0).state = MonsterBrain.State.CHASE;
+        survivor.visual().sprite().setVisible(false);
+        group.update(.01f);
+        publish();
+        check(attacker.brain.state == MonsterBrain.State.ATTACK && mageController.health() == 10,
+            "armed attack before visual removal");
+        PreparedMonster type = attacker.prepared();
+        GameObjectInstance old = attacker.instance();
+        EntityRef root = old.root(), child = attacker.visual();
+        int id = root.entityId();
+        group.emitted(0, 0, false, 0);
+        check(attacker.activeShots() == 1 && survivor.activeShots() == 1, "both targets own a jet");
+        child.remove();
+        publish();
+        check(!child.exists() && root.exists(), "only the animated member was removed");
+
+        int firstDamage = 0, impacts = 0;
+        boolean retiredImmediately = false;
+        for (int tick = 1; tick <= 30; tick++) {
+            step(0, 0, .01f);
+            if (tick == 1) {
+                retiredImmediately = !root.exists() && attacker.instance() == null && attacker.visual() == null
+                    && attacker.prepared() == null && attacker.activeShots() == 0
+                    && attacker.brain.state == MonsterBrain.State.DONE && survivor.activeShots() == 1;
+            }
+            if (attacker.brain.attackImpact) impacts++;
+            if (mageController.health() < 10 && firstDamage == 0) firstDamage = tick;
+        }
+        System.out.println("Missing visual: firstDamage=" + firstDamage + " hp=" + mageController.health()
+            + " impacts=" + impacts + " retiredImmediately=" + retiredImmediately + " piles=" + loot.piles.size);
+        check(firstDamage == 0 && impacts == 0 && mageController.health() == 10, "removed member cannot strike");
+        check(retiredImmediately && count() == 1 && loot.piles.size == 0, "external loss retires only that actor");
+        check(survivor.visual().exists() && survivor.instance().exists(), "hiding a sprite keeps the actor alive");
+        int revision = attacker.brain.revision;
+        attacker.dispose();
+        check(attacker.brain.revision == revision && group.spawned == 2, "retirement happens once");
+        checkRecycledId(type, old, root, child, id);
     }
 
     private void checkDefinitions() {

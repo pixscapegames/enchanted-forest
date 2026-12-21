@@ -13,7 +13,7 @@ final class MonsterGroup implements MageEffects.SpellListener {
     private final EntityRef mage;
     private float remaining = SPAWN_INTERVAL;
     private boolean disposed;
-    int spawned;
+    int spawned; // Scheduled successes, including actors that have since disappeared.
     private GoldLootSystem loot;
     void setLoot(GoldLootSystem loot) { this.loot = loot; }
     void disappeared(float x, float y) {
@@ -46,8 +46,12 @@ final class MonsterGroup implements MageEffects.SpellListener {
 
     void update(float dt) {
         if (disposed) return;
-        if (!mage.exists()) { dispose(); return; }
+        if (!mage.exists()) {
+            dispose();
+            return;
+        }
         if (dt <= 0) return;
+        // Slot order determines which attack can interrupt the mage first.
         for (int i = 0; i < spawned; i++) monsters[i].update(dt);
         tryNextSpawn(dt);
     }
@@ -55,12 +59,13 @@ final class MonsterGroup implements MageEffects.SpellListener {
     private void tryNextSpawn(float dt) {
         if (spawned == COUNT) return;
         remaining -= dt;
-        if (remaining <= 0) {
-            if (monsters[spawned].spawnNow()) {
-                spawned++;
-                // Never burst-spawn several actors after a stalled frame or failed placement.
-                remaining = SPAWN_INTERVAL;
-            } else remaining = MonsterBrain.RETRY_SECONDS;
+        if (remaining > 0) return;
+        // A stalled frame or failed placement must never cause a burst of arrivals.
+        if (monsters[spawned].spawnNow()) {
+            spawned++;
+            remaining = SPAWN_INTERVAL;
+        } else {
+            remaining = MonsterBrain.RETRY_SECONDS;
         }
     }
 
@@ -73,11 +78,15 @@ final class MonsterGroup implements MageEffects.SpellListener {
         }
         return true;
     }
+
     @Override public void emitted(float x, float y, boolean left, float ageWithinUpdate) {
         if (disposed) return;
-        for (int i = 0; i < spawned; i++) if (monsters[i].instance() != null)
-            monsters[i].emitted(x, y, left, ageWithinUpdate);
+        for (int i = 0; i < spawned; i++) {
+            MonsterController actor = monsters[i];
+            if (actor.instance() != null) actor.emitted(x, y, left, ageWithinUpdate);
+        }
     }
+
     void dispose() {
         if (disposed) return;
         disposed = true;
