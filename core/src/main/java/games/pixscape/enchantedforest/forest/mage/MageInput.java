@@ -38,7 +38,7 @@ public final class MageInput {
             | (keyDown.test(Keys.DOWN) ? DOWN : 0);
         int buttons = (keyDown.test(Keys.SPACE) ? SPELL : 0)
             | (keyDown.test(Keys.ENTER) ? ROTATION : 0)
-            | (keyDown.test(Keys.BACKSPACE) ? INCANTATION : 0)
+            | (keyDown.test(Keys.I) ? INCANTATION : 0)
             | (keyDown.test(Keys.B) ? STAFF : 0);
         if (touch != null) {
             directions |= touch.pollDirection();

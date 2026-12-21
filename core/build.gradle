@@ -18,59 +18,32 @@ jar {
   duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
 
-tasks.register('locomotionTest', JavaExec) {
-  dependsOn testClasses
-  classpath = sourceSets.test.runtimeClasspath
-  mainClass = 'games.pixscape.enchantedforest.forest.mage.MageLocomotionTest'
+// Each standalone check runs in its own JVM and propagates its exit code to test.
+def checks = [
+  locomotionTest: 'forest.mage.MageLocomotionTest',
+  cameraBoundsTest: 'forest.terrain.ForestBoundsTest',
+  creatureFlightTest: 'forest.flight.CreatureFlightTest',
+  mageActionsTest: 'forest.mage.MageActionsTest',
+  mageInputTest: 'forest.mage.MageInputTest',
+  mageTouchInputTest: 'forest.mage.MageTouchInputTest',
+  monsterTest: 'forest.monsters.MonsterTest',
+  sceneDirectorTest: 'scene.SceneDirectorTest'
+]
+checks.each { taskName, entry ->
+  tasks.register(taskName, JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'games.pixscape.enchantedforest.' + entry
+  }
 }
 
-tasks.register('cameraBoundsTest', JavaExec) {
-  dependsOn testClasses
-  classpath = sourceSets.test.runtimeClasspath
-  mainClass = 'games.pixscape.enchantedforest.forest.terrain.ForestBoundsTest'
-}
-
-tasks.register('creatureFlightTest', JavaExec) {
-  dependsOn testClasses
-  classpath = sourceSets.test.runtimeClasspath
-  mainClass = 'games.pixscape.enchantedforest.forest.flight.CreatureFlightTest'
-}
-
-tasks.register('mageActionsTest', JavaExec) {
-  dependsOn testClasses
-  classpath = sourceSets.test.runtimeClasspath
-  mainClass = 'games.pixscape.enchantedforest.forest.mage.MageActionsTest'
-}
-
-tasks.register('mageInputTest', JavaExec) {
-  dependsOn testClasses
-  classpath = sourceSets.test.runtimeClasspath
-  mainClass = 'games.pixscape.enchantedforest.forest.mage.MageInputTest'
-}
-
-tasks.register('mageTouchInputTest', JavaExec) {
-  dependsOn testClasses
-  classpath = sourceSets.test.runtimeClasspath
-  mainClass = 'games.pixscape.enchantedforest.forest.mage.MageTouchInputTest'
-}
-
-tasks.register('monsterTest', JavaExec) {
-  dependsOn testClasses
-  classpath = sourceSets.test.runtimeClasspath
-  mainClass = 'games.pixscape.enchantedforest.forest.monsters.MonsterTest'
-}
-
-tasks.register('sceneDirectorTest', JavaExec) {
-  dependsOn testClasses
-  classpath = sourceSets.test.runtimeClasspath
-  mainClass = 'games.pixscape.enchantedforest.scene.SceneDirectorTest'
-}
-
-// Core tests are standalone main classes. Run them for both test and check.
 tasks.named('test') {
-  dependsOn locomotionTest, cameraBoundsTest, creatureFlightTest, mageActionsTest, mageInputTest, mageTouchInputTest,
-      monsterTest, sceneDirectorTest, 'checkLayerAccess'
-  failOnNoDiscoveredTests = false
+  dependsOn checks.keySet(), 'checkLayerAccess'
+  // Keep normal discovery and failure checks for any JUnit classes added later.
+  (checks.values()).each { entry ->
+    def path = 'games/pixscape/enchantedforest/' + entry.replace('.', '/')
+    exclude path + '.class', path + '$*.class'
+  }
 }
 
 // Keep engine storage and layer math out of every platform's gameplay and launchers.

@@ -39,9 +39,16 @@ public final class MagePose implements ActionTarget.Pose {
             .rotateRad(inherited ? root.rotationRad() : rotationRad());
         footRadius = owner.spatial().footprintRadius();
         // Leave one world-coordinate ULP for rounding between feet, member and root.
-        float precision = Math.ulp(Math.max(terrain.maxX() - terrain.minX(), terrain.maxY() - terrain.minY()));
+        float precision = floatUlp(Math.max(terrain.maxX() - terrain.minX(), terrain.maxY() - terrain.minY()));
         footLimits = terrain.insetCircle(footRadius + precision);
         placeRoot(root.x(), root.y());
+    }
+
+    // GWT lacks Math.ulp(float). A normal float has 23 fraction bits, so its
+    // spacing is 2^(exponent - 23), down to the shared spacing of subnormals.
+    static float floatUlp(float value) {
+        float powerOfTwo = Float.intBitsToFloat(Float.floatToIntBits(value) & 0x7f800000);
+        return Math.max(Float.MIN_VALUE, powerOfTwo * 0x1.0p-23f);
     }
 
     @Override public boolean alive() { return actor.exists(); }

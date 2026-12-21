@@ -6,7 +6,25 @@ import static games.pixscape.enchantedforest.forest.mage.MageLocomotion.*;
 public final class MageLocomotionTest {
     private static int assertions;
 
+    private static void checkTerrainPrecision() {
+        checkSpacing(0f);
+        checkSpacing(Float.MIN_VALUE);
+        checkSpacing(Float.MAX_VALUE);
+        checkSpacing(16 * 512f); // Loaded ground size in scene 5.
+        for (int exponent = -149; exponent <= 127; exponent++) {
+            float power = Math.scalb(1f, exponent);
+            checkSpacing(Math.nextDown(power));
+            checkSpacing(power);
+            checkSpacing(Math.nextUp(power));
+        }
+    }
+
+    private static void checkSpacing(float extent) {
+        check(MagePose.floatUlp(extent) == Math.ulp(extent), "float spacing at " + extent);
+    }
+
     public static void main(String[] args) {
+        checkTerrainPrecision();
         MageIntent input = new MageIntent();
         MageLocomotion m = fresh();
         check(m.clip == Clip.IDLE && !m.flip, "initial idle right");

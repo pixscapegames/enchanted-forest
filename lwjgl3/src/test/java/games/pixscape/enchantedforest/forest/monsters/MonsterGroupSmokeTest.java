@@ -139,7 +139,7 @@ public final class MonsterGroupSmokeTest extends ApplicationAdapter {
             int healthBeforeChant = mageController.health();
             step(0, MageTestDriver.chant(), .01f);
             for (MonsterController actor : group.monsters) check(actor.brain.state == MonsterBrain.State.IDLE,
-                "Backspace holds every monster and spider in idle even at attack range");
+                "I holds every monster and spider in idle even at attack range");
             step(0, MageTestDriver.chant(), 2.7f);
             for (MonsterController actor : group.monsters) check(actor.brain.state == MonsterBrain.State.ANGER,
                 "both species animate anger while immobilized");

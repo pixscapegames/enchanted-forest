@@ -81,7 +81,7 @@ public final class MageActionsTest {
         check(chant.current() == Action.NONE && chant.ended == Action.INCANTATION && Math.abs(chant.incantationStep - .1f) < .001f,
             "only remaining fraction of last frame immobilizes enemies");
         chant.update(1, INCANTATION);
-        check(chant.current() == Action.NONE && chant.incantationStep == 0, "held Backspace cannot restart spell");
+        check(chant.current() == Action.NONE && chant.incantationStep == 0, "held I cannot restart spell");
         chant.update(0, 0); chant.update(.1f, INCANTATION);
         check(chant.current() == Action.INCANTATION, "release then press rearms incantation");
         chant.cancel();

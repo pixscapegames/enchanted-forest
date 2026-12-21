@@ -3,6 +3,7 @@ package games.pixscape.enchantedforest.forest.mage;
 import games.pixscape.runtime.api.ParticleSource;
 import com.badlogic.gdx.ApplicationAdapter;
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Input.Keys;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
 import com.badlogic.gdx.graphics.OrthographicCamera;
@@ -233,11 +234,15 @@ public final class MageActionsSmokeTest extends ApplicationAdapter {
             check(!vortex.exists(), "scene-controller disposal removes vortex");
             controller = new MageController(engine);
             new GameHud(engine, controller, progress);
+            MageInput keyboard = new MageInput(key -> key == Keys.I, System::nanoTime);
+            MageInput backspace = new MageInput(key -> key == Keys.BACKSPACE, System::nanoTime);
+            step(0, backspace.read(null, true).buttons, .01f);
+            check(controller.effects().starsEntityId() < 0, "Backspace does not start a chant");
             for (int facing : new int[]{RIGHT, LEFT}) {
                 controller.cancelAction(); step(0, 0, 0); step(facing, 0, 0);
                 float chantX = controller.transform().x(), chantY = controller.transform().y();
                 int score = progress.gold();
-                step(0, INCANTATION, 0);
+                step(0, keyboard.read(null, true).buttons, 0);
                 expect("mage_incantations");
                 EntityRef stars = engine.api().entities().requireEntityId(controller.effects().starsEntityId());
                 EntityRef waves = engine.api().entities().requireEntityId(controller.effects().wavesEntityId());
@@ -252,7 +257,7 @@ public final class MageActionsSmokeTest extends ApplicationAdapter {
                 int[] palmY = {12, 19, 23, 27, 32, 21, 13, 12};
                 int seen = 0;
                 for (int i = 0; i < 100; i++) {
-                    step(facing, INCANTATION, .01f);
+                    step(facing, keyboard.read(null, true).buttons, .01f);
                     int frame = mage.animation().frame();
                     near(stars.transform().x() - chantX, facing == LEFT ? -palmX[frame] : palmX[frame], "stars X frame " + frame);
                     near(stars.transform().y() - chantY, palmY[frame], "stars Y frame " + frame);
@@ -266,21 +271,21 @@ public final class MageActionsSmokeTest extends ApplicationAdapter {
                 float starsX = stars.transform().x(), starsY = stars.transform().y();
                 float waveX = waves.transform().x(), waveY = waves.transform().y();
                 controller.transform().moveBy(30, 15);
-                step(0, INCANTATION, 0);
+                step(0, keyboard.read(null, true).buttons, 0);
                 near(stars.transform().x(), starsX + 30, "stars follow external movement X");
                 near(stars.transform().y(), starsY + 15, "stars follow external movement Y");
                 near(waves.transform().x(), waveX + 30, "waves follow mage X");
                 near(waves.transform().y(), waveY + 15, "waves follow mage Y");
-                for (int i = 100; i < 499; i++) step(0, INCANTATION, .01f);
+                for (int i = 100; i < 499; i++) step(0, keyboard.read(null, true).buttons, .01f);
                 check(waves.exists(), "waves persist until five seconds despite short authored emission duration");
                 check(stars.exists(), "stars remain alive past authored three-second emitter duration until five seconds");
-                step(0, INCANTATION, .02f);
+                step(0, keyboard.read(null, true).buttons, .02f);
                 check(controller.effects().starsEntityId() < 0 && !stars.exists(), "five seconds remove stars completely");
                 check(controller.effects().wavesEntityId() < 0 && !waves.exists(), "five seconds remove ground waves completely");
-                step(0, INCANTATION, .1f);
+                step(0, keyboard.read(null, true).buttons, .1f);
                 check(controller.effects().starsEntityId() < 0 && progress.gold() == score, "held key cannot restart or award points");
             }
-            step(0, 0, 0); step(0, INCANTATION, .1f);
+            step(0, 0, 0); step(0, keyboard.read(null, true).buttons, .1f);
             EntityRef interruptedStars = engine.api().entities().requireEntityId(controller.effects().starsEntityId());
             EntityRef interruptedWaves = engine.api().entities().requireEntityId(controller.effects().wavesEntityId());
             controller.receiveHit(1, 0); step(0, 0, 0);

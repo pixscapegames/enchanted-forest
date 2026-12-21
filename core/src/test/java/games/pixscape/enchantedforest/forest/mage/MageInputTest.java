@@ -18,6 +18,7 @@ public final class MageInputTest {
         test.directions();
         test.gestures();
         test.buttons();
+        test.chantKeyboard();
         test.interruptions();
         System.out.println("MageInputTest: " + test.assertions + " assertions passed");
     }
@@ -91,11 +92,14 @@ public final class MageInputTest {
         check(input.read(touch, true).buttons == 0, "tap consumed once");
 
         keys[Keys.BACKSPACE] = true;
-        int chant = input.read(null, true).buttons;
+        check(input.read(null, true).buttons == 0, "Backspace has no action");
         keys[Keys.BACKSPACE] = false;
+        keys[Keys.I] = true;
+        int chant = input.read(null, true).buttons;
+        keys[Keys.I] = false;
         tap();
         tap();
-        check(input.read(touch, true).buttons == chant && chant == INCANTATION, "double tap equals Backspace");
+        check(input.read(touch, true).buttons == chant && chant == INCANTATION, "double tap equals I");
 
         keys[Keys.B] = keys[Keys.ENTER] = true;
         tap();
@@ -116,6 +120,27 @@ public final class MageInputTest {
         check(actions.started == Action.ROTATION, "fresh Enter takes priority over double tap");
         keys[Keys.ENTER] = keys[Keys.B] = false;
         check(input.read(touch, false).buttons == 0, "no stale action");
+    }
+
+    private void chantKeyboard() {
+        MageActions actions = new MageActions(1, .5f, 1, .5f);
+        keys[Keys.I] = true;
+        for (int i = 0; i < 40; i++) {
+            actions.update(.125f, input.read(null, true).buttons);
+            check(actions.incantationStep == .125f, "five seconds of chanting");
+        }
+        check(actions.ended == Action.INCANTATION, "chant ends at five seconds");
+        actions.update(.125f, input.read(null, true).buttons);
+        check(actions.current() == Action.NONE, "holding I cannot restart the chant");
+        actions.suspend();
+        actions.update(0, input.read(null, true).buttons);
+        check(actions.current() == Action.NONE, "held I ignored on focus return");
+        keys[Keys.I] = false;
+        actions.update(0, input.read(null, true).buttons);
+        keys[Keys.I] = true;
+        actions.update(.125f, input.read(null, true).buttons);
+        check(actions.started == Action.INCANTATION, "release and press I again");
+        keys[Keys.I] = false;
     }
 
     private void interruptions() {

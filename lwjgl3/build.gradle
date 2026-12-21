@@ -245,78 +245,48 @@ if(enableGraalNative == 'true') {
   apply from: file("nativeimage.gradle")
 }
 
-// Explicit opt-in because this check opens a real GL window and loads the exported scene.
-tasks.register('sceneLifecycleSmokeTest', JavaExec) {
-  dependsOn testClasses
-  classpath = sourceSets.test.runtimeClasspath
-  mainClass = 'games.pixscape.enchantedforest.SceneLifecycleSmokeTest'
-  workingDir = rootProject.file('assets')
-  jvmArgs '--enable-native-access=ALL-UNNAMED', '--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED'
+// Each standalone check runs in its own JVM and propagates its exit code to test.
+def smokeTests = [
+  sceneLifecycleSmokeTest: 'SceneLifecycleSmokeTest',
+  animationSpeedSmokeTest: 'forest.AnimationSpeedSmokeTest',
+  elfAppearanceSmokeTest: 'forest.ElfAppearanceSmokeTest',
+  locomotionSmokeTest: 'forest.mage.MageRuntimeSmokeTest',
+  mageActionsSmokeTest: 'forest.mage.MageActionsSmokeTest',
+  mageTrailSmokeTest: 'forest.mage.MageTrailSmokeTest',
+  monsterSmokeTest: 'forest.monsters.MonsterSmokeTest',
+  monsterGroupSmokeTest: 'forest.monsters.MonsterGroupSmokeTest',
+  goldLootSmokeTest: 'forest.loot.GoldLootSmokeTest'
+]
+smokeTests.each { taskName, entry ->
+  tasks.register(taskName, JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'games.pixscape.enchantedforest.' + entry
+    workingDir = rootProject.file('assets')
+    jvmArgs '--enable-native-access=ALL-UNNAMED', '--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED'
+  }
 }
 
-tasks.register('animationSpeedSmokeTest', JavaExec) {
-  dependsOn testClasses
-  classpath = sourceSets.test.runtimeClasspath
-  mainClass = 'games.pixscape.enchantedforest.forest.AnimationSpeedSmokeTest'
-  workingDir = rootProject.file('assets')
-  jvmArgs '--enable-native-access=ALL-UNNAMED', '--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED'
-}
-
-tasks.register('elfAppearanceSmokeTest', JavaExec) {
-  dependsOn testClasses
-  classpath = sourceSets.test.runtimeClasspath
-  mainClass = 'games.pixscape.enchantedforest.forest.ElfAppearanceSmokeTest'
-  workingDir = rootProject.file('assets')
+tasks.named('elfAppearanceSmokeTest') {
   systemProperty 'captureElves', project.hasProperty('captureElves')
-  jvmArgs '--enable-native-access=ALL-UNNAMED', '--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED'
 }
-
-tasks.register('locomotionSmokeTest', JavaExec) {
-  dependsOn testClasses
-  classpath = sourceSets.test.runtimeClasspath
-  mainClass = 'games.pixscape.enchantedforest.forest.mage.MageRuntimeSmokeTest'
-  workingDir = rootProject.file('assets')
-  jvmArgs '--enable-native-access=ALL-UNNAMED', '--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED'
-}
-
-tasks.register('mageActionsSmokeTest', JavaExec) {
-  dependsOn testClasses
-  classpath = sourceSets.test.runtimeClasspath
-  mainClass = 'games.pixscape.enchantedforest.forest.mage.MageActionsSmokeTest'
-  workingDir = rootProject.file('assets')
-  jvmArgs '--enable-native-access=ALL-UNNAMED', '--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED'
-}
-
-tasks.register('mageTrailSmokeTest', JavaExec) {
-  dependsOn testClasses
-  classpath = sourceSets.test.runtimeClasspath
-  mainClass = 'games.pixscape.enchantedforest.forest.mage.MageTrailSmokeTest'
-  workingDir = rootProject.file('assets')
+tasks.named('mageTrailSmokeTest') {
   systemProperty 'captureTrail', project.hasProperty('captureTrail')
-  jvmArgs '--enable-native-access=ALL-UNNAMED', '--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED'
 }
 
-tasks.register('monsterSmokeTest', JavaExec) {
-  dependsOn testClasses
-  classpath = sourceSets.test.runtimeClasspath
-  mainClass = 'games.pixscape.enchantedforest.forest.monsters.MonsterSmokeTest'
-  workingDir = rootProject.file('assets')
-  jvmArgs '--enable-native-access=ALL-UNNAMED', '--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED'
-}
+// Examples, allocation probe and shared fixtures have no JUnit entry point.
+def support = [
+  'GameTestSetup', 'forest.ForestTestSupport', 'forest.ActionExamples', 'forest.CameraTour',
+  'forest.ParticleTour', 'forest.ParticleChecks', 'forest.flight.FlightChecks',
+  'forest.loot.LootChecks', 'forest.mage.AllocationReplay', 'forest.mage.MageTestDriver',
+  'forest.monsters.MonsterChecks'
+]
 
-tasks.register('monsterGroupSmokeTest', JavaExec) {
-  dependsOn testClasses
-  classpath = sourceSets.test.runtimeClasspath
-  mainClass = 'games.pixscape.enchantedforest.forest.monsters.MonsterGroupSmokeTest'
-  workingDir = rootProject.file('assets')
-  jvmArgs '--enable-native-access=ALL-UNNAMED', '--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED'
-}
-
-
-tasks.register('goldLootSmokeTest', JavaExec) {
-  dependsOn testClasses
-  classpath = sourceSets.test.runtimeClasspath
-  mainClass = 'games.pixscape.enchantedforest.forest.loot.GoldLootSmokeTest'
-  workingDir = rootProject.file('assets')
-  jvmArgs '--enable-native-access=ALL-UNNAMED', '--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED'
+tasks.named('test') {
+  dependsOn smokeTests.keySet()
+  // Keep normal discovery and failure checks for any JUnit classes added later.
+  (smokeTests.values() + support).each { entry ->
+    def path = 'games/pixscape/enchantedforest/' + entry.replace('.', '/')
+    exclude path + '.class', path + '$*.class'
+  }
 }

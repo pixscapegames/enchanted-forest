@@ -26,7 +26,7 @@ A single tap waits 250 ms for a possible second tap. A double tap casts only the
 | B | Strike nearby enemies with the staff once per press, facing left or right |
 | Space | Cast lightning |
 | Enter | Cast the spinning spell for up to 5 seconds; use the arrow keys to move |
-| Backspace | Cast an incantation that immobilizes enemies for 5 seconds |
+| I | Cast an incantation that immobilizes enemies for 5 seconds |
 
 Walk near a pile of gold to collect it. Each defeated enemy leaves 20 coins, worth 1 point each when they reach the score counter.
 
