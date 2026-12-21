@@ -13,7 +13,7 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.ScreenUtils;
 import games.pixscape.enchantedforest.forest.ForestTestSupport;
 import games.pixscape.enchantedforest.forest.terrain.ForestBounds;
-import games.pixscape.enchantedforest.forest.view.ForestCamera;
+import games.pixscape.runtime.api.CameraAPI;
 import games.pixscape.enchantedforest.forest.view.GameHud;
 import games.pixscape.enchantedforest.scene.GameProgress;
 import games.pixscape.runtime.api.EntityRef;
@@ -34,7 +34,7 @@ public final class MageTrailSmokeTest extends ApplicationAdapter {
     private ForestBounds terrain;
     private PixscapeEngine engine;
     private MageController mage;
-    private ForestCamera follow;
+    private CameraAPI follow;
     private int assertions;
 
     public static void main(String[] args) {
@@ -58,7 +58,7 @@ public final class MageTrailSmokeTest extends ApplicationAdapter {
         if (loading.isFailed()) throw new IllegalStateException("Scene failed", loading.failure());
         terrain = ForestBounds.fromGround(engine);
         mage = new MageController(engine, terrain);
-        follow = new ForestCamera(terrain, camera, mage.transform());
+        follow = ForestTestSupport.follow(engine, terrain, mage.transform());
         new GameHud(engine, mage, progress);
         step(0, 0, DT);
         check(count(false) == 0, "no trail at rest");
@@ -269,7 +269,7 @@ public final class MageTrailSmokeTest extends ApplicationAdapter {
     }
 
     private void sync(float dt) {
-        follow.follow();
+        follow.sync();
         mage.syncEffects();
         ScreenUtils.clear(.035f, .065f, .055f, 1);
         engine.update(dt);

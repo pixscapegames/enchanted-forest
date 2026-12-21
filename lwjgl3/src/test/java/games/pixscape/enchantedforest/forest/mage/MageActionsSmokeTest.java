@@ -12,7 +12,7 @@ import com.badlogic.gdx.utils.ScreenUtils;
 import games.pixscape.enchantedforest.forest.ForestTestSupport;
 import games.pixscape.enchantedforest.forest.animation.AnimationSpeed;
 import games.pixscape.enchantedforest.forest.terrain.ForestBounds;
-import games.pixscape.enchantedforest.forest.view.ForestCamera;
+import games.pixscape.runtime.api.CameraAPI;
 import games.pixscape.enchantedforest.forest.view.GameHud;
 import games.pixscape.enchantedforest.scene.GameProgress;
 import games.pixscape.runtime.api.AnimationClipInfo;
@@ -352,7 +352,7 @@ public final class MageActionsSmokeTest extends ApplicationAdapter {
         ForestBounds terrain = ForestBounds.fromGround(engine);
         MagePose pose = controller.transform();
         MageEffects effects = controller.effects();
-        ForestCamera camera = new ForestCamera(terrain, engine.getCamera(), pose);
+        CameraAPI camera = ForestTestSupport.follow(engine, terrain, pose);
         pose.setPosition(terrain.maxX(), terrain.minY());
         Vector2 expected = new Vector2();
         EntityRef previous = null;
@@ -360,7 +360,7 @@ public final class MageActionsSmokeTest extends ApplicationAdapter {
             // Release and restart before the previous deletion has been published.
             controller.update(0, 0, 0);
             controller.update(i % 2 == 0 ? .25f : 0, RIGHT | DOWN, ROTATION);
-            camera.follow();
+            camera.sync();
             controller.syncEffects();
             engine.update(0);
             engine.render();

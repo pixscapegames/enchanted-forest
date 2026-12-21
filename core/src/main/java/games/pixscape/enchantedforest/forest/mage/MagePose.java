@@ -3,11 +3,13 @@ package games.pixscape.enchantedforest.forest.mage;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
 import games.pixscape.enchantedforest.forest.terrain.ForestBounds;
+import games.pixscape.runtime.api.ActionTarget;
 import games.pixscape.runtime.api.EntityRef;
 import games.pixscape.runtime.api.TransformFacade;
 
 /** World pose of the animated member. Only its Game Object moves during play. */
-public final class MagePose {
+public final class MagePose implements ActionTarget.Point {
+    private final EntityRef actor;
     private final TransformFacade root, member;
     private final Vector2 offset, ownerOffset, footOffset;
     private final ForestBounds footLimits;
@@ -16,6 +18,7 @@ public final class MagePose {
     final float footRadius;
 
     MagePose(EntityRef actor, ForestBounds terrain) {
+        this.actor = actor;
         layer = actor.renderOrder().layerIndex();
         EntityRef parent = actor.parent();
         if (parent == null || parent.parent() != null)
@@ -42,8 +45,9 @@ public final class MagePose {
         placeRoot(root.x(), root.y());
     }
 
-    public float x() { return root.x() + offset.x; }
-    public float y() { return root.y() + offset.y; }
+    @Override public boolean alive() { return actor.exists(); }
+    @Override public float x() { return root.x() + offset.x; }
+    @Override public float y() { return root.y() + offset.y; }
     public float groundX() { return groundX(root.x()); }
     public float groundY() { return groundY(root.y()); }
     float rotationRad() { return root.rotationRad() + member.rotationRad(); }

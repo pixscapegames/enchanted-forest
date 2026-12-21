@@ -22,8 +22,10 @@ forest/             ForestScene and the oak encounter (ElfAppearanceController, 
                     LootKind for the effect and counter IDs
   terrain/          ForestBounds and swept ground contact
   animation/        AnimationSpeed and ForestAnimations for shared rates and clip checks
-  view/             ForestCamera and GameHud
+  view/             GameHud
 ```
+
+The forest sets up `engine.api().camera().follow(mage.transform())` once per visit. `MagePose` supplies the current visual origin before the hierarchy publishes. `camera.sync()` frames it before the elves and combat read the view. The Runtime applies the full terrain bounds and the forest chooses the zoom on resize.
 
 A monster resolves its jets, staff and rotation contacts before proposing a strike. The group applies at most one hit after all actors have had the same opportunity. The closest feet win, then the original slot. The oak uses a single circle scaled to the shorter visible side. Throwing the gift marks it as given. Leaving during collection preserves only the units already credited.
 

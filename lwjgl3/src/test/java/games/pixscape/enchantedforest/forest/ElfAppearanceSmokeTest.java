@@ -17,7 +17,7 @@ import games.pixscape.enchantedforest.forest.mage.MageController;
 import games.pixscape.enchantedforest.forest.mage.MagePose;
 import games.pixscape.enchantedforest.forest.mage.MageTestDriver;
 import games.pixscape.enchantedforest.forest.terrain.ForestBounds;
-import games.pixscape.enchantedforest.forest.view.ForestCamera;
+import games.pixscape.runtime.api.CameraAPI;
 import games.pixscape.enchantedforest.forest.view.GameHud;
 import games.pixscape.enchantedforest.scene.GameProgress;
 import games.pixscape.runtime.api.EntityRef;
@@ -35,7 +35,7 @@ public final class ElfAppearanceSmokeTest extends ApplicationAdapter {
     private ForestBounds terrain;
     private PixscapeEngine engine;
     private MageController mage;
-    private ForestCamera follow;
+    private CameraAPI follow;
     private ElfAppearanceController elves;
     private LootSystem loot;
     private GameHud hud;
@@ -68,7 +68,7 @@ public final class ElfAppearanceSmokeTest extends ApplicationAdapter {
         progress = new GameProgress();
         terrain = ForestBounds.fromGround(engine);
         mage = new MageController(engine, terrain);
-        follow = new ForestCamera(terrain, camera, mage.transform());
+        follow = ForestTestSupport.follow(engine, terrain, mage.transform());
         EntityRef oak = engine.api().entities().requireName("vieux_chene");
         trunk.set(oak.spatial().footprintOffsetX(), oak.spatial().footprintOffsetY())
             .rotateRad(oak.transform().rotationRad()).add(oak.transform().x(), oak.transform().y());
@@ -406,7 +406,7 @@ public final class ElfAppearanceSmokeTest extends ApplicationAdapter {
 
     private void resizeView(int w, int h) {
         engine.resize(w, h);
-        follow.resize();
+        follow.zoom(terrain.zoomFor(camera.viewportWidth, camera.viewportHeight));
     }
 
     private void place(float dx, float dy) {
@@ -416,7 +416,7 @@ public final class ElfAppearanceSmokeTest extends ApplicationAdapter {
     }
 
     private void step(float dt) {
-        follow.follow();
+        follow.sync();
         renderStep(dt);
     }
 

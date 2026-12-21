@@ -8,6 +8,7 @@ import com.badlogic.gdx.InputProcessor;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
 import com.badlogic.gdx.graphics.OrthographicCamera;
+import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.InputListener;
@@ -25,6 +26,7 @@ import games.pixscape.enchantedforest.scene.GameProgress;
 import games.pixscape.enchantedforest.scene.GameScene;
 import games.pixscape.enchantedforest.scene.SceneDirector;
 import games.pixscape.runtime.api.CoordinatesAPI;
+import games.pixscape.runtime.api.TiledLayerFacade;
 import games.pixscape.runtime.api.EntityRef;
 import games.pixscape.runtime.loading.SceneLoadHandle;
 
@@ -71,6 +73,7 @@ public final class SceneLifecycleSmokeTest extends EnchantedForestGame {
             super.render();
             check(presentedDelta == 0, "resuming without focus must keep the game suspended");
             setInputFocused(true);
+            checkEarlyCamera();
             checkFrameAllocations();
             collectRewards();
             for (int i = 0; i < 5; i++) roundTrip(i);
@@ -97,6 +100,33 @@ public final class SceneLifecycleSmokeTest extends EnchantedForestGame {
         check(load.isReady() && presentedDelta == 0, "first frame after READY");
         check(engine.getCamera().viewportWidth == 960 && engine.getCamera().viewportHeight == 540,
             "latest valid size");
+    }
+
+    private void checkEarlyCamera() {
+        MagePose mage = MageTestDriver.poseOf(engine);
+        float startX = mage.x(), startY = mage.y();
+        OrthographicCamera view = engine.getCamera();
+        int ground = engine.api().entities().requireName("Sol").entityId();
+        TiledLayerFacade layer = engine.api().tiled().requireEntityId(ground).layer();
+        float x = layer.tileToWorldX(0, 0) + layer.width() * layer.tileWidth() * .5f;
+        float y = layer.tileToWorldY(0, 0) + layer.height() * layer.tileHeight() * .5f;
+        Object elves = read(visit, "elves");
+        Rectangle sampled = (Rectangle) read(elves, "visibleArea");
+        int oak = engine.api().entities().requireName("vieux_chene").renderOrder().layerIndex();
+        Rectangle expected = new Rectangle();
+        for (int sign : new int[]{1, -1}) {
+            float goalX = x + sign * 300, goalY = y - sign * 200;
+            MageTestDriver.placeAt(mage, goalX, goalY);
+            check(view.position.x != goalX, "the jump must change the frame");
+            visit.update(0, false);
+            check(view.position.x == goalX && view.position.y == goalY, "current root before engine.update");
+            engine.api().layers().visibleBounds(oak, expected);
+            check(sampled.equals(expected), "the elves already saw the new camera");
+            present(0);
+            check(view.position.x == goalX && view.position.y == goalY, "render keeps the early frame");
+        }
+        MageTestDriver.placeAt(mage, startX, startY);
+        scenes.frame(0, false);
     }
 
     private void collectRewards() {
@@ -293,10 +323,14 @@ public final class SceneLifecycleSmokeTest extends EnchantedForestGame {
     }
 
     private void attachTouch(ForestScene scene) {
+        ((MageInput) read(scene, "input")).attachTouch(engine.getHudInputProcessor());
+    }
+
+    private static Object read(Object object, String name) {
         try {
-            java.lang.reflect.Field field = ForestScene.class.getDeclaredField("input");
+            java.lang.reflect.Field field = object.getClass().getDeclaredField(name);
             field.setAccessible(true);
-            ((MageInput) field.get(scene)).attachTouch(engine.getHudInputProcessor());
+            return field.get(object);
         } catch (ReflectiveOperationException e) {
             throw new AssertionError(e);
         }

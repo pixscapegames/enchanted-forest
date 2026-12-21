@@ -12,7 +12,7 @@ import games.pixscape.enchantedforest.forest.ForestTestSupport;
 import games.pixscape.enchantedforest.forest.animation.AnimationSpeed;
 import games.pixscape.enchantedforest.forest.flight.FlightChecks;
 import games.pixscape.enchantedforest.forest.terrain.ForestBounds;
-import games.pixscape.enchantedforest.forest.view.ForestCamera;
+import games.pixscape.runtime.api.CameraAPI;
 import games.pixscape.runtime.api.EntityRef;
 import games.pixscape.runtime.api.TiledLayerFacade;
 import games.pixscape.runtime.component.spatial.SpatialFootprintComponent;
@@ -56,7 +56,7 @@ public final class MageRuntimeSmokeTest extends ApplicationAdapter {
             terrain = ForestBounds.fromGround(engine);
             controller = new MageController(engine, terrain);
             mage = engine.api().entities().requireName("mage");
-            ForestCamera initialCamera = new ForestCamera(terrain, camera, controller.transform());
+            CameraAPI initialCamera = ForestTestSupport.follow(engine, terrain, controller.transform());
             check(camera.position.x == controller.transform().x() && camera.position.y == controller.transform().y(),
                 "camera can follow immediately at scene READY, before the first render");
             step(0, 0);
@@ -202,7 +202,7 @@ public final class MageRuntimeSmokeTest extends ApplicationAdapter {
         engine.render();
     }
 
-    private void checkForestCamera(ForestCamera follow) {
+    private void checkForestCamera(CameraAPI follow) {
         int ground = engine.api().entities().requireName("Sol").entityId();
         TiledLayerFacade layer = engine.api().tiled().requireEntityId(ground).layer();
         float startX = layer.tileToWorldX(0, 0);
@@ -215,7 +215,7 @@ public final class MageRuntimeSmokeTest extends ApplicationAdapter {
             camera.viewportWidth = size[0];
             camera.viewportHeight = size[1];
             pose.setPosition(midX, midY);
-            follow.resize();
+            follow.zoom(terrain.zoomFor(camera.viewportWidth, camera.viewportHeight));
             check(pose.x() == midX && pose.y() == midY && camera.position.x == midX && camera.position.y == midY,
                 "resize at center");
             float hw = camera.viewportWidth * camera.zoom / 2;
@@ -232,7 +232,7 @@ public final class MageRuntimeSmokeTest extends ApplicationAdapter {
                 if ((keys & RIGHT) != 0) near(fx, endX - r, "right foot limit");
                 if ((keys & UP) != 0) near(fy, endY - r, "upper foot limit");
                 if ((keys & DOWN) != 0) near(fy, startY + r, "lower foot limit");
-                follow.follow();
+                follow.sync();
                 check(pose.x() == x && pose.y() == y, "follow cannot move the mage");
                 near(camera.position.x, Math.max(startX + hw, Math.min(endX - hw, x)), "camera X");
                 near(camera.position.y, Math.max(startY + hh, Math.min(endY - hh, y)), "camera Y");
@@ -250,32 +250,32 @@ public final class MageRuntimeSmokeTest extends ApplicationAdapter {
         float x = pose.x(), y = pose.y();
         camera.viewportWidth = 1280;
         camera.viewportHeight = 720;
-        follow.resize();
+        follow.zoom(terrain.zoomFor(camera.viewportWidth, camera.viewportHeight));
         check(pose.x() == x && pose.y() == y, "resize in a corner leaves the mage alone");
         for (float zoom : new float[]{.65f, 2, 8, 12, 1}) {
             camera.zoom = zoom;
-            follow.follow();
+            follow.sync();
             check(pose.x() == x && pose.y() == y, "zoom cannot move the mage");
             near(camera.position.x, Math.min(midX, startX + 640 * zoom), "left or centered");
             near(camera.position.y, Math.max(midY, endY - 360 * zoom), "top or centered");
         }
         camera.viewportWidth = 960;
-        follow.follow();
+        follow.sync();
         near(camera.position.x, startX + 480, "viewport change without resize callback");
         camera.viewportWidth = 1280;
-        follow.resize();
+        follow.zoom(terrain.zoomFor(camera.viewportWidth, camera.viewportHeight));
         for (int fps : new int[]{30, 60, 120, 144}) checkEdgeMotion(follow, midY, fps);
         checkRenderedCorners();
     }
 
-    private void checkEdgeMotion(ForestCamera follow, float y, int fps) {
+    private void checkEdgeMotion(CameraAPI follow, float y, int fps) {
         MagePose pose = controller.transform();
         float dt = 1f / fps;
         float right = terrain.maxX() - camera.viewportWidth * camera.zoom / 2;
         controller.update(0, 0);
         pose.setPosition(right - 2, y);
         controller.update(dt, RIGHT);
-        follow.follow();
+        follow.sync();
         near(camera.position.x, right, "camera stops at its limit");
         check(pose.x() > camera.position.x, "mage continues past the camera limit");
 
@@ -283,12 +283,12 @@ public final class MageRuntimeSmokeTest extends ApplicationAdapter {
         float edge = pose.x();
         for (int i = 0; i < fps; i++) {
             controller.update(dt, RIGHT);
-            follow.follow();
+            follow.sync();
             check(pose.x() == edge && pose.y() == y && camera.position.y == y, "no drift under pressure");
         }
         for (int i = 0; i < fps; i++) {
             controller.update(dt, UP);
-            follow.follow();
+            follow.sync();
             check(pose.x() == edge && pose.y() == camera.position.y, "pivot and walk slide along the edge");
         }
         // EF3c.2 integrates the quarter turn, then travels straight for the residual time.
@@ -300,13 +300,16 @@ public final class MageRuntimeSmokeTest extends ApplicationAdapter {
         check(pose.x() == edge && pose.y() > y + travel, "diagonal retains its free component");
         float before = pose.y();
         controller.update(.1f, RIGHT | DOWN, MageActions.ROTATION);
-        follow.follow();
+        follow.sync();
         controller.syncEffects();
         check(pose.x() == edge && pose.y() < before && controller.effects().hasVortex(), "rotation slides");
         check(controller.receiveHit(1, 1), "hit near edge");
         before = pose.y();
         controller.update(1, 0);
         check(pose.x() == edge && pose.y() > before, "recoil slides");
+        follow.sync();
+        near(camera.position.x, right, "recoil respects the right edge");
+        near(camera.position.y, pose.y(), "recoil updates the free axis immediately");
         controller.update(0, 0); // Release the action lock after hurt.
         before = pose.y();
         controller.update(.1f, LEFT, MageActions.STAFF);
@@ -316,11 +319,11 @@ public final class MageRuntimeSmokeTest extends ApplicationAdapter {
         check(pose.x() == edge && pose.y() == before, "staff pose preserves footprint");
         controller.update(1, 0);
         controller.update(0, 0);
-        follow.follow();
+        follow.sync();
         for (int i = 0; i < fps * 2; i++) {
             float previous = camera.position.x;
             controller.update(dt, LEFT);
-            follow.follow();
+            follow.sync();
             near(camera.position.x, Math.min(right, pose.x()), "continuous return to center");
             check(camera.position.x <= previous && previous - camera.position.x <= MageController.MOVE_SPEED * dt + .001f,
                 "no jump when tracking resumes");

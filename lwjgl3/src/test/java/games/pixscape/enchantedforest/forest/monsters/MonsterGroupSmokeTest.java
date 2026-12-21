@@ -24,7 +24,7 @@ import games.pixscape.enchantedforest.forest.mage.MagePose;
 import games.pixscape.enchantedforest.forest.mage.MageTestDriver;
 import games.pixscape.enchantedforest.forest.mage.SpellCalibration;
 import games.pixscape.enchantedforest.forest.terrain.ForestBounds;
-import games.pixscape.enchantedforest.forest.view.ForestCamera;
+import games.pixscape.runtime.api.CameraAPI;
 import games.pixscape.enchantedforest.scene.GameProgress;
 import games.pixscape.runtime.api.AnimationDefinition;
 import games.pixscape.runtime.api.EntityRef;
@@ -50,7 +50,7 @@ public final class MonsterGroupSmokeTest extends ApplicationAdapter {
     private OrthographicCamera camera;
     private MageController mageController;
     private EntityRef mage;
-    private ForestCamera follow;
+    private CameraAPI follow;
     private MonsterGroup group;
     private LootSystem loot;
     private int assertions;
@@ -77,7 +77,7 @@ public final class MonsterGroupSmokeTest extends ApplicationAdapter {
             terrain = ForestBounds.fromGround(engine);
             mageController = new MageController(engine, terrain);
             mage = engine.api().entities().requireName("mage");
-            follow = new ForestCamera(terrain, camera, mageController.transform());
+            follow = ForestTestSupport.follow(engine, terrain, mageController.transform());
             group = seededGroup();
             loot = engine.system(LootSystem.class);
             loot.bind(mageController, progress); group.setLoot(loot);
@@ -306,7 +306,7 @@ public final class MonsterGroupSmokeTest extends ApplicationAdapter {
         mageController = new MageController(engine, terrain);
         mage = mageController.actor();
         MageTestDriver.placeAt(mageController.transform(), 4000, 4000);
-        follow = new ForestCamera(terrain, camera, mageController.transform());
+        follow = ForestTestSupport.follow(engine, terrain, mageController.transform());
         group = seededGroup();
         loot = engine.system(LootSystem.class);
         loot.bind(mageController, progress);
@@ -323,14 +323,14 @@ public final class MonsterGroupSmokeTest extends ApplicationAdapter {
         reloadForest();
         float width = camera.viewportWidth, height = camera.viewportHeight;
         camera.viewportWidth = camera.viewportHeight = 100;
-        follow.resize();
+        follow.zoom(terrain.zoomFor(camera.viewportWidth, camera.viewportHeight));
         group.update(20);
         publish();
         MonsterController a = group.monsters[0], b = group.monsters[1];
         check(group.spawned == 0 && a.spawnCount == 0 && count() == 0, "no site in a tiny viewport");
         camera.viewportWidth = width;
         camera.viewportHeight = height;
-        follow.resize();
+        follow.zoom(terrain.zoomFor(camera.viewportWidth, camera.viewportHeight));
         group.update(.99f);
         check(group.spawned == 0, "retry waits a full second");
         group.update(.02f);
@@ -373,7 +373,7 @@ public final class MonsterGroupSmokeTest extends ApplicationAdapter {
         stageAttack(0, spin ? 4 - a.brain.attackRange : -100, 101, 8f / 12);
         stageAttack(1, spiderX, 202, spin ? 0 : 1);
         MageTestDriver.stepMage(mageController, .01f, 0, spin ? MageTestDriver.spin() : 0);
-        follow.follow();
+        follow.sync();
         mageController.syncEffects();
         check(mageController.rotationContactActive() == spin, "same offensive window before traversal");
         float start = mageController.transform().x();
@@ -413,7 +413,7 @@ public final class MonsterGroupSmokeTest extends ApplicationAdapter {
         resetCombat();
         stageAttack(0, -60, 101, 8f / 12);
         stageAttack(1, 100, 202, 1);
-        follow.follow();
+        follow.sync();
         int hits = a.acceptedHits;
         a.emitted(a.brain.x, a.brain.y + 70, true, 0);
         Array<?> shots = (Array<?>) field(a, "shots");
@@ -651,7 +651,7 @@ public final class MonsterGroupSmokeTest extends ApplicationAdapter {
             ScreenUtils.clear(.035f, .065f, .055f, 1);
             engine.update(0); engine.render();
             snapshot(side > 0 ? "staff-right" : "staff-left");
-            follow.resize();
+            follow.zoom(terrain.zoomFor(camera.viewportWidth, camera.viewportHeight));
             float startX = target.x, staffTravel = 0;
             for (int i = 0; i < 6; i++) staffTravel += hurtStep(target, opposite, MageTestDriver.staff(), .84f / fps);
             check(mage.sprite().flipX() == (side > 0) && mage.animation().isPlaying()
@@ -805,7 +805,7 @@ public final class MonsterGroupSmokeTest extends ApplicationAdapter {
 
     private void stepMonsterClip(float seconds) { step(0, 0, seconds / AnimationSpeed.monsters()); }
     private void step(int keys, int buttons, float dt) {
-        MageTestDriver.stepMage(mageController, dt, keys, buttons); follow.follow(); mageController.syncEffects(); group.update(dt);
+        MageTestDriver.stepMage(mageController, dt, keys, buttons); follow.sync(); mageController.syncEffects(); group.update(dt);
         ScreenUtils.clear(.035f, .065f, .055f, 1); engine.update(dt); engine.render();
     }
     private int count() {

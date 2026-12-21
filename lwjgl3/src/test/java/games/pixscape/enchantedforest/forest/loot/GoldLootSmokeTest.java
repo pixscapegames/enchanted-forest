@@ -17,7 +17,6 @@ import games.pixscape.enchantedforest.forest.mage.MageController;
 import games.pixscape.enchantedforest.forest.mage.MageTestDriver;
 import games.pixscape.enchantedforest.forest.monsters.MonsterChecks;
 import games.pixscape.enchantedforest.forest.terrain.ForestBounds;
-import games.pixscape.enchantedforest.forest.view.ForestCamera;
 import games.pixscape.enchantedforest.forest.view.GameHud;
 import games.pixscape.enchantedforest.scene.GameProgress;
 import games.pixscape.runtime.api.ActionsAPI;
@@ -72,7 +71,7 @@ public final class GoldLootSmokeTest extends ApplicationAdapter {
         try {
             ForestBounds terrain = ForestBounds.fromGround(engine);
             mage = new MageController(engine, terrain);
-            new ForestCamera(terrain, camera, mage.transform()).follow();
+            ForestTestSupport.follow(engine, terrain, mage.transform()).stopFollowing();
             hud = new GameHud(engine, mage, progress);
             loot = engine.system(LootSystem.class); loot.bind(mage, progress);
             MonsterChecks.removePreviews(engine);

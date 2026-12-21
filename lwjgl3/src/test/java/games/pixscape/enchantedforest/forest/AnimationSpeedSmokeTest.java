@@ -11,7 +11,7 @@ import games.pixscape.enchantedforest.forest.mage.MageController;
 import games.pixscape.enchantedforest.forest.mage.MageTestDriver;
 import games.pixscape.enchantedforest.forest.monsters.MonsterChecks;
 import games.pixscape.enchantedforest.forest.terrain.ForestBounds;
-import games.pixscape.enchantedforest.forest.view.ForestCamera;
+import games.pixscape.runtime.api.CameraAPI;
 import games.pixscape.runtime.api.EntityRef;
 import games.pixscape.runtime.component.AssetRefComponent;
 import games.pixscape.runtime.engine.PixscapeEngine;
@@ -45,7 +45,7 @@ public final class AnimationSpeedSmokeTest extends ApplicationAdapter {
         ForestBounds terrain = ForestBounds.fromGround(engine);
         MageController mage = new MageController(engine, terrain);
         EntityRef actor = engine.api().entities().requireName("mage");
-        ForestCamera camera = new ForestCamera(terrain, engine.getCamera(), mage.transform());
+        CameraAPI camera = ForestTestSupport.follow(engine, terrain, mage.transform());
         float rate = AnimationSpeed.mage();
         float x = mage.transform().x();
         MageTestDriver.stepMage(mage, .125f / rate, MageTestDriver.right());
@@ -66,7 +66,7 @@ public final class AnimationSpeedSmokeTest extends ApplicationAdapter {
         near(mage.incantationStep(), 4, "five-second immobilization");
         MageTestDriver.stepMage(mage, 0, 0);
 
-        camera.follow();
+        camera.sync();
         MonsterChecks.checkSpeed(engine, mage, actor, terrain);
         FlightChecks.checkSpeed(engine, terrain);
         mage.dispose();

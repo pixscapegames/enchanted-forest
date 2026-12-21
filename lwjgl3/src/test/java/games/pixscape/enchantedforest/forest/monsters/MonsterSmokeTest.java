@@ -19,7 +19,7 @@ import games.pixscape.enchantedforest.forest.animation.AnimationSpeed;
 import games.pixscape.enchantedforest.forest.mage.MageController;
 import games.pixscape.enchantedforest.forest.mage.MageTestDriver;
 import games.pixscape.enchantedforest.forest.terrain.ForestBounds;
-import games.pixscape.enchantedforest.forest.view.ForestCamera;
+import games.pixscape.runtime.api.CameraAPI;
 import games.pixscape.enchantedforest.forest.view.GameHud;
 import games.pixscape.enchantedforest.scene.GameProgress;
 import games.pixscape.runtime.api.EntityRef;
@@ -41,7 +41,7 @@ public final class MonsterSmokeTest extends ApplicationAdapter {
     private OrthographicCamera camera;
     private MageController mageController;
     private EntityRef mage;
-    private ForestCamera follow;
+    private CameraAPI follow;
     private MonsterController monster;
     private int assertions;
     private GameHud hud;
@@ -77,7 +77,7 @@ public final class MonsterSmokeTest extends ApplicationAdapter {
             check(fill.r > .8f && fill.g < .2f && fill.b < .2f, "health fill is red");
             check(originalFill.equals(((SpriteDrawable) originalStyle.knobBefore).getSprite().getColor()),
                 "HUD tint leaves shared drawable unchanged");
-            follow = new ForestCamera(terrain, camera, mageController.transform());
+            follow = ForestTestSupport.follow(engine, terrain, mageController.transform());
             monster = new MonsterController(engine, mageController, terrain);
             step(0, 0, 0);
             check(countMonsters() == 0, "authored preview roots removed before first rendered frame");
@@ -317,7 +317,7 @@ public final class MonsterSmokeTest extends ApplicationAdapter {
     private void placeMage(float x, float y) { MageTestDriver.moveBy(mageController.transform(), x - mageGroundX(), y - mageGroundY()); }
     private void stepMonsterClip(float seconds) { step(0, 0, seconds / AnimationSpeed.monsters()); }
     private void step(int keys, int buttons, float dt) {
-        MageTestDriver.stepMage(mageController, dt, keys, buttons); follow.follow(); mageController.syncEffects(); monster.update(dt); hud.update();
+        MageTestDriver.stepMage(mageController, dt, keys, buttons); follow.sync(); mageController.syncEffects(); monster.update(dt); hud.update();
         ScreenUtils.clear(.035f, .065f, .055f, 1); engine.update(dt); engine.render();
     }
     private void expect(String name) {

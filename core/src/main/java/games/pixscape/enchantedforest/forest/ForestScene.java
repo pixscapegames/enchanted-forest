@@ -8,11 +8,11 @@ import games.pixscape.enchantedforest.forest.mage.MageController;
 import games.pixscape.enchantedforest.forest.mage.MageInput;
 import games.pixscape.enchantedforest.forest.monsters.MonsterGroup;
 import games.pixscape.enchantedforest.forest.terrain.ForestBounds;
-import games.pixscape.enchantedforest.forest.view.ForestCamera;
 import games.pixscape.enchantedforest.forest.view.GameHud;
 import games.pixscape.enchantedforest.scene.GameProgress;
 import games.pixscape.enchantedforest.scene.GameScene;
 import games.pixscape.enchantedforest.scene.SceneDirector;
+import games.pixscape.runtime.api.CameraAPI;
 import games.pixscape.runtime.engine.PixscapeEngine;
 
 import java.util.Random;
@@ -24,7 +24,8 @@ public final class ForestScene implements GameScene {
     private final GameProgress progress;
     private final MageInput input = new MageInput();
     private MageController mage;
-    private ForestCamera camera;
+    private CameraAPI camera;
+    private ForestBounds terrain;
     private FlyingCreatureController[] flyingCreatures;
     private MonsterGroup monsters;
     private GameHud hud;
@@ -50,9 +51,11 @@ public final class ForestScene implements GameScene {
     }
 
     void populate(long flightSeed, Random spawns) {
-        ForestBounds terrain = ForestBounds.fromGround(engine);
+        terrain = ForestBounds.fromGround(engine);
         mage = new MageController(engine, terrain);
-        camera = new ForestCamera(terrain, engine.getCamera(), mage.transform());
+        camera = engine.api().camera().follow(mage.transform())
+            .bounds(terrain.minX(), terrain.minY(), terrain.maxX(), terrain.maxY());
+        applyForestZoom();
 
         flyingCreatures = FlyingCreatureController.createAll(engine, terrain, flightSeed);
         monsters = new MonsterGroup(engine, mage, terrain, spawns);
@@ -66,7 +69,7 @@ public final class ForestScene implements GameScene {
 
     @Override public void update(float seconds, boolean inputEnabled) {
         if (inputEnabled) input.updateMage(mage, seconds);
-        camera.follow();
+        camera.sync();
         elves.update(seconds);
         mage.syncEffects();
         monsters.update(seconds);
@@ -78,7 +81,12 @@ public final class ForestScene implements GameScene {
     }
 
     @Override public void resize(int width, int height) {
-        camera.resize();
+        applyForestZoom();
+    }
+
+    private void applyForestZoom() {
+        float w = engine.getCamera().viewportWidth, h = engine.getCamera().viewportHeight;
+        if (w > 0 && h > 0) camera.zoom(terrain.zoomFor(w, h));
     }
 
     @Override public void suspend() {
@@ -90,6 +98,7 @@ public final class ForestScene implements GameScene {
         input.detachTouch();
         if (monsters != null) monsters.dispose();
         if (loot != null) loot.cancel();
+        if (camera != null && camera.alive()) camera.stopFollowing();
         if (mage != null) mage.dispose();
     }
 }
