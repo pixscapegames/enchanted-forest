@@ -6,7 +6,6 @@ gradle-app.setting
 /core/build/
 /lwjgl2/build/
 /lwjgl3/build/
-/html/build/
 /teavm/build/
 /ios/build/
 /ios-moe/build/
@@ -43,7 +42,6 @@ com_crashlytics_export_strings.xml
 /ios/IOSLauncher.app.dSYM
 
 ## Keep generated output from earlier checkouts local.
-/html/war/
 .apt_generated/
 
 ## IntelliJ, Android Studio:
@@ -139,6 +137,8 @@ Thumbs.db
 *#*#
 /.kotlin/
 /assets/assets.txt
+/studio/.pixscape/
+/assets/.pixscape/
 
 ## Special cases:
 
@@ -159,4 +159,3 @@ replay_pid*
 *.jks
 *.keystore
 key.properties
-/validation/local/

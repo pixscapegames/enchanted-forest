@@ -14,6 +14,7 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.scenes.scene2d.ui.ProgressBar;
 import com.badlogic.gdx.scenes.scene2d.utils.SpriteDrawable;
 import com.badlogic.gdx.utils.ScreenUtils;
+import games.pixscape.enchantedforest.ValidationFiles;
 import games.pixscape.enchantedforest.forest.ForestTestSupport;
 import games.pixscape.enchantedforest.forest.animation.AnimationSpeed;
 import games.pixscape.enchantedforest.forest.mage.MageController;
@@ -333,7 +334,7 @@ public final class MonsterSmokeTest extends ApplicationAdapter {
     }
     private void snapshot(String name) {
         Pixmap p = ScreenUtils.getFrameBufferPixmap(0, 0, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
-        PixmapIO.writePNG(Gdx.files.local("../validation/local/" + name + ".png"), p, -1, true); p.dispose();
+        PixmapIO.writePNG(ValidationFiles.file(name + ".png"), p, -1, true); p.dispose();
     }
     private void checkFlightReuse() {
         try {

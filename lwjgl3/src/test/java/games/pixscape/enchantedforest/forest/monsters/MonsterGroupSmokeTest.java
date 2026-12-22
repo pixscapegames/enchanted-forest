@@ -13,6 +13,7 @@ import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.ScreenUtils;
+import games.pixscape.enchantedforest.ValidationFiles;
 import games.pixscape.enchantedforest.forest.ForestTestSupport;
 import games.pixscape.enchantedforest.forest.animation.AnimationSpeed;
 import games.pixscape.enchantedforest.forest.loot.LootChecks;
@@ -891,7 +892,7 @@ public final class MonsterGroupSmokeTest extends ApplicationAdapter {
     }
     private void snapshot(String name) {
         Pixmap p = ScreenUtils.getFrameBufferPixmap(0, 0, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
-        PixmapIO.writePNG(Gdx.files.local("../validation/local/" + name + ".png"), p, -1, true); p.dispose();
+        PixmapIO.writePNG(ValidationFiles.file(name + ".png"), p, -1, true); p.dispose();
     }
     private void check(boolean value, String message) { assertions++; if (!value) throw new AssertionError(message); }
     @Override public void dispose() {

@@ -9,6 +9,7 @@ import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.PixmapIO;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.ScreenUtils;
+import games.pixscape.enchantedforest.ValidationFiles;
 import games.pixscape.enchantedforest.forest.loot.LootChecks;
 import games.pixscape.enchantedforest.forest.loot.LootController;
 import games.pixscape.enchantedforest.forest.loot.LootKind;
@@ -439,7 +440,7 @@ public final class ElfAppearanceSmokeTest extends ApplicationAdapter {
     private void capture(String name) {
         if (!Boolean.getBoolean("captureElves")) return;
         Pixmap p = Pixmap.createFromFrameBuffer(0, 0, 1280, 720);
-        try { PixmapIO.writePNG(Gdx.files.local("../validation/local/elves-" + name + ".png"), p, 1, true); }
+        try { PixmapIO.writePNG(ValidationFiles.file("elves-" + name + ".png"), p, 1, true); }
         finally { p.dispose(); }
     }
 

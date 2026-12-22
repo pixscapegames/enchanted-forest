@@ -11,6 +11,7 @@ import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.PixmapIO;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.ScreenUtils;
+import games.pixscape.enchantedforest.ValidationFiles;
 import games.pixscape.enchantedforest.forest.ForestTestSupport;
 import games.pixscape.enchantedforest.forest.animation.AnimationSpeed;
 import games.pixscape.enchantedforest.forest.terrain.ForestBounds;
@@ -541,7 +542,7 @@ public final class MageActionsSmokeTest extends ApplicationAdapter {
     }
     private void snapshot(String name) {
         Pixmap pixmap = ScreenUtils.getFrameBufferPixmap(0, 0, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
-        PixmapIO.writePNG(Gdx.files.local("../validation/local/" + name + ".png"), pixmap, -1, true);
+        PixmapIO.writePNG(ValidationFiles.file(name + ".png"), pixmap, -1, true);
         pixmap.dispose();
     }
     private void expect(String name) {

@@ -11,6 +11,7 @@ import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.PixmapIO;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.ScreenUtils;
+import games.pixscape.enchantedforest.ValidationFiles;
 import games.pixscape.enchantedforest.forest.ForestTestSupport;
 import games.pixscape.enchantedforest.forest.terrain.ForestBounds;
 import games.pixscape.runtime.api.CameraAPI;
@@ -148,7 +149,7 @@ public final class MageTrailSmokeTest extends ApplicationAdapter {
         Pixmap lit = Pixmap.createFromFrameBuffer(0, 0, 1280, 720);
         try {
             if (Boolean.getBoolean("captureTrail"))
-                PixmapIO.writePNG(Gdx.files.local("../validation/local/trail/dark.png"), lit, 1, true);
+                PixmapIO.writePNG(ValidationFiles.file("trail/dark.png"), lit, 1, true);
             source.particles().setIgnoreAmbientLighting(false);
             engine.render();
             Pixmap dark = Pixmap.createFromFrameBuffer(0, 0, 1280, 720);
@@ -283,7 +284,7 @@ public final class MageTrailSmokeTest extends ApplicationAdapter {
             if (i % 2 == 0) continue;
             Pixmap p = Pixmap.createFromFrameBuffer(0, 0, 1280, 720);
             try {
-                PixmapIO.writePNG(Gdx.files.local(String.format("../validation/local/trail/frames/%03d.png", i / 2)), p, 1, true);
+                PixmapIO.writePNG(ValidationFiles.file(String.format("trail/frames/%03d.png", i / 2)), p, 1, true);
             } finally { p.dispose(); }
         }
     }

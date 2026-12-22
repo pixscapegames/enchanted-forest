@@ -15,6 +15,7 @@ import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
 import com.badlogic.gdx.utils.Disposable;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.Viewport;
+import games.pixscape.enchantedforest.ValidationFiles;
 import games.pixscape.enchantedforest.forest.ForestTestSupport;
 import games.pixscape.enchantedforest.forest.mage.MageController;
 import games.pixscape.enchantedforest.forest.mage.MageTestDriver;
@@ -420,7 +421,7 @@ public final class GoldLootSmokeTest extends ApplicationAdapter {
     }
     private void snapshot(String name) {
         Pixmap p = ScreenUtils.getFrameBufferPixmap(0, 0, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
-        PixmapIO.writePNG(Gdx.files.local("../validation/local/" + name + ".png"), p, -1, true); p.dispose();
+        PixmapIO.writePNG(ValidationFiles.file(name + ".png"), p, -1, true); p.dispose();
     }
     private void check(boolean value, String message) { assertions++; if (!value) { throw new AssertionError(message); } }
     @Override public void dispose() {

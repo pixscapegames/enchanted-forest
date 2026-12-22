@@ -36,7 +36,7 @@ public final class MageRuntimeSmokeTest extends ApplicationAdapter {
         config.setTitle("Enchanted Forest - locomotion integration check");
         config.setWindowedMode(1280, 720);
         config.setOpenGLEmulation(Lwjgl3ApplicationConfiguration.GLEmulation.GL30, 3, 2);
-        config.setWindowIcon("libgdx128.png", "libgdx64.png", "libgdx32.png", "libgdx16.png");
+        config.setWindowIcon("enchanted-forest-128.png", "enchanted-forest-64.png", "enchanted-forest-32.png", "enchanted-forest-16.png");
         new Lwjgl3Application(new MageRuntimeSmokeTest(), config);
     }
 
