@@ -23,7 +23,7 @@ allprojects {
   }
 }
 
-// Only the legacy asset consumers need this list. Never write it during configuration.
+// Generate the asset list only when a consumer requests it.
 tasks.register('generateAssetList') {
   def folder = file('assets')
   def entries = fileTree(folder) { exclude 'assets.txt' }
@@ -40,7 +40,7 @@ configure(subprojects - project(':android')) {
   java.sourceCompatibility = 8
   java.targetCompatibility = 8
 
-  if (name == 'html' || name == 'lwjgl3') {
+  if (name == 'lwjgl3') {
     processResources.dependsOn rootProject.tasks.named('generateAssetList')
   }
 

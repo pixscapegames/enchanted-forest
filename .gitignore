@@ -42,19 +42,9 @@ com_crashlytics_export_strings.xml
 /ios/IOSLauncher.app
 /ios/IOSLauncher.app.dSYM
 
-## GWT:
+## Keep generated output from earlier checkouts local.
 /html/war/
-/html/gwt-unitCache/
 .apt_generated/
-/html/war/WEB-INF/deploy/
-/html/war/WEB-INF/classes/
-.gwt/
-gwt-unitCache/
-www-test/
-.gwt-tmp/
-
-## TeaVM:
-# Not sure yet...
 
 ## IntelliJ, Android Studio:
 .idea/
@@ -70,7 +60,6 @@ www-test/
 /core/bin/
 /lwjgl2/bin/
 /lwjgl3/bin/
-/html/bin/
 /teavm/bin/
 /ios/bin/
 /ios-moe/bin/
@@ -94,7 +83,6 @@ www-test/
 /core/nbproject/private/
 /lwjgl2/nbproject/private/
 /lwjgl3/nbproject/private/
-/html/nbproject/private/
 /teavm/nbproject/private/
 /ios/nbproject/private/
 /ios-moe/nbproject/private/
@@ -107,7 +95,6 @@ www-test/
 /core/nbbuild/
 /lwjgl2/nbbuild/
 /lwjgl3/nbbuild/
-/html/nbbuild/
 /teavm/nbbuild/
 /ios/nbbuild/
 /ios-moe/nbbuild/
@@ -120,7 +107,6 @@ www-test/
 /core/dist/
 /lwjgl2/dist/
 /lwjgl3/dist/
-/html/dist/
 /teavm/dist/
 /ios/dist/
 /ios-moe/dist/
@@ -133,7 +119,6 @@ www-test/
 /core/nbdist/
 /lwjgl2/nbdist/
 /lwjgl3/nbdist/
-/html/nbdist/
 /teavm/nbdist/
 /ios/nbdist/
 /ios-moe/nbdist/

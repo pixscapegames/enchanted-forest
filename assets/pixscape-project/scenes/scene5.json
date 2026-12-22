@@ -1,31 +1,31 @@
 {
 "metadata": { "version": 1 },
 "componentIdentifiers": {
-	"games.pixscape.runtime.component.TiledMapLayerComponent": "TiledMapLayerComponent",
-	"games.pixscape.runtime.component.spatial.SpatialFootprintComponent": "SpatialFootprintComponent",
-	"games.pixscape.runtime.component.light.PointLightComponent": "PointLightComponent",
-	"games.pixscape.runtime.component.AABBComponent": "AABBComponent",
-	"games.pixscape.runtime.component.SurfaceLightingComponent": "SurfaceLightingComponent",
-	"games.pixscape.runtime.component.TiledMapComponent": "TiledMapComponent",
-	"games.pixscape.runtime.component.GameObjectMemberComponent": "GameObjectMemberComponent",
-	"games.pixscape.runtime.component.GameObjectComponent": "GameObjectComponent",
 	"games.pixscape.runtime.component.PixscapeIdentityComponent": "PixscapeIdentityComponent",
-	"games.pixscape.runtime.component.TextureRegionComponent": "TextureRegionComponent",
-	"games.pixscape.runtime.component.ShaderParamsComponent": "ShaderParamsComponent",
 	"games.pixscape.runtime.component.OrientedBoundsComponent": "OrientedBoundsComponent",
-	"games.pixscape.runtime.component.LayerParallaxComponent": "LayerParallaxComponent",
 	"games.pixscape.runtime.component.VisibilityComponent": "VisibilityComponent",
 	"games.pixscape.runtime.component.EntityIndexComponent": "EntityIndexComponent",
-	"games.pixscape.runtime.component.AnimationComponent": "AnimationComponent",
-	"games.pixscape.runtime.component.RenderMaterialComponent": "RenderMaterialComponent",
-	"games.pixscape.runtime.component.TintComponent": "TintComponent",
+	"games.pixscape.runtime.component.LayerComponent": "LayerComponent",
 	"games.pixscape.runtime.component.TransformComponent": "TransformComponent",
-	"games.pixscape.runtime.component.ParticleEmitterComponent": "ParticleEmitterComponent",
-	"games.pixscape.runtime.component.TiledLayerComponent": "TiledLayerComponent",
+	"games.pixscape.runtime.component.AnimationComponent": "AnimationComponent",
+	"games.pixscape.runtime.component.light.PointLightComponent": "PointLightComponent",
+	"games.pixscape.runtime.component.spatial.SpatialRepresentationComponent": "SpatialRepresentationComponent",
+	"games.pixscape.runtime.component.TiledMapComponent": "TiledMapComponent",
+	"games.pixscape.runtime.component.GameObjectMemberComponent": "GameObjectMemberComponent",
+	"games.pixscape.runtime.component.TintComponent": "TintComponent",
 	"games.pixscape.runtime.component.AssetRefComponent": "AssetRefComponent",
 	"games.pixscape.runtime.component.DimensionsComponent": "DimensionsComponent",
-	"games.pixscape.runtime.component.spatial.SpatialRepresentationComponent": "SpatialRepresentationComponent",
-	"games.pixscape.runtime.component.LayerComponent": "LayerComponent",
+	"games.pixscape.runtime.component.TiledMapLayerComponent": "TiledMapLayerComponent",
+	"games.pixscape.runtime.component.ShaderParamsComponent": "ShaderParamsComponent",
+	"games.pixscape.runtime.component.TextureRegionComponent": "TextureRegionComponent",
+	"games.pixscape.runtime.component.RenderMaterialComponent": "RenderMaterialComponent",
+	"games.pixscape.runtime.component.AABBComponent": "AABBComponent",
+	"games.pixscape.runtime.component.LayerParallaxComponent": "LayerParallaxComponent",
+	"games.pixscape.runtime.component.GameObjectComponent": "GameObjectComponent",
+	"games.pixscape.runtime.component.spatial.SpatialFootprintComponent": "SpatialFootprintComponent",
+	"games.pixscape.runtime.component.ParticleEmitterComponent": "ParticleEmitterComponent",
+	"games.pixscape.runtime.component.SurfaceLightingComponent": "SurfaceLightingComponent",
+	"games.pixscape.runtime.component.TiledLayerComponent": "TiledLayerComponent",
 	"games.pixscape.runtime.component.LayerNameComponent": "LayerNameComponent"
 },
 "entities": {
@@ -826,8 +826,8 @@
 				},
 				"currentClip": "default",
 				"fps": 6,
-				"stateTime": 3292.0177589019295,
-				"frame": 0
+				"stateTime": 3305.611996829044,
+				"frame": 1
 			},
 			"AssetRefComponent": { "assetId": 101, "atlasTag": "scene5" },
 			"DimensionsComponent": { "width": 128, "height": 170 },
@@ -3711,8 +3711,8 @@
 					"size": 1
 				},
 				"currentClip": "default",
-				"stateTime": 7475.711726056179,
-				"frame": 4
+				"stateTime": 7489.305963983294,
+				"frame": 7
 			},
 			"AssetRefComponent": { "assetId": 116, "atlasTag": "scene5" },
 			"DimensionsComponent": { "width": 64, "height": 85 },
@@ -5892,8 +5892,8 @@
 					"size": 1
 				},
 				"currentClip": "default",
-				"stateTime": 7475.5136105555575,
-				"frame": 2
+				"stateTime": 7489.107848482672,
+				"frame": 5
 			},
 			"AssetRefComponent": { "assetId": 116, "atlasTag": "scene5" },
 			"DimensionsComponent": { "width": 64, "height": 85 },
@@ -6183,8 +6183,8 @@
 					"size": 1
 				},
 				"currentClip": "default",
-				"stateTime": 7475.346940456657,
-				"frame": 0
+				"stateTime": 7488.941178383771,
+				"frame": 3
 			},
 			"AssetRefComponent": { "assetId": 116, "atlasTag": "scene5" },
 			"DimensionsComponent": { "width": 64, "height": 85 },
@@ -7419,8 +7419,8 @@
 					"size": 1
 				},
 				"currentClip": "default",
-				"stateTime": 7474.030234962469,
-				"frame": 0
+				"stateTime": 7487.624472889584,
+				"frame": 3
 			},
 			"AssetRefComponent": { "assetId": 116, "atlasTag": "scene5" },
 			"DimensionsComponent": { "width": 64, "height": 85 },
@@ -7892,8 +7892,8 @@
 				},
 				"currentClip": "default",
 				"fps": 6,
-				"stateTime": 2129.9851966910064,
-				"frame": 11
+				"stateTime": 2143.579434618121,
+				"frame": 13
 			},
 			"AssetRefComponent": { "assetId": 427, "atlasTag": "scene5" },
 			"DimensionsComponent": { "width": 288, "height": 152 },
@@ -7941,8 +7941,8 @@
 				},
 				"currentClip": "default",
 				"fps": 6,
-				"stateTime": 341.4896784736775,
-				"frame": 0
+				"stateTime": 355.0839164007921,
+				"frame": 2
 			},
 			"AssetRefComponent": { "assetId": 426, "atlasTag": "scene5" },
 			"DimensionsComponent": { "width": 288, "height": 152 },

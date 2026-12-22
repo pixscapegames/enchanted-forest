@@ -41,7 +41,7 @@ Spawn intervals, projectile flight and the five-second rotation and incantation 
 
 ## Project
 
-The game shares one Java core across **Desktop**, **Android**, **GWT** and
+The game shares one Java core across **Desktop**, **Android** and
 **TeaVM**. Both TeaVM targets run the same `EnchantedForestGame` and load
 the exported Murmures scene.
 
@@ -53,7 +53,7 @@ to open the game. The version is set by `pixscapeRuntimeVersion` in
 `gradle.properties`.
 
 After changing the Runtime, run this command from the **Runtime root**
-to publish both modules, including the sources used by GWT.
+to publish the common and TeaVM modules with their sources and Javadoc.
 
 ```powershell
 .\gradlew.bat publishToMavenLocal
@@ -132,14 +132,21 @@ compiler. Desktop and Android use native Box2D. Keep Java 8 source and
 bytecode for the shared code and Android API 21 compatibility. Avoid
 `List.getFirst()` and `List.reversed()` on that Android baseline.
 
-### GWT
+### Migrating a GWT deployment
 
-The separate `:html` launcher remains available. Compile in strict mode or
-build the distribution in `html/build/dist/` with the following commands.
+The `:html` project and GWT source modules have been removed. This breaks
+builds that depend on the GWT compiler or the old module descriptors.
+
+| Previous task | Current workflow |
+| --- | --- |
+| `:html:gwtCompile` or `:html:dist` | Run `:teavm:webDist` and serve the contents of `teavm/build/dist/web/`. |
+| `:html:distZip` | Archive the contents of the combined site with `index.html` at the ZIP root. |
+| `:html:superDev` | GWT Super Dev Mode is gone. Rebuild and reload the site to test changes. |
+
+To package the site on Windows after `:teavm:webDist`, run this from the game root.
 
 ```powershell
-.\gradlew.bat -x generateAssetList :html:gwtCompile
-.\gradlew.bat -x generateAssetList :html:dist
+Compress-Archive -Path .\teavm\build\dist\web\* -DestinationPath .\teavm\build\dist\enchanted-forest-web.zip
 ```
 
 The Pixscape Studio project is in the [studio](studio/) directory. Use **Pixscape Studio Free** to edit the scene, then export it to [assets/pixscape-project](assets/pixscape-project/).
