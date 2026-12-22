@@ -1,5 +1,5 @@
 // Opt-in only. From enchanted-forest with the configured Runtime dependency:
-// .\gradlew.bat -I lwjgl3/za1.gradle -x generateAssetList :lwjgl3:allocationReplay -Pmode=legacy -Pmoving=true
+// .\gradlew.bat -I lwjgl3/za1.gradle :lwjgl3:allocationReplay -Pmode=legacy -Pmoving=true
 gradle.beforeProject { p ->
     p.afterEvaluate {
         if (p.name != 'lwjgl3') {

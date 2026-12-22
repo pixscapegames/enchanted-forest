@@ -116,8 +116,7 @@ In `ForestScene`, import `games.pixscape.enchantedforest.village.VillageScene`. 
 With a matching Runtime on the classpath, run from the project root on Windows.
 
 ```powershell
-.\gradlew.bat -x generateAssetList :core:test
-.\gradlew.bat -x generateAssetList :lwjgl3:monsterGroupSmokeTest :lwjgl3:goldLootSmokeTest :lwjgl3:sceneLifecycleSmokeTest
+.\gradlew.bat :core:test :lwjgl3:test :lwjgl3:jar :android:assembleDebug
 ```
 
 [MonsterGroupSmokeTest](lwjgl3/src/test/java/games/pixscape/enchantedforest/forest/monsters/MonsterGroupSmokeTest.java) adds a second listener, checks controller release and crosses several drop sites in a single step. [SceneDirectorTest](core/src/test/java/games/pixscape/enchantedforest/scene/SceneDirectorTest.java) exercises two destinations without GL. [SceneLifecycleSmokeTest](lwjgl3/src/test/java/games/pixscape/enchantedforest/SceneLifecycleSmokeTest.java) reuses the forest export for real World replacements, partial collection and interrupted loads. It deliberately exercises load and HUD entry failures on a private copy of the export. The error diagnostics should be followed by `SceneLifecycleSmokeTest passed`.

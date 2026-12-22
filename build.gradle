@@ -23,18 +23,6 @@ allprojects {
   }
 }
 
-// Generate the asset list only when a consumer requests it.
-tasks.register('generateAssetList') {
-  def folder = file('assets')
-  def entries = fileTree(folder) { exclude 'assets.txt' }
-  def list = file('assets/assets.txt')
-  inputs.files(entries)
-  outputs.file(list)
-  doLast {
-    list.setText(entries.collect { folder.relativePath(it) }.sort().join('\n') + '\n', 'UTF-8')
-  }
-}
-
 ext.gameJavaVersion = 21
 
 configure(subprojects - project(':android')) {
@@ -44,10 +32,6 @@ configure(subprojects - project(':android')) {
   }
   tasks.withType(JavaCompile).configureEach {
     options.release = rootProject.gameJavaVersion
-  }
-
-  if (name == 'lwjgl3') {
-    processResources.dependsOn rootProject.tasks.named('generateAssetList')
   }
 
   compileJava {

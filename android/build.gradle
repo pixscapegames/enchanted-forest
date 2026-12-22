@@ -24,6 +24,12 @@ android {
       jniLibs.setSrcDirs(['libs'])
     }
   }
+  androidResources {
+    // A custom filter replaces AAPT's defaults. Keep them when ignoring the legacy GWT list.
+    def defaults = '!.svn:!.git:!.ds_store:!*.scc:.*:<dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~'
+    ignoreAssetsPatterns.addAll((System.getenv('ANDROID_AAPT_IGNORE') ?: defaults).tokenize(':'))
+    ignoreAssetsPatterns.add('<file>assets.txt')
+  }
   packagingOptions {
 		resources {
 			excludes += ['META-INF/robovm/ios/robovm.xml', 'META-INF/DEPENDENCIES.txt', 'META-INF/DEPENDENCIES',
