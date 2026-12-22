@@ -29,12 +29,32 @@ The forest sets up `engine.api().camera().follow(mage.transform())` once per vis
 
 A monster resolves its jets, staff and rotation contacts before proposing a strike. The group applies at most one hit after all actors have had the same opportunity. The closest feet win, then the original slot. The oak uses a single circle scaled to the shorter visible side. Throwing the gift marks it as given. Leaving during collection preserves only the units already credited.
 
+## Bind the HUD at entry
+
+When a scene declares a default HUD, READY includes its materialized actor tree on the native Stage.
+A scene without a default is valid and starts without a HUD. File or resource preparation failure
+preserves the previous Runtime World, although the director may have already exited its visit.
+After construction begins, failure leaves the project loaded without an active scene. In either
+case the director checks the handle before calling `enter`. The application draws the retry
+message independently of the scene HUD. Press **R** or tap to start a new load.
+
+Murmures requires `hud/game`. [GameHud](core/src/main/java/games/pixscape/enchantedforest/forest/view/GameHud.java)
+resolves the typed labels `label-1` and `label-2` and life bar `progress-bar-1` once per activation.
+If the declaration or a required widget is missing or mistyped, the director exits the partial
+visit even though the Runtime handle is READY. Only the red fill is optional.
+
+The engine owns the HUD. GameHud and [LootSystem](core/src/main/java/games/pixscape/enchantedforest/forest/loot/LootSystem.java)
+share borrowed counters. Hiding or replacing the HUD invalidates the old actors. A new activation
+gets the current balances and health. A detached target or an unavailable coordinate conversion,
+including a zero-width viewport, pauses that flight without crediting its outstanding items.
+Collection resumes at the same point when the destination becomes usable.
+
 ## React to a disappearance
 
 [ForestScene.populate](core/src/main/java/games/pixscape/enchantedforest/forest/ForestScene.java) connects the two objects once the visit has its own mage and World.
 
 ```java
-loot.bind(mage, progress);
+loot.bind(mage, progress, hud);
 monsters.onDisappearance(loot::dropGold);
 ```
 
@@ -97,7 +117,7 @@ With a matching Runtime on the classpath, run from the project root on Windows.
 
 ```powershell
 .\gradlew.bat -x generateAssetList :core:test
-.\gradlew.bat -x generateAssetList :lwjgl3:monsterGroupSmokeTest :lwjgl3:sceneLifecycleSmokeTest
+.\gradlew.bat -x generateAssetList :lwjgl3:monsterGroupSmokeTest :lwjgl3:goldLootSmokeTest :lwjgl3:sceneLifecycleSmokeTest
 ```
 
-[MonsterGroupSmokeTest](lwjgl3/src/test/java/games/pixscape/enchantedforest/forest/monsters/MonsterGroupSmokeTest.java) adds a second listener, checks controller release and crosses several drop sites in a single step. [SceneDirectorTest](core/src/test/java/games/pixscape/enchantedforest/scene/SceneDirectorTest.java) exercises two destinations without GL. [SceneLifecycleSmokeTest](lwjgl3/src/test/java/games/pixscape/enchantedforest/SceneLifecycleSmokeTest.java) reuses the forest export for real World replacements, partial collection and interrupted loads. Its intentional configuration failure should be followed by `SceneLifecycleSmokeTest passed`.
+[MonsterGroupSmokeTest](lwjgl3/src/test/java/games/pixscape/enchantedforest/forest/monsters/MonsterGroupSmokeTest.java) adds a second listener, checks controller release and crosses several drop sites in a single step. [SceneDirectorTest](core/src/test/java/games/pixscape/enchantedforest/scene/SceneDirectorTest.java) exercises two destinations without GL. [SceneLifecycleSmokeTest](lwjgl3/src/test/java/games/pixscape/enchantedforest/SceneLifecycleSmokeTest.java) reuses the forest export for real World replacements, partial collection and interrupted loads. It deliberately exercises load and HUD entry failures on a private copy of the export. The error diagnostics should be followed by `SceneLifecycleSmokeTest passed`.

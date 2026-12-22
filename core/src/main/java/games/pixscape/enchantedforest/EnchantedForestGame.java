@@ -32,11 +32,14 @@ public class EnchantedForestGame extends ApplicationAdapter implements SceneDire
         if (Gdx.gl30 == null) throw new GdxRuntimeException("Pixscape requires GL30 / WebGL2.");
         engine = new PixscapeEngine();
         configureReserves(engine);
-        FileHandle project = Gdx.files.internal(PixscapeEngine.RUNTIME_DIR_NAME + "/project.json");
-        engine.loadProject(project.parent().parent());
+        engine.loadProject(projectRoot());
         resize(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
         requestForest();
         Gdx.app.log("EnchantedForest", "GL: " + Gdx.gl.glGetString(com.badlogic.gdx.graphics.GL20.GL_VERSION));
+    }
+
+    FileHandle projectRoot() {
+        return Gdx.files.internal(PixscapeEngine.RUNTIME_DIR_NAME + "/project.json").parent().parent();
     }
 
     static void configureReserves(PixscapeEngine engine) {

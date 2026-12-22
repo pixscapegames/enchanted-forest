@@ -9,6 +9,7 @@ import com.badlogic.gdx.utils.Disposable;
 import games.pixscape.enchantedforest.forest.mage.MageController;
 import games.pixscape.enchantedforest.forest.mage.MagePose;
 import games.pixscape.enchantedforest.forest.terrain.RotationContact;
+import games.pixscape.enchantedforest.forest.view.GameHud;
 import games.pixscape.enchantedforest.scene.GameProgress;
 import games.pixscape.runtime.api.CoordinatesAPI;
 import games.pixscape.runtime.api.EntityRef;
@@ -33,6 +34,7 @@ public final class LootSystem extends BaseSystem {
     private float oldX, oldY;
     private boolean cancelled;
     private GameProgress progress;
+    private GameHud hud;
     private Disposable worldDraw, airDraw, hudDraw;
 
     public static void configureWorld(PixscapeEngine engine) {
@@ -43,9 +45,10 @@ public final class LootSystem extends BaseSystem {
         this.engine = engine;
     }
 
-    public void bind(MageController controller, GameProgress progress) {
+    public void bind(MageController controller, GameProgress progress, GameHud hud) {
         if (cancelled || mage != null) { throw new IllegalStateException("Loot already bound or retired"); }
         this.progress = progress;
+        this.hud = hud;
         mage = controller.actor();
         coordinates = engine.api().coordinates();
         pose = controller.transform();
@@ -95,11 +98,11 @@ public final class LootSystem extends BaseSystem {
     }
 
     private void updatePiles(float dt, float x, float y) {
-        MaterializedHud hud = coordinates.hudAvailable() ? engine.getActiveHud() : null;
+        boolean available = coordinates.hudAvailable();
         for (int i = piles.size - 1; i >= 0; i--) {
             LootController pile = piles.get(i);
             if (!pile.isCollectionRequested() && crossed(pile, x, y)) pile.requestCollection(progress);
-            pile.update(dt, pile.kind.attachedCounter(hud) != null);
+            pile.update(dt, available && hud.attachedCounter(pile.kind) != null);
             if (pile.isComplete()) piles.removeIndex(i);
         }
     }
@@ -119,13 +122,13 @@ public final class LootSystem extends BaseSystem {
     }
 
     void drawHud(ScreenBatch batch) {
-        MaterializedHud hud = engine.getActiveHud();
         if (piles.size == 0 || !coordinates.hudAvailable()) return;
-        if (hud.root() instanceof Layout layout) layout.validate();
+        MaterializedHud active = engine.getActiveHud();
+        if (active.root() instanceof Layout layout) layout.validate();
         batch.setBlendMode(BlendMode.ALPHA);
         for (LootController pile : piles) {
             if (pile.getState() != LootController.State.COLLECTING) continue;
-            Label label = pile.kind.attachedCounter(hud);
+            Label label = hud.attachedCounter(pile.kind);
             if (label == null) continue;
             target.set(label.getWidth() * .5f, label.getHeight() * .5f);
             label.localToStageCoordinates(target);
@@ -157,6 +160,7 @@ public final class LootSystem extends BaseSystem {
         coordinates = null;
         pose = null;
         progress = null;
+        hud = null;
     }
     @Override protected void dispose() { cancel(); }
 }

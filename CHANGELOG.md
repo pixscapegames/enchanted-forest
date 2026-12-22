@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+* Require the Murmures HUD and its two counters and life bar on entry. Report invalid
+  exports through the retry screen. Reuse borrowed widgets until the HUD changes and
+  pause outstanding transfers while their destinations are unavailable.
+
 * Build the shared game, Desktop, Android and TeaVM launchers with Java 21.
   Desktop requires Java 21 or newer. The Android minimum remains API 21.
 

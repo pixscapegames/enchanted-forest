@@ -53,6 +53,7 @@ public final class ForestScene implements GameScene {
     void populate(long flightSeed, Random spawns) {
         terrain = ForestBounds.fromGround(engine);
         mage = new MageController(engine, terrain);
+        hud = new GameHud(engine, mage, progress);
         camera = engine.api().camera().follow(mage.transform())
             .bounds(terrain.minX(), terrain.minY(), terrain.maxX(), terrain.maxY());
         applyForestZoom();
@@ -60,9 +61,8 @@ public final class ForestScene implements GameScene {
         flyingCreatures = FlyingCreatureController.createAll(engine, terrain, flightSeed);
         monsters = new MonsterGroup(engine, mage, terrain, spawns);
 
-        hud = new GameHud(engine, mage, progress);
         loot = engine.system(LootSystem.class);
-        loot.bind(mage, progress);
+        loot.bind(mage, progress, hud);
         monsters.onDisappearance(loot::dropGold);
         elves = new ElfAppearanceController(engine, mage, loot);
     }
@@ -98,7 +98,9 @@ public final class ForestScene implements GameScene {
         input.detachTouch();
         if (monsters != null) monsters.dispose();
         if (loot != null) loot.cancel();
+        hud = null;
         if (camera != null && camera.alive()) camera.stopFollowing();
         if (mage != null) mage.dispose();
+        mage = null;
     }
 }

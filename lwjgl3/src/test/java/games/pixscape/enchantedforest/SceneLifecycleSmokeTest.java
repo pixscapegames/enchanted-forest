@@ -7,6 +7,7 @@ import com.badlogic.gdx.InputMultiplexer;
 import com.badlogic.gdx.InputProcessor;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
+import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
@@ -28,6 +29,7 @@ import games.pixscape.enchantedforest.scene.SceneDirector;
 import games.pixscape.runtime.api.CoordinatesAPI;
 import games.pixscape.runtime.api.TiledLayerFacade;
 import games.pixscape.runtime.api.EntityRef;
+import games.pixscape.runtime.engine.PixscapeEngine;
 import games.pixscape.runtime.loading.SceneLoadHandle;
 
 import java.lang.management.ManagementFactory;
@@ -35,6 +37,7 @@ import java.lang.management.ManagementFactory;
 /** Drives the actual application and reuses the export for a second, test-only destination. */
 public final class SceneLifecycleSmokeTest extends EnchantedForestGame {
     private final InputProcessor previous = new InputAdapter();
+    private FileHandle fixture;
     private GameScene visit;
     private SceneLoadHandle load;
     private float presentedDelta;
@@ -49,6 +52,21 @@ public final class SceneLifecycleSmokeTest extends EnchantedForestGame {
         config.useVsync(false);
         config.setOpenGLEmulation(Lwjgl3ApplicationConfiguration.GLEmulation.GL30, 3, 2);
         new Lwjgl3Application(new SceneLifecycleSmokeTest(), config);
+    }
+
+    @Override FileHandle projectRoot() {
+        // Only the private export is ever edited, including when launched from the IDE.
+        fixture = FileHandle.tempDirectory("forest-hud");
+        Gdx.files.local(PixscapeEngine.RUNTIME_DIR_NAME).copyTo(fixture);
+        return fixture;
+    }
+
+    @Override public void dispose() {
+        try {
+            super.dispose();
+        } finally {
+            if (fixture != null) fixture.deleteDirectory();
+        }
     }
 
     @Override public SceneLoadHandle begin(GameScene next, int width, int height) {
@@ -80,6 +98,7 @@ public final class SceneLifecycleSmokeTest extends EnchantedForestGame {
             checkGesture();
             checkFailureAndRetry();
             checkCounters();
+            checkHudRequirements();
             checkPartialCollection();
             checkInterruptedLoad();
             System.out.println("SceneLifecycleSmokeTest passed: five round trips, retry and interrupted load");
@@ -294,10 +313,58 @@ public final class SceneLifecycleSmokeTest extends EnchantedForestGame {
         check(empty >= 95, "recurring allocation in active gameplay");
     }
 
+    private void checkHudRequirements() {
+        var meta = engine.config().getSceneMeta(ForestTestSupport.sceneName());
+        String screen = meta.defaultHudScreenId;
+        check("hud/game".equals(screen), "Murmures declares its game HUD");
+        meta.defaultHudScreenId = null;
+        expectRejectedEntry("hud/game");
+        check(engine.getActiveHud() == null, "no default means a valid scene without a HUD");
+        meta.defaultHudScreenId = screen;
+
+        FileHandle document = fixture.child(PixscapeEngine.RUNTIME_DIR_NAME).child("hud/game.json");
+        String original = document.readString("UTF-8");
+        document.writeString(original.replace("\"label-1\"", "\"missing-gold\""), false, "UTF-8");
+        expectRejectedEntry("label-1");
+        check(engine.getActiveHud().actor("label-1") == null, "valid tree without the gold label");
+
+        document.writeString(original.replace("\"progress-bar-1\"", "\"other-bar\"")
+            .replace("\"image-1\"", "\"progress-bar-1\""), false, "UTF-8");
+        expectRejectedEntry("progress-bar-1");
+        check(engine.getActiveHud().image("progress-bar-1") != null, "valid tree with an image instead of life");
+        document.writeString(original, false, "UTF-8");
+        requestForest();
+        finishLoad();
+        checkCounters();
+        check(engine.getActiveHud().progressBar("progress-bar-1").getValue() == 100,
+            "restored screen shows the new mage's health");
+        System.out.println("HUD contract passed: omitted default, missing label, wrong bar and retry");
+    }
+
+    private void expectRejectedEntry(String detail) {
+        requestForest();
+        presentedDelta = -1;
+        for (int i = 0; i < 10000 && scenes.failure() == null; i++) {
+            super.render();
+            if (presentedDelta >= 0) break;
+        }
+        check(load.isReady() && !load.isFailed(), "the Runtime accepts the scene for " + detail);
+        Throwable failure = scenes.failure();
+        check(failure != null && failure.getMessage().contains("Murmures")
+            && failure.getMessage().contains("hud/game") && failure.getMessage().contains(detail),
+            "missing entry diagnostic for " + detail + ": " + failure);
+        check(presentedDelta == -1 && Gdx.input.getInputProcessor() == previous, "failed entry stays detached");
+        check(read(visit, "hud") == null && read(visit, "monsters") == null && read(visit, "mage") == null,
+            "partial forest acquisition released");
+        super.render();
+        check(scenes.failure() == failure && presentedDelta == -1, "error view stays available without simulation");
+    }
+
     private void checkFailureAndRetry() {
         IllegalStateException expected = new IllegalStateException("Intentional World configuration failure");
         check(scenes.request(new GameScene() {
             @Override public String name() { return ForestTestSupport.sceneName(); }
+            @Override public void enter(SceneDirector director) { throw new AssertionError("failed handle entered"); }
             @Override public void beforeLoad() {
                 engine.setPreRenderSystemCustomizer(builder -> { throw expected; });
             }

@@ -25,6 +25,7 @@ import games.pixscape.enchantedforest.forest.mage.MageTestDriver;
 import games.pixscape.enchantedforest.forest.mage.SpellCalibration;
 import games.pixscape.enchantedforest.forest.terrain.ForestBounds;
 import games.pixscape.runtime.api.CameraAPI;
+import games.pixscape.enchantedforest.forest.view.GameHud;
 import games.pixscape.enchantedforest.scene.GameProgress;
 import games.pixscape.runtime.api.AnimationDefinition;
 import games.pixscape.runtime.api.EntityRef;
@@ -257,7 +258,7 @@ public final class MonsterGroupSmokeTest extends ApplicationAdapter {
 
     private void bindLoot() {
         loot = engine.system(LootSystem.class);
-        loot.bind(mageController, progress);
+        loot.bind(mageController, progress, new GameHud(engine, mageController, progress));
         drops = group.onDisappearance(loot::dropGold);
     }
 

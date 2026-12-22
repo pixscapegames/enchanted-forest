@@ -77,8 +77,8 @@ public final class ElfAppearanceSmokeTest extends ApplicationAdapter {
         smoke = engine.api().entities().requireName("fumee_elfes_duo");
         emitter = engine.getWorld().getMapper(ParticleEmitterComponent.class).get(smoke.entityId());
         loot = engine.system(LootSystem.class);
-        loot.bind(mage, progress);
         hud = new GameHud(engine, mage, progress);
+        loot.bind(mage, progress, hud);
         elves = new ElfAppearanceController(engine, mage, loot);
     }
 

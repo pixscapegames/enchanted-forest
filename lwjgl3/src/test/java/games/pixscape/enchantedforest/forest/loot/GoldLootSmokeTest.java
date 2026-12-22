@@ -9,6 +9,9 @@ import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.PixmapIO;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
+import com.badlogic.gdx.scenes.scene2d.ui.ProgressBar;
+import com.badlogic.gdx.scenes.scene2d.utils.SpriteDrawable;
+import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
 import com.badlogic.gdx.utils.Disposable;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.Viewport;
@@ -73,7 +76,7 @@ public final class GoldLootSmokeTest extends ApplicationAdapter {
             mage = new MageController(engine, terrain);
             ForestTestSupport.follow(engine, terrain, mage.transform()).stopFollowing();
             hud = new GameHud(engine, mage, progress);
-            loot = engine.system(LootSystem.class); loot.bind(mage, progress);
+            loot = engine.system(LootSystem.class); loot.bind(mage, progress, hud);
             MonsterChecks.removePreviews(engine);
             step(0);
             checkTotals(0, 0);
@@ -177,6 +180,8 @@ public final class GoldLootSmokeTest extends ApplicationAdapter {
         checkTotals(80, 0);
         HudScreenRuntime screens = (HudScreenRuntime) field(engine, "hudScreenRuntime");
         HudResources resources = (HudResources) field(screens.activeScreen(), "resources");
+        Label firstGold = engine.getActiveHud().label("label-1");
+        Label firstGems = engine.getActiveHud().label("label-2");
         screens.hide();
         CoordinatesAPI coordinates = engine.api().coordinates();
         Vector2 untouched = new Vector2(17, 29);
@@ -190,12 +195,23 @@ public final class GoldLootSmokeTest extends ApplicationAdapter {
         EntityRef leader = engine.api().entities().requireName("mage");
         long transfer = actions.start(probePoint, actions.arcTo(leader, Motion.Space.HUD, Arc.fixed(0)).duration(.35f));
         step(2);
+        check(hud.attachedCounter(LootKind.GOLD) == null && hud.attachedCounter(LootKind.DIAMOND) == null,
+            "a hidden HUD has no live targets");
         check(gold.getState() == LootController.State.WAITING && gems.getState() == LootController.State.WAITING
             && progress.diamonds() == 0 && progress.gold() == 80, "both piles settle without a HUD");
         check(actions.isRunning(transfer) && probePoint.isZero(), "HUD transfer waits without consuming time");
         screens.showBorrowing("hud/game", resources);
+        ProgressBar health = engine.getActiveHud().progressBar("progress-bar-1");
+        ProgressBar.ProgressBarStyle style = new ProgressBar.ProgressBarStyle(health.getStyle());
+        style.knobBefore = new TextureRegionDrawable(((SpriteDrawable) style.knobBefore).getSprite());
+        health.setStyle(style);
+        Label secondGold = engine.getActiveHud().label("label-1");
+        Label secondGems = engine.getActiveHud().label("label-2");
+        check(secondGold != firstGold && secondGems != firstGems, "new activation owns new labels");
         step(0);
         checkTotals(80, 0);
+        check(health.getStyle() == style && style.knobBefore instanceof TextureRegionDrawable,
+            "a valid non-sprite fill keeps its original style");
         Vector2 origin = leader.transform().origin(new Vector2());
         Vector2 projected = new Vector2();
         check(coordinates.worldToHud(mage.transform().layer(), origin.x, origin.y, projected),
@@ -228,17 +244,24 @@ public final class GoldLootSmokeTest extends ApplicationAdapter {
             "simultaneous flights approach their own counters after resize and camera movement");
         step(.006f);
         checkTotals(81, 1);
+        check("80".contentEquals(firstGold.getText()) && "0".contentEquals(firstGems.getText()),
+            "retired actors no longer receive balance changes");
         engine.getActiveHud().label("label-2").remove();
         step(1);
         check(progress.gold() == 100 && progress.diamonds() == 1 && loot.piles.size == 1 && loot.piles.first() == gems,
             "missing diamond destination cannot block gold or redirect diamonds");
         screens.showBorrowing("hud/game", resources);
-        step(0);
+        // Replace between simulation and drawing. The next frame has not called GameHud.update yet.
+        engine.render();
+        check(hud.attachedCounter(LootKind.DIAMOND) == engine.getActiveHud().label("label-2"),
+            "drawing follows the new destination");
         checkTotals(100, 1);
+        step(0);
         step(1);
         engine.render();
         step(2);
         checkTotals(100, 20);
+        check("1".contentEquals(secondGems.getText()), "replacement leaves the previous counter untouched");
         check(loot.piles.size == 0, "HUD replacement resumes only outstanding arrivals");
     }
 
