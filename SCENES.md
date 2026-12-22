@@ -1,6 +1,6 @@
 # Follow a frame
 
-Start with [EnchantedForestGame.render](core/src/main/java/games/pixscape/enchantedforest/EnchantedForestGame.java). All three launchers use this entry point.
+Start with [EnchantedForestGame.render](core/src/main/java/games/pixscape/enchantedforest/EnchantedForestGame.java). All launchers use this entry point, including [TeaVM](teavm/src/main/java/games/pixscape/enchantedforest/teavm/TeaVMLauncher.java) for JavaScript and WasmGC. The [combined Web build](README.md#teavm-on-webgl2) selects a backend before the game starts. Scene lighting and lifecycle stay under game control.
 
 1. The application clears the screen and combines pause and focus into one input flag. [SceneDirector.frame](core/src/main/java/games/pixscape/enchantedforest/scene/SceneDirector.java) advances a pending load or updates the active visit.
 2. [ForestScene.update](core/src/main/java/games/pixscape/enchantedforest/forest/ForestScene.java) reads input, advances the mage, follows with the camera, checks the elves, synchronizes mage effects and updates the monsters. The camera stops at the terrain edge while the mage can keep walking.

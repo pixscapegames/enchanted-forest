@@ -1,24 +1,8 @@
-// Opt-in only. From enchanted-forest after building the sibling Runtime jar and sourcesJar:
+// Opt-in only. From enchanted-forest with the configured Runtime dependency:
 // .\gradlew.bat -I lwjgl3/za1.gradle -x generateAssetList :lwjgl3:allocationReplay -Pmode=legacy -Pmoving=true
 gradle.beforeProject { p ->
     p.afterEvaluate {
-        if (!(p.name in ['core', 'html', 'lwjgl3'])) {
-            return
-        }
-        def suffix = p.name == 'html' ? '-sources' : ''
-        def runtime = p.rootProject.file("../pixscape-runtime/build/libs/pixscape-runtime-${p.pixscapeRuntimeVersion}${suffix}.jar")
-        if (!runtime.isFile()) {
-            throw new GradleException("Missing local Runtime: $runtime")
-        }
         if (p.name != 'lwjgl3') {
-            def c = p.configurations.getByName(p.name == 'core' ? 'api' : 'implementation')
-            c.dependencies.removeAll { it.group == 'games.pixscape' && it.name == 'pixscape-runtime' }
-            p.dependencies.add(c.name, p.files(runtime))
-            if (p.name == 'core') {
-                // File dependencies do not carry the Runtime POM.
-                p.dependencies.add('api', 'com.github.tommyettinger:textratypist:2.6.1')
-                p.dependencies.add('api', 'com.badlogicgames.gdx:gdx-ai:1.8.2')
-            }
             return
         }
         p.tasks.register('allocationReplay', JavaExec) { task ->
@@ -37,11 +21,12 @@ gradle.beforeProject { p ->
             def folder = p.layout.buildDirectory.dir('za1').get().asFile
             task.doFirst {
                 folder.mkdirs()
+                def runtime = task.classpath.files.find { it.name == "pixscape-runtime-${p.pixscapeRuntimeVersion}.jar" }
+                task.systemProperty 'runtime', runtime.absolutePath
                 def sha = java.security.MessageDigest.getInstance('SHA-256').digest(runtime.bytes)
                 task.systemProperty 'runtimeSha256', sha.encodeHex().toString()
             }
             task.systemProperty 'output', new File(folder, "$mode-$moving-$run").absolutePath
-            task.systemProperty 'runtime', runtime.absolutePath
             task.systemProperty 'mode', mode
             task.systemProperty 'moving', moving
             ['warm', 'frames', 'detail', 'profile', 'checkLoot', 'checkTrail', 'checkIncantation', 'checkSpell', 'checkOverlap'].each { key ->

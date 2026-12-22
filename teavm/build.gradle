@@ -1,0 +1,81 @@
+plugins {
+  id 'com.github.xpenatan.gdx-teavm' version '1.7.1'
+}
+
+java {
+  toolchain.languageVersion = JavaLanguageVersion.of(21)
+  disableAutoTargetJvm()
+}
+tasks.named('compileJava') {
+  options.release = 8
+  options.encoding = 'UTF-8'
+}
+
+configurations.configureEach {
+  exclude group: 'com.badlogicgames.gdx', module: 'gdx-box2d'
+  if (name.endsWith('Classpath')) {
+    attributes.attribute(TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, 21)
+  }
+}
+
+configurations {
+  runtimeShaders {
+    canBeConsumed = false
+    transitive = false
+  }
+}
+
+dependencies {
+  runtimeShaders "games.pixscape:pixscape-runtime:$pixscapeRuntimeVersion"
+  implementation project(':core')
+  implementation "games.pixscape:pixscape-runtime-teavm:$pixscapeRuntimeVersion"
+}
+
+def webAssets = layout.buildDirectory.dir('webAssets')
+def prepareWebAssets = tasks.register('prepareWebAssets', Sync) {
+  from(rootProject.file('assets')) {
+    exclude '.pixscape/**', 'assets.txt'
+  }
+  from({ zipTree(configurations.runtimeShaders.singleFile) }) {
+    include 'shaders/**'
+  }
+  into webAssets
+}
+
+gdxTeaVM {
+  assets(webAssets.get().asFile.absolutePath)
+  webDefaults {
+    mainClass = 'games.pixscape.enchantedforest.teavm.TeaVMLauncher'
+    htmlTitle = 'Enchanted Forest'
+    obfuscated = false
+  }
+  js { serverPort = 8081 }
+  wasm { serverPort = 8082 }
+}
+apply from: rootProject.file('gradle/pixscape-teavm.gradle')
+
+tasks.matching { it.name in ['generateJavaScript', 'generateWasmGC'] }.configureEach { task ->
+  // Long compiler classpaths can exceed the Windows CreateProcess limit.
+  if (System.getProperty('os.name').startsWith('Windows')) {
+    outOfProcess.set(false)
+  }
+  dependsOn prepareWebAssets
+  inputs.dir(webAssets).withPropertyName('gameAssets')
+}
+
+// Both backends use the same prepared assets and supporting scripts.
+def webOutput = layout.buildDirectory.dir('dist')
+tasks.register('webDist', Sync) {
+  group = 'distribution'
+  description = 'Build the combined WasmGC and JavaScript site.'
+  dependsOn 'gdx_teavm_web_js_build', 'gdx_teavm_web_wasm_build'
+  from(webOutput.map { it.dir('wasm/webapp') }) {
+    exclude 'index.html'
+  }
+  from(webOutput.map { it.dir('js/webapp') }) {
+    include 'app.js'
+  }
+  from 'src/main/web'
+  duplicatesStrategy = DuplicatesStrategy.FAIL
+  into webOutput.map { it.dir('web') }
+}

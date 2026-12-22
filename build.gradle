@@ -23,30 +23,26 @@ allprojects {
   }
 }
 
+// Only the legacy asset consumers need this list. Never write it during configuration.
+tasks.register('generateAssetList') {
+  def folder = file('assets')
+  def entries = fileTree(folder) { exclude 'assets.txt' }
+  def list = file('assets/assets.txt')
+  inputs.files(entries)
+  outputs.file(list)
+  doLast {
+    list.setText(entries.collect { folder.relativePath(it) }.sort().join('\n') + '\n', 'UTF-8')
+  }
+}
+
 configure(subprojects - project(':android')) {
   apply plugin: 'java-library'
   java.sourceCompatibility = 8
   java.targetCompatibility = 8
 
-  // From https://web.archive.org/web/20240901085440/https://lyze.dev/2021/04/29/libGDX-Internal-Assets-List/
-  // The article can be helpful when using assets.txt in your project.
-  tasks.register('generateAssetList') {
-    inputs.dir("${project.rootDir}/assets/")
-    // projectFolder/assets
-    File assetsFolder = new File("${project.rootDir}/assets/")
-    // projectFolder/assets/assets.txt
-    File assetsFile = new File(assetsFolder, "assets.txt")
-    // delete that file in case we've already created it
-    assetsFile.delete()
-
-    // iterate through all files inside that folder
-    // convert it to a relative path
-    // and append it to the file assets.txt
-    fileTree(assetsFolder).collect { assetsFolder.relativePath(it) }.sort().each {
-      assetsFile.append(it + "\n")
-    }
+  if (name == 'html' || name == 'lwjgl3') {
+    processResources.dependsOn rootProject.tasks.named('generateAssetList')
   }
-  processResources.dependsOn 'generateAssetList'
 
   compileJava {
     options.incremental = true
@@ -57,9 +53,11 @@ subprojects {
   version = "$projectVersion"
   ext.appName = 'enchanted-forest'
   repositories {
-    // The local Runtime build provides the native particle acquisition API.
     mavenLocal {
-      content { includeModule('games.pixscape', 'pixscape-runtime') }
+      content {
+        includeModule('games.pixscape', 'pixscape-runtime')
+        includeModule('games.pixscape', 'pixscape-runtime-teavm')
+      }
     }
     mavenCentral()
     maven { url = 'https://jitpack.io' }
