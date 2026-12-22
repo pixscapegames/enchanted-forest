@@ -1,6 +1,5 @@
 package games.pixscape.enchantedforest.forest.monsters;
 
-import games.pixscape.enchantedforest.forest.animation.ForestAnimations;
 import games.pixscape.enchantedforest.forest.monsters.MonsterBrain.State;
 import games.pixscape.runtime.api.AnimationDefinition;
 import games.pixscape.runtime.api.GameObjectFactory;
@@ -48,7 +47,7 @@ final class PreparedMonster {
 
     private AnimationDefinition requireAnimation(PixscapeEngine engine, String suffix) {
         String name = kind.prefix + suffix;
-        AnimationDefinition clip = ForestAnimations.require(engine, name);
+        AnimationDefinition clip = engine.api().animations().definition(name);
         if (!member.hasAnimation(clip.assetId()))
             throw new IllegalStateException(kind.member + " does not own " + name);
         return clip;

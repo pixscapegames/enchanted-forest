@@ -1,7 +1,6 @@
 package games.pixscape.enchantedforest.forest.flight;
 
 import games.pixscape.enchantedforest.forest.animation.AnimationSpeed;
-import games.pixscape.enchantedforest.forest.animation.ForestAnimations;
 import games.pixscape.enchantedforest.forest.terrain.ForestBounds;
 import games.pixscape.runtime.api.AnimationDefinition;
 import games.pixscape.runtime.api.AnimationFacade;
@@ -25,7 +24,7 @@ public final class FlyingCreatureController {
 
     public static FlyingCreatureController[] createAll(PixscapeEngine engine, ForestBounds terrain, long seed) {
         EntitiesAPI entities = engine.api().entities();
-        AnimationDefinition wings = ForestAnimations.require(engine, "flying_creature");
+        AnimationDefinition wings = engine.api().animations().definition("flying_creature");
         FlyingCreatureController[] controllers = new FlyingCreatureController[ENTITY_NAMES.length];
         for (int i = 0; i < controllers.length; i++) {
             // Each creature draws from its own stream, independently of the other actors.

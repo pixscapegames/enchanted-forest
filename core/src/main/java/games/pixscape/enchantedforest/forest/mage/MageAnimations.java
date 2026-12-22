@@ -1,7 +1,6 @@
 package games.pixscape.enchantedforest.forest.mage;
 
 import games.pixscape.enchantedforest.forest.animation.AnimationSpeed;
-import games.pixscape.enchantedforest.forest.animation.ForestAnimations;
 import games.pixscape.enchantedforest.forest.mage.MageActions.Action;
 import games.pixscape.enchantedforest.forest.mage.MageLocomotion.Clip;
 import games.pixscape.runtime.api.AnimationClipInfo;
@@ -36,7 +35,7 @@ final class MageAnimations {
     }
 
     private AnimationDefinition requireClip(PixscapeEngine engine, String name) {
-        AnimationDefinition def = ForestAnimations.require(engine, name);
+        AnimationDefinition def = engine.api().animations().definition(name);
         if (!animation.hasAnimation(def.assetId(), def.currentClip())) {
             throw new IllegalStateException("Mage animation unavailable: " + name + "/" + def.currentClip());
         }
