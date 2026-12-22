@@ -19,7 +19,7 @@ apply plugin: 'io.github.fourlastor.construo'
 import io.github.fourlastor.construo.Target
 
 sourceSets.main.resources.srcDirs += [ rootProject.file('assets').path ]
-sourceSets.main.resources.exclude 'assets.txt'
+sourceSets.main.resources.exclude 'assets.txt', '.pixscape/**'
 application.mainClass = 'games.pixscape.enchantedforest.lwjgl3.Lwjgl3Launcher'
 application.applicationName = appName
 eclipse.project.name = appName + '-lwjgl3'
@@ -97,6 +97,34 @@ jar {
   }
 // this last step may help on some OSes that need extra instruction to make runnable JARs.
   doLast {
+// Inspect the actual distribution, including resources merged from dependencies.
+    new java.util.zip.ZipFile(archiveFile.get().asFile).withCloseable { zip ->
+      zip.entries().each { entry ->
+        if (entry.name.startsWith('.pixscape/') || entry.name == 'assets.txt') {
+          throw new GradleException("Unexpected Desktop JAR entry: ${entry.name}")
+        }
+      }
+      def required = { String path ->
+        def entry = zip.getEntry(path)
+        if (entry == null || entry.size <= 0) throw new GradleException("Missing or empty Desktop JAR entry: $path")
+        entry
+      }
+      def projectJson = required('pixscape-project/project.json')
+      def scene = zip.getInputStream(projectJson).withCloseable { stream ->
+        new groovy.json.JsonSlurper().parse(stream, 'UTF-8').scenes?.Murmures
+      }
+      if (!scene?.file || scene.defaultHudScreenId != 'hud/game') {
+        throw new GradleException('Desktop JAR requires Murmures with hud/game')
+      }
+      required("pixscape-project/scenes/${scene.file}")
+      required('pixscape-project/hud/game.json')
+      def atlas = scene.file.replaceFirst(/\.json$/, '')
+      ['atlas', 'png'].each { ext ->
+        required("pixscape-project/atlases/$atlas.$ext")
+        required("pixscape-project/atlases/hud/$atlas/hud.$ext")
+      }
+      [16, 32, 64, 128].each { size -> required("enchanted-forest-${size}.png") }
+    }
     file(archiveFile).setExecutable(true, false)
   }
 }
@@ -275,7 +303,7 @@ tasks.named('mageTrailSmokeTest') {
 
 // Examples, allocation probe and shared fixtures have no JUnit entry point.
 def support = [
-  'GameTestSetup', 'forest.ForestTestSupport', 'forest.ActionExamples', 'forest.CameraTour',
+  'GameTestSetup', 'ValidationFiles', 'forest.ForestTestSupport', 'forest.ActionExamples', 'forest.CameraTour',
   'forest.ParticleTour', 'forest.ParticleChecks', 'forest.flight.FlightChecks',
   'forest.loot.LootChecks', 'forest.mage.AllocationReplay', 'forest.mage.MageTestDriver',
   'forest.monsters.MonsterChecks'
