@@ -83,11 +83,13 @@ public final class MonsterGroupSmokeTest extends ApplicationAdapter {
             mageController = new MageController(engine, terrain);
             mage = engine.api().entities().requireName("mage");
             follow = ForestTestSupport.follow(engine, terrain, mageController.transform());
+            checkRootQuery();
             group = seededGroup(64117);
             bindLoot();
             var observer = group.onDisappearance(this::checkReleasedActor);
             step(0, 0, 0);
             check(count() == 0, "previews removed once before group starts");
+            checkRootQuery();
             checkDefinitions();
             checkSpatialSizes();
             EntityRef[] roots = new EntityRef[MonsterGroup.COUNT];
@@ -102,6 +104,7 @@ public final class MonsterGroupSmokeTest extends ApplicationAdapter {
                 check(actor.kind == (i % 2 == 0 ? MonsterKind.MONSTER : MonsterKind.SPIDER),
                     "spawn order strictly alternates monster then spider");
                 roots[i] = actor.instance().root();
+                checkRootQuery();
                 for (int j = 0; j < i; j++) {
                     check(roots[j].exists(), "later spawns do not remove earlier monsters");
                     check(Math.hypot(actor.spawnX - group.monsters[j].spawnX, actor.spawnY - group.monsters[j].spawnY) >= 160,
@@ -883,6 +886,22 @@ public final class MonsterGroupSmokeTest extends ApplicationAdapter {
         MageTestDriver.stepMage(mageController, dt, keys, buttons); follow.sync(); mageController.syncEffects(); group.update(dt);
         ScreenUtils.clear(.035f, .065f, .055f, 1); engine.update(dt); engine.render();
     }
+    // Compare the public query with the independent ECS inventory after publication.
+    private void checkRootQuery() {
+        var world = engine.getWorld();
+        var objects = world.getMapper(GameObjectComponent.class);
+        int matches = 0;
+        for (MonsterKind kind : MonsterKind.values()) {
+            var seen = new java.util.HashSet<Integer>();
+            for (EntityRef root : engine.api().gameObjects().findRoots(kind.prefix)) {
+                check(root.exists() && seen.add(root.entityId()), "live, unique Game Object root");
+                check(kind.asset.equals(objects.get(root.entityId()).sourceAssetId), "correct source asset");
+                matches++;
+            }
+        }
+        check(matches == count(), "public query covers every published monster and spider");
+    }
+
     private int count() {
         IntBag ids = engine.getWorld().getAspectSubscriptionManager().get(Aspect.all(GameObjectComponent.class)).getEntities();
         int count = 0;

@@ -1,8 +1,5 @@
 package games.pixscape.enchantedforest.forest.monsters;
 
-import com.artemis.Aspect;
-import com.artemis.World;
-import com.artemis.utils.IntBag;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
@@ -16,7 +13,6 @@ import games.pixscape.enchantedforest.forest.mage.SpellCalibration;
 import games.pixscape.enchantedforest.forest.terrain.ForestBounds;
 import games.pixscape.enchantedforest.forest.terrain.RotationContact;
 import games.pixscape.runtime.api.*;
-import games.pixscape.runtime.component.GameObjectComponent;
 import games.pixscape.runtime.engine.PixscapeEngine;
 
 /** One scheduled actor, its live hierarchy and the spell contacts it receives. */
@@ -106,12 +102,12 @@ final class MonsterController implements MageEffects.SpellListener, MonsterSpawn
     }
 
     static void removePreviews(PixscapeEngine engine) {
-        World world = engine.getWorld();
-        IntBag ids = world.getAspectSubscriptionManager().get(Aspect.all(GameObjectComponent.class)).getEntities();
-        for (int i = 0; i < ids.size(); i++) {
-            int id = ids.get(i);
-            if (MonsterKind.owns(world.getMapper(GameObjectComponent.class).get(id).sourceAssetId))
-                engine.api().entities().requireEntityId(id).remove();
+        // Run before the first spawn. Live enemies share the previews' source assets.
+        GameObjectsAPI objects = engine.api().gameObjects();
+        for (MonsterKind kind : MonsterKind.values()) {
+            for (EntityRef root : objects.findRoots(kind.asset)) {
+                root.remove();
+            }
         }
     }
 
@@ -227,6 +223,7 @@ final class MonsterController implements MageEffects.SpellListener, MonsterSpawn
 
     private void checkRotation(float oldX, float oldY) {
         if (!mageController.rotationContactActive() || rotationHitCooldown > 0) return;
+        // Use the mage's foot offset at both ends of the sweep.
         float startX = targetX + mageController.rotationStartX() - magePose.x();
         float startY = targetY + mageController.rotationStartY() - magePose.y();
         if (!RotationContact.touches(startX - oldX, startY - oldY, targetX - brain.x, targetY - brain.y,

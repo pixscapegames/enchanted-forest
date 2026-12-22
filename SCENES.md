@@ -21,7 +21,7 @@ forest/             ForestScene and the oak encounter (ElfAppearanceController, 
   loot/             LootSystem for deposits and pickups, LootController for one pile,
                     LootKind for the effect and counter IDs
   terrain/          ForestBounds and swept ground contact
-  animation/        AnimationSpeed and ForestAnimations for shared rates and clip checks
+  animation/        AnimationSpeed for shared movement and playback rates
   view/             GameHud
 ```
 
@@ -48,6 +48,22 @@ share borrowed counters. Hiding or replacing the HUD invalidates the old actors.
 gets the current balances and health. A detached target or an unavailable coordinate conversion,
 including a zero-width viewport, pauses that flight without crediting its outstanding items.
 Collection resumes at the same point when the destination becomes usable.
+
+## Find placed Game Objects
+
+[MonsterController](core/src/main/java/games/pixscape/enchantedforest/forest/monsters/MonsterController.java)
+removes the Studio previews once, before the group spawns any enemies.
+
+```java
+for (EntityRef root : engine.api().gameObjects().findRoots("spider")) {
+    root.remove();
+}
+```
+
+The query returns a snapshot of published roots matching the source asset.
+It cannot distinguish a preview from a spawned enemy with the same source.
+Calling it at entry is what makes this example selective. Removal takes effect
+through normal World processing. A reference never follows a recycled ID.
 
 ## React to a disappearance
 

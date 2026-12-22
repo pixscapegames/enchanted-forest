@@ -271,6 +271,20 @@ if(enableGraalNative == 'true') {
   apply from: file("nativeimage.gradle")
 }
 
+def examples = [cameraTour: 'CameraTour', actionExamples: 'ActionExamples', particleTour: 'ParticleTour']
+examples.each { taskName, entry ->
+  tasks.register(taskName, JavaExec) {
+    group = 'examples'
+    description = "Run the interactive ${entry} example."
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = "games.pixscape.enchantedforest.forest.${entry}"
+    workingDir = rootProject.file('assets')
+    jvmArgs '--enable-native-access=ALL-UNNAMED', '--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED'
+    if (os.contains('mac')) jvmArgs '-XstartOnFirstThread'
+  }
+}
+
 // Each standalone check runs in its own JVM and propagates its exit code to test.
 def smokeTests = [
   sceneLifecycleSmokeTest: 'SceneLifecycleSmokeTest',

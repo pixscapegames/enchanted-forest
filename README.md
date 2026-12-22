@@ -1,12 +1,110 @@
 # Enchanted Forest
 
+Play a mage in the forest of Murmures. Cast lightning, hunt spiders and find the dancing elves.
+Walk over a pile of gold and watch the 20 coins fly up to the HUD. Each one scores a point as it lands.
+
 ![Enchanted Forest](enchanted-forest.png)
 
-A small game built with **Pixscape Runtime** and **LibGDX**. Explore an enchanted forest as a mage, cast spells against monsters and spiders, and collect their gold.
+This playable example uses [Pixscape Runtime](https://github.com/pixscapegames/pixscape-runtime)
+and libGDX. The same Java game runs on Desktop, Android and the web with TeaVM.
 
-The project demonstrates animations, particles, camera tracking, spatial depth sorting and a HUD for health and points.
+[Run on Desktop](#run-on-desktop) · [Try three examples](#try-three-desktop-examples) · [Explore the code](#explore-the-code) · [Build for the web](#teavm-on-webgl2)
 
-Start with [the scene guide](SCENES.md) to follow one frame, see what survives a return trip and add another destination.
+## Run on Desktop
+
+Use **JDK 21** and a graphics driver with OpenGL 3.2 support. The exported scene is
+included. You only need Pixscape Studio if you want to edit it.
+
+This branch uses **Pixscape 0.5.0-SNAPSHOT** from Maven Local. If you already have
+the matching Runtime build with `GameObjectsAPI.findRoots`, skip the first step.
+On Linux and macOS, use `./gradlew` in place of `.\gradlew.bat`.
+
+1. In the [Runtime checkout](https://github.com/pixscapegames/pixscape-runtime/tree/develop),
+   publish both modules locally. Repeat this step after updating the Runtime.
+
+   ```powershell
+   .\gradlew.bat publishToMavenLocal
+   ```
+
+2. From the Enchanted Forest root, start the game.
+
+   ```powershell
+   .\gradlew.bat :lwjgl3:run
+   ```
+
+If Gradle still resolves an older snapshot, add `--refresh-dependencies` to the game command.
+Use the **arrow keys** to move and **Space** to cast lightning.
+
+## Try three Desktop examples
+
+There are three small interactive demos in [lwjgl3/src/test](lwjgl3/src/test/java/games/pixscape/enchantedforest/forest/).
+Each has a `main` method. Run one command at a time from the game root.
+
+| Demo | Run on Windows | What to try |
+| --- | --- | --- |
+| [CameraTour](lwjgl3/src/test/java/games/pixscape/enchantedforest/forest/CameraTour.java) | `.\gradlew.bat :lwjgl3:cameraTour` | Press **Space** to replay the pan and zoom, **S** to shake the camera and **Esc** to resume tracking the mage. |
+| [ActionExamples](lwjgl3/src/test/java/games/pixscape/enchantedforest/forest/ActionExamples.java) | `.\gradlew.bat :lwjgl3:actionExamples` | Move the pointer to guide the lights, click to fire and press **Space** to pause. Watch the butterfly turn along its Bézier curve. |
+| [ParticleTour](lwjgl3/src/test/java/games/pixscape/enchantedforest/forest/ParticleTour.java) | `.\gradlew.bat :lwjgl3:particleTour` | Click to launch a shot. Steer with the pointer and hold **Space** to change the size, speed and color of the curved trail. |
+
+Try changing `speed(300)` in `ActionExamples` and run it again. The butterfly follows
+the same curve, with its heading taken from the path.
+
+```java
+actions.start(butterfly, actions.followPath(path).speed(300).faceDirection().forever());
+```
+
+If you prefer the IDE, run the example on the **lwjgl3 test classpath** with
+`assets/` as the working directory. On macOS, add `-XstartOnFirstThread`.
+
+## Explore the code
+
+The [Studio project](studio/) contains the editable scene. Open it with Pixscape Studio Free
+and export to [assets/pixscape-project](assets/pixscape-project/) after editing.
+The game loads that export, then Java connects the authored objects to gameplay.
+
+Start in [ForestScene.java](core/src/main/java/games/pixscape/enchantedforest/forest/ForestScene.java).
+Look at `populate` to see how the camera follows the mage and how a disappearing enemy drops gold.
+
+```java
+camera = engine.api().camera().follow(mage.transform())
+    .bounds(terrain.minX(), terrain.minY(), terrain.maxX(), terrain.maxY());
+```
+
+```java
+monsters.onDisappearance(loot::dropGold);
+```
+
+Then follow `update`. The monster group delivers disappearances before the pickup check,
+so the mage can cross a new pile in the same step. The [scene guide](SCENES.md)
+walks through a frame, HUD binding, return visits and adding a second destination.
+
+| Try a change | Start here |
+| --- | --- |
+| Change the pace of the mage, enemies or wing beats | [AnimationSpeed](core/src/main/java/games/pixscape/enchantedforest/forest/animation/AnimationSpeed.java) |
+| Play an animation on an entity placed in Studio | [FlyingCreatureController](core/src/main/java/games/pixscape/enchantedforest/forest/flight/FlyingCreatureController.java) |
+| Find placed enemies before spawning the group | [MonsterController.removePreviews](core/src/main/java/games/pixscape/enchantedforest/forest/monsters/MonsterController.java) |
+| Add another reaction to a disappearance | [MonsterGroup](core/src/main/java/games/pixscape/enchantedforest/forest/monsters/MonsterGroup.java) |
+| Follow coins from the world into the HUD | [LootSystem](core/src/main/java/games/pixscape/enchantedforest/forest/loot/LootSystem.java) |
+
+After `READY`, this query returns one root per spider in the current scene.
+
+```java
+var spiders = engine.api().gameObjects().findRoots("spider");
+```
+
+The result is a snapshot. Enchanted Forest removes the preview actors **before**
+spawning enemies because they share the same source asset. A later query would find
+the live enemies too. Keep this lookup out of the frame loop.
+
+## Keyboard controls
+
+| Key | Action |
+| --- | --- |
+| Arrow keys | Move the mage |
+| B | Strike nearby enemies with the staff once per press, facing left or right |
+| Space | Cast lightning |
+| Enter | Spin for up to 5 seconds while moving with the arrow keys |
+| I | Cast an incantation that immobilizes enemies for 5 seconds |
 
 ## Android touch controls
 
@@ -18,56 +116,16 @@ Start with [the scene guide](SCENES.md) to follow one frame, see what survives a
 
 A single tap waits 250 ms for a possible second tap. A double tap casts only the incantation.
 
-## Keyboard controls
-
-| Key | Action |
-| --- | --- |
-| Arrow keys | Move the mage |
-| B | Strike nearby enemies with the staff once per press, facing left or right |
-| Space | Cast lightning |
-| Enter | Cast the spinning spell for up to 5 seconds; use the arrow keys to move |
-| I | Cast an incantation that immobilizes enemies for 5 seconds |
-
-Walk near a pile of gold to collect it. Each defeated enemy leaves 20 coins, worth 1 point each when they reach the score counter.
-
 ## Animation and movement speed
 
-Edit [AnimationSpeed.java](core/src/main/java/games/pixscape/enchantedforest/AnimationSpeed.java) and rebuild.
-Use `MAGE = scaled(2f)` to double the mage's speed or `MONSTERS = scaled(0.5f)` to halve the speed of monsters and spiders.
+Edit [AnimationSpeed.java](core/src/main/java/games/pixscape/enchantedforest/forest/animation/AnimationSpeed.java) and rebuild.
+Set `MAGE = scaled(1f)` for the authored speed or `MONSTERS = scaled(0.5f)` for half the authored enemy speed.
 `FLYING_CREATURES` controls flight and wing beats. `GLOBAL` multiplies all three settings.
 
 Each positive multiplier scales movement and clip playback together, including turns, attacks and hit reactions.
 Spawn intervals, projectile flight and the five-second rotation and incantation durations stay in real game time.
 
-## Project
-
-The game shares one Java core across **Desktop**, **Android** and
-**TeaVM**. Both TeaVM targets run the same `EnchantedForestGame` and load
-the exported Murmures scene.
-
-## Local Runtime and browser builds
-
-Use JDK 21 to run Gradle and compile every launcher and the shared core.
-Desktop requires a Java 21 or newer runtime, including packaged distributions. The game resolves both Runtime
-modules by version through Maven Local. No Runtime checkout is required
-to open the game. The version is set by `pixscapeRuntimeVersion` in
-`gradle.properties`.
-
-After changing the Runtime, run this command from the **Runtime root**
-to publish the common and TeaVM modules with their sources and Javadoc.
-
-```powershell
-.\gradlew.bat publishToMavenLocal
-```
-
-Then reload the Gradle project in the IDE or run this command from the
-**game root** to refresh dependencies and build the Web site.
-
-```powershell
-.\gradlew.bat --refresh-dependencies :teavm:webDist
-```
-
-### TeaVM on WebGL2
+## TeaVM on WebGL2
 
 Build the combined site from the game root with JDK 21. The project uses
 gdx-teavm 1.7.1, TeaVM 0.17.1, LibGDX 1.14.2 and Artemis-ODB 2.3.0.
@@ -92,6 +150,9 @@ The backend leaves the scene lighting settings unchanged. Murmures uses
 multipass lighting by default. Prefer WasmGC for Desktop replay fidelity.
 JavaScript rounding and event timing can change the outcome of combat.
 
+<details>
+<summary>Single-backend builds, deployment and Runtime updates</summary>
+
 For a single backend, the standalone outputs and servers remain available.
 
 ```powershell
@@ -112,7 +173,7 @@ press Ctrl+C to stop it.
 | WasmGC | http://localhost:8082/ | `teavm/build/dist/wasm/webapp/` |
 
 Use HTTP with the `application/wasm` MIME type for Wasm files. Both builds
-require WebGL2. The second also requires WasmGC. The build stages the game
+require WebGL2. The Wasm build also requires WasmGC. The build stages the game
 assets and Runtime shaders without modifying the export. On Windows the
 two generators run inside Gradle to avoid CreateProcess error 206.
 
@@ -134,7 +195,10 @@ produces class files for D8. Android still supports API 21 with core library
 desugaring. Check actual device API availability in shared code. Avoid
 `List.getFirst()` and `List.reversed()` on that Android baseline.
 
-### Migrating a GWT deployment
+</details>
+
+<details>
+<summary>Migrating a GWT deployment</summary>
 
 The `:html` project and GWT source modules have been removed. This breaks
 builds that depend on the GWT compiler or the old module descriptors.
@@ -151,7 +215,7 @@ To package the site on Windows after `:teavm:webDist`, run this from the game ro
 Compress-Archive -Path .\teavm\build\dist\web\* -DestinationPath .\teavm\build\dist\enchanted-forest-web.zip
 ```
 
-The Pixscape Studio project is in the [studio](studio/) directory. Use **Pixscape Studio Free** to edit the scene, then export it to [assets/pixscape-project](assets/pixscape-project/).
+</details>
 
 ## Links
 
