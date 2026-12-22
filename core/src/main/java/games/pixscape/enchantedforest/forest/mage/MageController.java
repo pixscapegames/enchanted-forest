@@ -105,7 +105,7 @@ public final class MageController {
         if (actions.staffImpact) staffImpactDirection = motion.facing == LEFT ? -1 : 1;
 
         if (actions.ended != Action.NONE) {
-            stopActionEffects();
+            effects.stopActionEffects();
             resumeLocomotion(intent);
             return;
         }
@@ -118,8 +118,7 @@ public final class MageController {
         int facing = action == Action.ROTATION ? motion.facing : lastHorizontal;
         motion.beginAction(facing);
         animations.startAction(action, facing == LEFT);
-        if (action == Action.ROTATION) effects.startVortex();
-        if (action == Action.INCANTATION) effects.startIncantation();
+        effects.startActionEffects(action);
     }
 
     private void resumeLocomotion(MageIntent intent) {
@@ -166,12 +165,7 @@ public final class MageController {
 
     private void interruptAction() {
         actions.cancel();
-        stopActionEffects();
-    }
-
-    private void stopActionEffects() {
-        effects.stopVortex();
-        effects.stopIncantation();
+        effects.stopActionEffects();
     }
 
     /** Place attached effects once, after camera follow and before the World advances. */

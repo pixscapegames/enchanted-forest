@@ -29,25 +29,7 @@ public final class GameHud {
 
     public void update() {
         MaterializedHud active = engine.getActiveHud();
-        if (active != bound) {
-            bound = active;
-            gold = LootKind.GOLD.label(active);
-            diamonds = LootKind.DIAMOND.label(active);
-            life = null;
-            shownHealth = -1;
-            if (active != null) {
-                life = active.progressBar("progress-bar-1");
-                // The exported built-in style uses a tinted white SpriteDrawable. Copy both
-                // style and fill, leaving the shared skin and other widgets untouched.
-                ProgressBar.ProgressBarStyle style = new ProgressBar.ProgressBarStyle(life.getStyle());
-                style.knobBefore = ((SpriteDrawable) style.knobBefore).tint(new Color(.9f, .12f, .12f, 1));
-                style.disabledKnobBefore = style.knobBefore;
-                life.setStyle(style);
-                life.setRange(0, 100);
-                life.setStepSize(1);
-                life.setAnimateDuration(0);
-            }
-        }
+        if (active != bound) bind(active);
         if (bound == null) return;
         // Label keeps its last integer and writes changed digits into its own buffer.
         if (gold != null) gold.setText(progress.gold());
@@ -56,5 +38,24 @@ public final class GameHud {
             shownHealth = mage.health();
             life.setValue(100f * shownHealth / MageController.maxHealth());
         }
+    }
+
+    private void bind(MaterializedHud active) {
+        bound = active;
+        gold = LootKind.GOLD.label(active);
+        diamonds = LootKind.DIAMOND.label(active);
+        shownHealth = -1;
+        life = active == null ? null : active.progressBar("progress-bar-1");
+        if (active == null) return;
+
+        // The exported built-in style uses a tinted white SpriteDrawable. Copy both
+        // style and fill, leaving the shared skin and other widgets untouched.
+        ProgressBar.ProgressBarStyle style = new ProgressBar.ProgressBarStyle(life.getStyle());
+        style.knobBefore = ((SpriteDrawable) style.knobBefore).tint(new Color(.9f, .12f, .12f, 1));
+        style.disabledKnobBefore = style.knobBefore;
+        life.setStyle(style);
+        life.setRange(0, 100);
+        life.setStepSize(1);
+        life.setAnimateDuration(0);
     }
 }

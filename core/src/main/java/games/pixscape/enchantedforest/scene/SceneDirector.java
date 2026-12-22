@@ -34,12 +34,12 @@ public final class SceneDirector {
 
     public void frame(float seconds, boolean inputEnabled) {
         if (closed) return;
-        boolean changing = pending != null;
-        if (changing && !advanceTransition(inputEnabled)) return;
+        boolean entering = pending != null;
+        if (entering && !advanceTransition(inputEnabled)) return;
         if (active == null) return;
 
         // The frame publishing READY still includes loading time.
-        float delta = changing || !inputEnabled ? 0f : seconds;
+        float delta = entering || !inputEnabled ? 0f : seconds;
         active.update(delta, inputEnabled);
         host.present(delta);
     }
@@ -55,16 +55,21 @@ public final class SceneDirector {
             if (loading.isFailed()) return fail(loading.failure());
             if (!loading.isReady()) return false;
 
-            active = pending;
-            active.enter(this);
-            if (width > 0) active.resize(width, height);
-            if (!inputEnabled) active.suspend();
+            enterReadyScene(inputEnabled);
         } catch (RuntimeException error) {
             return fail(error);
         }
         pending = null;
         loading = null;
         return true;
+    }
+
+    private void enterReadyScene(boolean inputEnabled) {
+        // Assign first so failure cleanup also exits a partially initialized visit.
+        active = pending;
+        active.enter(this);
+        if (width > 0) active.resize(width, height);
+        if (!inputEnabled) active.suspend();
     }
 
     private boolean fail(Throwable reason) {

@@ -29,6 +29,32 @@ The forest sets up `engine.api().camera().follow(mage.transform())` once per vis
 
 A monster resolves its jets, staff and rotation contacts before proposing a strike. The group applies at most one hit after all actors have had the same opportunity. The closest feet win, then the original slot. The oak uses a single circle scaled to the shorter visible side. Throwing the gift marks it as given. Leaving during collection preserves only the units already credited.
 
+## React to a disappearance
+
+[ForestScene.populate](core/src/main/java/games/pixscape/enchantedforest/forest/ForestScene.java) connects the two objects once the visit has its own mage and World.
+
+```java
+loot.bind(mage, progress);
+monsters.onDisappearance(loot::dropGold);
+```
+
+To add another reaction, subscribe a method taking two floats here. It receives the final ground position in the mage's layer. Keep the returned subscription only if you need to call `unsubscribe()` early. On exit, the group clears its private bus before the scene cancels loot and detaches the camera and mage.
+
+[MonsterController.finishDisappearance](core/src/main/java/games/pixscape/enchantedforest/forest/monsters/MonsterController.java) publishes the position just before releasing the instance. A lethal hit alone earns nothing. Each of the group's `COUNT` slots can finish once, so both the point channel and the bus can hold a whole group. [MonsterGroup.update](core/src/main/java/games/pixscape/enchantedforest/forest/monsters/MonsterGroup.java) flushes once after contacts, strike arbitration and spawning. At delivery the controller has released the instance, even if ECS removal is pending.
+
+```java
+if (inputEnabled) input.updateMage(mage, seconds);
+camera.sync();
+elves.update(seconds);
+mage.syncEffects();
+monsters.update(seconds);
+loot.update(seconds);
+hud.update();
+for (FlyingCreatureController creature : flyingCreatures) creature.update(seconds);
+```
+
+A mage may cross a drop site in just this step. Waiting for presentation would miss that sweep. A callback that publishes on a bus queues work for its next flush. Keep spell launches synchronous so targets see the exact age within the current step. The elves also call loot directly with both hands, a landing point and the time since the dance cue.
+
 ## Add a destination
 
 Suppose a project exports a second scene named `Village`. The current demo exports only `Murmures`. Implement [GameScene](core/src/main/java/games/pixscape/enchantedforest/scene/GameScene.java) in a new source file. This minimal visit displays the exported map and accepts a fresh destination for its return door.
@@ -71,7 +97,7 @@ With a matching Runtime on the classpath, run from the project root on Windows.
 
 ```powershell
 .\gradlew.bat -x generateAssetList :core:test
-.\gradlew.bat -x generateAssetList :lwjgl3:sceneLifecycleSmokeTest
+.\gradlew.bat -x generateAssetList :lwjgl3:monsterGroupSmokeTest :lwjgl3:sceneLifecycleSmokeTest
 ```
 
-[SceneDirectorTest](core/src/test/java/games/pixscape/enchantedforest/scene/SceneDirectorTest.java) exercises two destinations without GL. [SceneLifecycleSmokeTest](lwjgl3/src/test/java/games/pixscape/enchantedforest/SceneLifecycleSmokeTest.java) reuses the forest export for real World replacements, partial collection and interrupted loads. Its intentional configuration failure should be followed by `SceneLifecycleSmokeTest passed`.
+[MonsterGroupSmokeTest](lwjgl3/src/test/java/games/pixscape/enchantedforest/forest/monsters/MonsterGroupSmokeTest.java) adds a second listener, checks controller release and crosses several drop sites in a single step. [SceneDirectorTest](core/src/test/java/games/pixscape/enchantedforest/scene/SceneDirectorTest.java) exercises two destinations without GL. [SceneLifecycleSmokeTest](lwjgl3/src/test/java/games/pixscape/enchantedforest/SceneLifecycleSmokeTest.java) reuses the forest export for real World replacements, partial collection and interrupted loads. Its intentional configuration failure should be followed by `SceneLifecycleSmokeTest passed`.

@@ -159,12 +159,16 @@ public final class LootController {
             boolean settled = gift ? landed : appearTime >= SETTLE_SECONDS - .00001f;
             if (!settled) continue;
 
-            state = State.WAITING;
-            if (gift) restRemaining = Math.max(0, GIFT_REST_SECONDS - remaining);
-            // Capture the settled quads now. The flight clock starts on the next step.
-            if (canCollect(hasTarget)) startCollection();
+            settle(gift ? Math.max(0, GIFT_REST_SECONDS - remaining) : 0, hasTarget);
             return;
         }
+    }
+
+    private void settle(float rest, boolean hasTarget) {
+        state = State.WAITING;
+        restRemaining = rest;
+        // Capture the settled quads now. The flight clock starts on the next step.
+        if (canCollect(hasTarget)) startCollection();
     }
 
     private void advanceFlight(float delta) {

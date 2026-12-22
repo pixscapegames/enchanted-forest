@@ -19,6 +19,12 @@ public enum LootKind {
 
     public Label label(MaterializedHud hud) {
         Actor actor = hud == null ? null : hud.actor(labelId);
-        return actor instanceof Label ? (Label) actor : null;
+        return actor instanceof Label label ? label : null;
+    }
+
+    // A flight needs a live destination, including when the HUD has just been replaced.
+    Label attachedCounter(MaterializedHud hud) {
+        Label counter = label(hud);
+        return counter != null && counter.getStage() != null ? counter : null;
     }
 }

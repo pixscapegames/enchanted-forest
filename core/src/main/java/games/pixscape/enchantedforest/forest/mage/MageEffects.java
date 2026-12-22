@@ -136,6 +136,17 @@ public final class MageEffects {
         return projectiles.entityId(spells.get(index));
     }
 
+    // Only effects attached for the duration of an action belong to this pair.
+    void startActionEffects(MageActions.Action action) {
+        if (action == MageActions.Action.ROTATION) vortex.start(followFeet);
+        if (action == MageActions.Action.INCANTATION) startIncantation();
+    }
+
+    void stopActionEffects() {
+        vortex.stop();
+        stopIncantation();
+    }
+
     void startIncantation() {
         stopIncantation();
         stars = starsSource.playFollowing(followHand);
@@ -171,32 +182,23 @@ public final class MageEffects {
         stars = waves = 0;
     }
 
-    void startVortex() {
-        vortex.start(followFeet);
-    }
-
     void updateVortex(float clipSeconds) {
         anchorFeet();
         if (vortex.sync()) {
             vortex.time(clipSeconds);
         } else {
-            stopVortex();
+            vortex.stop();
         }
     }
 
     boolean hasVortex() { return vortex.entityId() >= 0; }
     int vortexEntityId() { return vortex.entityId(); }
 
-    void stopVortex() {
-        vortex.stop();
-    }
-
     void dispose() {
         spellListener = null;
         trails.remove(trail);
         trail = 0;
-        stopVortex();
-        stopIncantation();
+        stopActionEffects();
         for (int i = 0; i < spells.size; i++) {
             projectiles.remove(spells.get(i));
         }

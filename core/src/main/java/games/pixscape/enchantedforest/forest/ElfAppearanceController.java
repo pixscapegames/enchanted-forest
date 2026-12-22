@@ -83,7 +83,15 @@ final class ElfAppearanceController {
             // Reversing before the switch cancels it and lets the existing puff finish.
             if (requested != visible) smoke.restart();
         }
-        advance(delta);
+        double visibleTime = advanceVisibility(delta);
+        if (!visible) return;
+        if (poseRemaining > 0) {
+            advanceOpeningPose(visibleTime);
+            return;
+        }
+        // Keep dancing through the exit puff until the actual hide.
+        if (!animation.isPlaying()) animation.play();
+        dance.update(delta);
     }
 
     private void updateRadius() {
@@ -95,36 +103,30 @@ final class ElfAppearanceController {
         radiusSquared = radius * radius;
     }
 
-    private void advance(float delta) {
-        double visibleTime = delta;
-        if (requested != visible) {
-            transitionTime += delta;
-            if ((float) transitionTime >= SWITCH_TIME) {
-                visible = requested;
-                sprite.setVisible(visible);
-                animation.pause();
-                visibleTime = Math.max(0, transitionTime - SWITCH_TIME);
-                transitionTime = 0;
-                poseRemaining = visible ? DANCE_TIME - SWITCH_TIME : 0;
-                if (visible) animation.setStateTime(0);
-            }
-        }
-        if (!visible) return;
-        if (poseRemaining > 0) {
-            poseRemaining -= visibleTime;
-            // Runtime advances playing clips by the entire delta. Sample only the part
-            // past the dance cue on this tick, then resume normal playback next tick.
-            if (poseRemaining <= 0) {
-                animation.setStateTime((float) -poseRemaining);
-                if (requested && !loot.elfGiftGiven()) throwGift((float) -poseRemaining);
-                poseRemaining = 0;
-            }
-            return;
-        }
-        // An exit puff may already be underway on a short crossing. Keep dancing
-        // until the actual hide, which clears the pose timer and pauses playback.
-        if (!animation.isPlaying()) animation.play();
-        dance.update(delta);
+    private double advanceVisibility(float delta) {
+        if (requested == visible) return delta;
+        transitionTime += delta;
+        if ((float) transitionTime < SWITCH_TIME) return delta;
+
+        visible = requested;
+        sprite.setVisible(visible);
+        animation.pause();
+        double remaining = Math.max(0, transitionTime - SWITCH_TIME);
+        transitionTime = 0;
+        poseRemaining = visible ? DANCE_TIME - SWITCH_TIME : 0;
+        if (visible) animation.setStateTime(0);
+        return remaining;
+    }
+
+    private void advanceOpeningPose(double visibleTime) {
+        poseRemaining -= visibleTime;
+        if (poseRemaining > 0) return;
+
+        // Sample only the time past the cue. Normal playback resumes next tick.
+        float age = (float) -poseRemaining;
+        animation.setStateTime(age);
+        if (requested && !loot.elfGiftGiven()) throwGift(age);
+        poseRemaining = 0;
     }
 
     private void throwGift(float age) {

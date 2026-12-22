@@ -38,6 +38,7 @@ import games.pixscape.runtime.component.GameObjectComponent;
 import games.pixscape.runtime.component.spatial.SpatialFootprintComponent;
 import games.pixscape.runtime.engine.PixscapeEngine;
 import games.pixscape.runtime.loading.SceneLoadHandle;
+import games.pixscape.runtime.tools.events.EventBus;
 
 import java.util.Random;
 
@@ -53,6 +54,8 @@ public final class MonsterGroupSmokeTest extends ApplicationAdapter {
     private CameraAPI follow;
     private MonsterGroup group;
     private LootSystem loot;
+    private EventBus.Subscription drops;
+    private int deliveries;
     private int assertions;
 
     public static void main(String[] args) {
@@ -78,9 +81,9 @@ public final class MonsterGroupSmokeTest extends ApplicationAdapter {
             mageController = new MageController(engine, terrain);
             mage = engine.api().entities().requireName("mage");
             follow = ForestTestSupport.follow(engine, terrain, mageController.transform());
-            group = seededGroup();
-            loot = engine.system(LootSystem.class);
-            loot.bind(mageController, progress); group.setLoot(loot);
+            group = seededGroup(64117);
+            bindLoot();
+            var observer = group.onDisappearance(this::checkReleasedActor);
             step(0, 0, 0);
             check(count() == 0, "previews removed once before group starts");
             checkDefinitions();
@@ -204,6 +207,7 @@ public final class MonsterGroupSmokeTest extends ApplicationAdapter {
             stepMonsterClip(.66f); expect(group.monsters[1], "spider_dead");
             check(LootChecks.piles(loot).size == 1 && group.monsters[2].brain.state == MonsterBrain.State.DONE,
                 "only the monster has completed its disappearance");
+            check(deliveries == 1, "one notification for the first disappearance");
             checkDrop(LootChecks.piles(loot).first(), group.monsters[2]);
             stepMonsterClip(.02f); expect(group.monsters[1], "spider_disappears");
             stepMonsterClip(.33f); snapshot("spider-disappears");
@@ -216,7 +220,10 @@ public final class MonsterGroupSmokeTest extends ApplicationAdapter {
             checkDrop(LootChecks.piles(loot).peek(), group.monsters[1]);
             group.update(.01f);
             check(group.spawned == 8 && LootChecks.piles(loot).size == 2, "completed slots never duplicate a reward");
-            group.dispose(); step(0, 0, 10);
+            check(deliveries == 2, "one notification per completed disappearance");
+            group.dispose();
+            check(!observer.active() && !drops.active(), "group disposal detaches both listeners");
+            step(0, 0, 10);
             check(LootChecks.piles(loot).size == 2, "disposal creates no loot and finished enemies cannot duplicate it");
             for (LootController pile : LootChecks.piles(loot)) {
                 MagePose pose = mageController.transform();
@@ -242,20 +249,83 @@ public final class MonsterGroupSmokeTest extends ApplicationAdapter {
             check(group.spawned == 1 && count() == 0, "missing mage retires the group without another spawn");
             checkRetryAndOrder();
             checkMissingVisual();
+            checkCrossing(64117, 3);
+            check(deliveries == 2, "previous visit receives no later disappearances");
             System.out.println("MonsterGroupSmokeTest: " + assertions + " assertions passed");
         } finally { Gdx.app.exit(); }
+    }
+
+    private void bindLoot() {
+        loot = engine.system(LootSystem.class);
+        loot.bind(mageController, progress);
+        drops = group.onDisappearance(loot::dropGold);
+    }
+
+    private void checkReleasedActor(float x, float y) {
+        check(deliveries < 2, "unexpected disappearance");
+        MonsterController actor = group.monsters[deliveries == 0 ? 2 : 1];
+        // The controller releases its handle before delivery. ECS removal may still be pending.
+        check(actor.instance() == null && actor.visual() == null, "controller released before callback");
+        check(x == actor.brain.x && y == actor.brain.y, "final ground coordinates");
+        deliveries++;
+    }
+
+    // The mage crosses each site only on the step that finishes the disappearances.
+    private void checkCrossing(long seed, int count) {
+        reloadForest(seed);
+        for (int i = 0; i < count; i++) {
+            group.update(4);
+            publish();
+            check(group.spawned == i + 1, "spawn crossing fixture " + i);
+        }
+
+        MagePose pose = mageController.transform();
+        float start = pose.groundX(), y = pose.groundY();
+        loot.update(0);
+        for (int i = 0; i < count; i++) {
+            MonsterBrain brain = placeEnemy(i, 350 + 10 * i, 0);
+            brain.state = MonsterBrain.State.DISAPPEARING;
+            brain.elapsed = 10;
+            brain.health = 0;
+        }
+        group.update(0);
+        check(LootChecks.piles(loot).size == 0, "paused disappearance cannot drop gold");
+
+        MageTestDriver.moveBy(pose, 800, 0);
+        group.update(.1f);
+        Array<LootController> piles = LootChecks.piles(loot);
+        check(piles.size == count, "missing gold before the first loot sweep");
+        for (int i = 0; i < count; i++) {
+            LootController pile = piles.get(i);
+            check(LootChecks.x(pile) == start + (350 + 10 * i) && LootChecks.y(pile) == y,
+                "disappearance FIFO and position " + i);
+            check(!LootChecks.requested(pile), "pickup cannot precede the sweep");
+        }
+        loot.update(.1f);
+        for (LootController pile : piles) {
+            check(LootChecks.requested(pile), "the only crossing must reserve every pile");
+        }
+        group.update(.01f);
+        check(piles.size == count, "completed slots cannot drop again");
+        loot.update(.76f);
+        loot.update(.64f);
+        check(progress.gold() == 0, "no credit before arrival");
+        loot.update(.011f);
+        check(progress.gold() == count, "first arrival in each pile");
+        loot.update(.5f);
+        check(progress.gold() == 20 * count && piles.size == 0, "all arrivals credited once");
     }
 
     private void checkDrop(LootController pile, MonsterController actor) {
         check(LootChecks.x(pile) == actor.brain.x && LootChecks.y(pile) == actor.brain.y, "gold belongs to " + actor.kind);
     }
 
-    private MonsterGroup seededGroup() {
-        MonsterGroup result = new MonsterGroup(engine, mageController, terrain, new Random(64117));
-        for (int i = 0; i < result.monsters.length; i++) {
-            MonsterController actor = result.monsters[i];
-            actor.brain.attackRandom.setSeed(64117 + 2 * i);
-            spawnRandom(actor).setSeed(64118 + 2 * i);
+    private MonsterGroup seededGroup(long seed) {
+        MonsterGroup result = new MonsterGroup(engine, mageController, terrain, new Random(seed));
+        try {
+            MonsterChecks.seed(result, seed);
+        } catch (ReflectiveOperationException error) {
+            throw new AssertionError(error);
         }
         return result;
     }
@@ -297,7 +367,12 @@ public final class MonsterGroupSmokeTest extends ApplicationAdapter {
     }
 
     private void reloadForest() {
+        reloadForest(64117);
+    }
+
+    private void reloadForest(long seed) {
         group.dispose();
+        check(!drops.active(), "no loot listener survives the visit");
         loot.cancel();
         mageController.dispose();
         engine.loadScene(ForestTestSupport.sceneName());
@@ -307,10 +382,8 @@ public final class MonsterGroupSmokeTest extends ApplicationAdapter {
         mage = mageController.actor();
         MageTestDriver.placeAt(mageController.transform(), 4000, 4000);
         follow = ForestTestSupport.follow(engine, terrain, mageController.transform());
-        group = seededGroup();
-        loot = engine.system(LootSystem.class);
-        loot.bind(mageController, progress);
-        group.setLoot(loot);
+        group = seededGroup(seed);
+        bindLoot();
         publish();
     }
 

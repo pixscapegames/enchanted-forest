@@ -128,18 +128,24 @@ final class MonsterController implements MageEffects.SpellListener, MonsterSpawn
         if (group == null && brain.spawnDue()) trySpawn();
         updateTilt(worldSeconds * rate);
 
-        // Resolve incoming hits first. A wound cancels this actor's pending swing.
-        advanceShots(worldSeconds, oldX, oldY, wasTouchable);
-        if (wasTouchable && brain.touchable()) checkStaff();
-        if (wasTouchable && brain.touchable()) checkRotation(oldX, oldY);
-        if (brain.attackImpact && brain.touchable()) {
-            float dx = targetX - brain.x, dy = targetY - brain.y;
-            if (group == null) mageController.receiveHit(dx, dy);
-            else group.considerStrike(slot, dx, dy);
-        }
+        resolveContacts(worldSeconds, oldX, oldY, wasTouchable);
 
         if (brain.state == MonsterBrain.State.DONE) finishDisappearance();
         else if (instance != null) syncPoseAndAnimation();
+    }
+
+    private void resolveContacts(float seconds, float oldX, float oldY, boolean wasTouchable) {
+        // Jets must age even during invulnerability. Each accepted hit can cancel the next contact.
+        advanceShots(seconds, oldX, oldY, wasTouchable);
+        if (wasTouchable && brain.touchable()) checkStaff();
+        if (wasTouchable && brain.touchable()) checkRotation(oldX, oldY);
+        if (brain.attackImpact && brain.touchable()) proposeStrike();
+    }
+
+    private void proposeStrike() {
+        float dx = targetX - brain.x, dy = targetY - brain.y;
+        if (group == null) mageController.receiveHit(dx, dy);
+        else group.considerStrike(slot, dx, dy);
     }
 
     private boolean retireIfInvalid() {

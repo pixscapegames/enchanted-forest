@@ -63,7 +63,7 @@ public final class ForestScene implements GameScene {
         hud = new GameHud(engine, mage, progress);
         loot = engine.system(LootSystem.class);
         loot.bind(mage, progress);
-        monsters.setLoot(loot);
+        monsters.onDisappearance(loot::dropGold);
         elves = new ElfAppearanceController(engine, mage, loot);
     }
 

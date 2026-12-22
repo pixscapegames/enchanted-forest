@@ -1,10 +1,10 @@
 package games.pixscape.enchantedforest.forest.monsters;
 
-import games.pixscape.enchantedforest.forest.loot.LootSystem;
 import games.pixscape.enchantedforest.forest.mage.MageController;
 import games.pixscape.enchantedforest.forest.mage.MageEffects;
 import games.pixscape.enchantedforest.forest.terrain.ForestBounds;
 import games.pixscape.runtime.engine.PixscapeEngine;
+import games.pixscape.runtime.tools.events.EventBus;
 
 import java.util.Random;
 
@@ -18,15 +18,22 @@ public final class MonsterGroup implements MageEffects.SpellListener {
     private float remaining = SPAWN_INTERVAL;
     private boolean disposed;
     int spawned; // Scheduled successes, including actors that have since disappeared.
-    private LootSystem loot;
+    // Each slot can disappear only once, even if all finish on the same step.
+    private final EventBus events = new EventBus(COUNT);
+    private final EventBus.PointChannel disappearances = events.points(COUNT);
 
     // One pending strike for the current step. Slots are fixed even if traversal changes.
     private int attackerSlot;
     private float nearestDistance2, strikeX, strikeY;
 
-    public void setLoot(LootSystem loot) { this.loot = loot; }
+    /** Listen for final ground positions until unsubscribed or this visit ends. */
+    public EventBus.Subscription onDisappearance(EventBus.PointListener listener) {
+        if (disposed) throw new IllegalStateException("Monster group disposed");
+        return disappearances.subscribe(listener);
+    }
+
     void disappeared(float x, float y) {
-        if (loot != null) { loot.dropGold(x, y); }
+        disappearances.publish(x, y);
     }
 
     MonsterGroup(PixscapeEngine engine, MageController mage, ForestBounds background) {
@@ -67,6 +74,9 @@ public final class MonsterGroup implements MageEffects.SpellListener {
         for (int i = 0; i < spawned; i++) monsters[i].update(dt);
         if (attackerSlot != COUNT) mage.receiveHit(strikeX, strikeY);
         tryNextSpawn(dt);
+
+        // Deliver after the actors have been released, before this step's pickup sweep.
+        events.flush();
     }
 
     void considerStrike(int slot, float dx, float dy) {
@@ -112,9 +122,10 @@ public final class MonsterGroup implements MageEffects.SpellListener {
 
     public void dispose() {
         if (disposed) return;
+        // clear rejects disposal from a listener before any visit state changes.
+        events.clear();
         disposed = true;
         effects.setSpellListener(null);
         for (MonsterController monster : monsters) monster.dispose();
-        loot = null;
     }
 }

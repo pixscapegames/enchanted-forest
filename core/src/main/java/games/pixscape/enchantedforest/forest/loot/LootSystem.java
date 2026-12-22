@@ -88,19 +88,20 @@ public final class LootSystem extends BaseSystem {
             return;
         }
         float x = pose.groundX(), y = pose.groundY();
-        if (dt > 0 && piles.size > 0) {
-            MaterializedHud hud = coordinates.hudAvailable() ? engine.getActiveHud() : null;
-            for (int i = piles.size - 1; i >= 0; i--) {
-                LootController pile = piles.get(i);
-                if (!pile.isCollectionRequested() && crossed(pile, x, y)) pile.requestCollection(progress);
-                Label counter = pile.kind.label(hud);
-                pile.update(dt, counter != null && counter.getStage() != null);
-                if (pile.isComplete()) piles.removeIndex(i);
-            }
-        }
+        if (dt > 0 && piles.size > 0) updatePiles(dt, x, y);
         // A paused placement resets the sweep without picking anything up.
         oldX = x;
         oldY = y;
+    }
+
+    private void updatePiles(float dt, float x, float y) {
+        MaterializedHud hud = coordinates.hudAvailable() ? engine.getActiveHud() : null;
+        for (int i = piles.size - 1; i >= 0; i--) {
+            LootController pile = piles.get(i);
+            if (!pile.isCollectionRequested() && crossed(pile, x, y)) pile.requestCollection(progress);
+            pile.update(dt, pile.kind.attachedCounter(hud) != null);
+            if (pile.isComplete()) piles.removeIndex(i);
+        }
     }
 
     private boolean crossed(LootController pile, float x, float y) {
@@ -120,12 +121,12 @@ public final class LootSystem extends BaseSystem {
     void drawHud(ScreenBatch batch) {
         MaterializedHud hud = engine.getActiveHud();
         if (piles.size == 0 || !coordinates.hudAvailable()) return;
-        if (hud.root() instanceof Layout) { ((Layout) hud.root()).validate(); }
+        if (hud.root() instanceof Layout layout) layout.validate();
         batch.setBlendMode(BlendMode.ALPHA);
         for (LootController pile : piles) {
             if (pile.getState() != LootController.State.COLLECTING) continue;
-            Label label = pile.kind.label(hud);
-            if (label == null || label.getStage() == null) continue;
+            Label label = pile.kind.attachedCounter(hud);
+            if (label == null) continue;
             target.set(label.getWidth() * .5f, label.getHeight() * .5f);
             label.localToStageCoordinates(target);
             pile.drawHud(batch, pose.layer(), coordinates, target);
