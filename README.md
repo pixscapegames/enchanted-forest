@@ -47,7 +47,8 @@ the exported Murmures scene.
 
 ## Local Runtime and browser builds
 
-Use JDK 21. The core targets Java 8. The game resolves both Runtime
+Use JDK 21 to run Gradle and compile every launcher and the shared core.
+Desktop requires a Java 21 or newer runtime, including packaged distributions. The game resolves both Runtime
 modules by version through Maven Local. No Runtime checkout is required
 to open the game. The version is set by `pixscapeRuntimeVersion` in
 `gradle.properties`.
@@ -128,8 +129,9 @@ field workaround when changing compiler versions.
 
 The Web-only non-transitive `gdx-box2d-gwt:1.14.2` binary provides the
 Java Box2D implementation used by TeaVM. It does not invoke the GWT
-compiler. Desktop and Android use native Box2D. Keep Java 8 source and
-bytecode for the shared code and Android API 21 compatibility. Avoid
+compiler. Desktop and Android use native Box2D. The Java 21 compiler
+produces class files for D8. Android still supports API 21 with core library
+desugaring. Check actual device API availability in shared code. Avoid
 `List.getFirst()` and `List.reversed()` on that Android baseline.
 
 ### Migrating a GWT deployment

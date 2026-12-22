@@ -2,20 +2,12 @@ plugins {
   id 'com.github.xpenatan.gdx-teavm' version '1.7.1'
 }
 
-java {
-  toolchain.languageVersion = JavaLanguageVersion.of(21)
-  disableAutoTargetJvm()
-}
 tasks.named('compileJava') {
-  options.release = 8
   options.encoding = 'UTF-8'
 }
 
 configurations.configureEach {
   exclude group: 'com.badlogicgames.gdx', module: 'gdx-box2d'
-  if (name.endsWith('Classpath')) {
-    attributes.attribute(TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, 21)
-  }
 }
 
 configurations {

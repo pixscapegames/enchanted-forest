@@ -35,10 +35,16 @@ tasks.register('generateAssetList') {
   }
 }
 
+ext.gameJavaVersion = 21
+
 configure(subprojects - project(':android')) {
   apply plugin: 'java-library'
-  java.sourceCompatibility = 8
-  java.targetCompatibility = 8
+  java {
+    toolchain.languageVersion = JavaLanguageVersion.of(rootProject.gameJavaVersion)
+  }
+  tasks.withType(JavaCompile).configureEach {
+    options.release = rootProject.gameJavaVersion
+  }
 
   if (name == 'lwjgl3') {
     processResources.dependsOn rootProject.tasks.named('generateAssetList')
@@ -60,7 +66,13 @@ subprojects {
       }
     }
     mavenCentral()
-    maven { url = 'https://jitpack.io' }
+    maven {
+        url = uri('https://jitpack.io')
+        content {
+            includeVersion('com.github.tommyettinger', 'textratypist', '2.6.1')
+            includeVersion('com.github.tommyettinger', 'regexodus', '0.1.22')
+        }
+    }
   }
 }
 

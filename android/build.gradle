@@ -8,6 +8,8 @@ buildscript {
 apply plugin: 'com.android.application'
 
 
+java.toolchain.languageVersion = JavaLanguageVersion.of(rootProject.gameJavaVersion)
+
 android {
   namespace = "games.pixscape.enchantedforest"
   compileSdk 36
@@ -38,8 +40,8 @@ android {
     versionName "1.0"
   }
   compileOptions {
-    sourceCompatibility "8"
-    targetCompatibility "8"
+    sourceCompatibility JavaVersion.toVersion(rootProject.gameJavaVersion)
+    targetCompatibility JavaVersion.toVersion(rootProject.gameJavaVersion)
     coreLibraryDesugaringEnabled = true
   }
   buildTypes {
