@@ -43,12 +43,6 @@ subprojects {
   version = "$projectVersion"
   ext.appName = 'enchanted-forest'
   repositories {
-    mavenLocal {
-      content {
-        includeModule('games.pixscape', 'pixscape-runtime')
-        includeModule('games.pixscape', 'pixscape-runtime-teavm')
-      }
-    }
     mavenCentral()
     maven {
         url = uri('https://jitpack.io')

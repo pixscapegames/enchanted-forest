@@ -8,32 +8,52 @@ Walk over a pile of gold and watch the 20 coins fly up to the HUD. Each one scor
 This playable example uses [Pixscape Runtime](https://github.com/pixscapegames/pixscape-runtime)
 and libGDX. The same Java game runs on Desktop, Android and the web with TeaVM.
 
-[Run on Desktop](#run-on-desktop) · [Try three examples](#try-three-desktop-examples) · [Explore the code](#explore-the-code) · [Build for the web](#teavm-on-webgl2)
+[Run on Desktop](#run-on-desktop) · [Edit the scene](#edit-the-scene-in-pixscape-studio) · [Try three examples](#try-three-desktop-examples) · [Explore the code](#explore-the-code) · [Build for the web](#teavm-on-webgl2)
 
 ## Run on Desktop
 
-Use **JDK 21** and a graphics driver with OpenGL 3.2 support. The exported scene is
-included. You only need Pixscape Studio if you want to edit it.
+Use **JDK 21** and a graphics driver with OpenGL 3.2 support. Gradle downloads
+Pixscape Runtime 0.5.0 from Maven Central. The exported scene is included, so
+you can run the game without installing Pixscape Studio.
 
-This branch uses **Pixscape 0.5.0-SNAPSHOT** from Maven Local. If you already have
-the matching Runtime build with `GameObjectsAPI.findRoots`, skip the first step.
-On Linux and macOS, use `./gradlew` in place of `.\gradlew.bat`.
+On Windows, choose a checkout path with ASCII characters only. The Android
+plugin checks the path even when you run the Desktop game.
 
-1. In the [Runtime checkout](https://github.com/pixscapegames/pixscape-runtime/tree/develop),
-   publish both modules locally. Repeat this step after updating the Runtime.
+Run the command for your platform from the game root.
 
-   ```powershell
-   .\gradlew.bat publishToMavenLocal
-   ```
+**Windows**
 
-2. From the Enchanted Forest root, start the game.
+```powershell
+.\gradlew.bat :lwjgl3:run
+```
 
-   ```powershell
-   .\gradlew.bat :lwjgl3:run
-   ```
+**Linux or macOS**
 
-If Gradle still resolves an older snapshot, add `--refresh-dependencies` to the game command.
+If the wrapper isn't executable, run `chmod +x gradlew` once.
+
+```sh
+./gradlew :lwjgl3:run
+```
+
 Use the **arrow keys** to move and **Space** to cast lightning.
+
+## Edit the scene in Pixscape Studio
+
+On Windows, Studio 0.5.0 can drop accented characters from folder names
+when you confirm the project settings. Use an ASCII path for the checkout.
+
+1. Open [studio/enchanted-forest.json](studio/enchanted-forest.json) in
+   [Pixscape Studio Free 0.5.0](https://github.com/pixscapegames/pixscape-studio-free/releases/tag/v0.5.0).
+2. **Before saving or previewing**, open **File → Project settings…**.
+   Under **Export Directory**, browse to the `assets` folder at the root of
+   your local Enchanted Forest checkout and click **OK**. Studio resolves
+   the initial value `assets` from its working directory, which may be
+   outside your checkout.
+3. Save **Murmures** to regenerate [assets/pixscape-project/](assets/pixscape-project/).
+   You can now use Desktop or HTML Preview.
+
+Repeat the export directory setup if you move the checkout. Studio can write
+local paths back into the project files. Review those changes before committing.
 
 ## Try three Desktop examples
 
@@ -58,9 +78,9 @@ If you prefer the IDE, run the example on the **lwjgl3 test classpath** with
 
 ## Explore the code
 
-The [Studio project](studio/) contains the editable scene. Open it with Pixscape Studio Free
-and export to [assets/pixscape-project](assets/pixscape-project/) after editing.
-The game loads that export, then Java connects the authored objects to gameplay.
+The game loads [the exported scene](assets/pixscape-project/), then Java connects
+the authored objects to gameplay. To change the scene, follow the
+[Studio setup steps](#edit-the-scene-in-pixscape-studio).
 
 Start in [ForestScene.java](core/src/main/java/games/pixscape/enchantedforest/forest/ForestScene.java).
 Look at `populate` to see how the camera follows the mage and how a disappearing enemy drops gold.
@@ -220,5 +240,5 @@ Compress-Archive -Path .\teavm\build\dist\web\* -DestinationPath .\teavm\build\d
 ## Links
 
 - [Pixscape website](https://pixscape.games/)
-- [Pixscape Studio releases](https://github.com/pixscapegames/pixscape-studio-releases)
+- [Pixscape Studio Free 0.5.0](https://github.com/pixscapegames/pixscape-studio-free/releases/tag/v0.5.0)
 - [Pixscape Runtime](https://github.com/pixscapegames/pixscape-runtime)
